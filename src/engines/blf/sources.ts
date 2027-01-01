@@ -82,6 +82,12 @@ export const sources: readonly Source[] = [
     url: 'https://workshop-manuals.com/volkswagen/golf-mk5/power_unit/4-cylinder_injection_engine_(1.4_and_1.6_l_direct_injection)/engine_cylinder_head_valve_gear/repairing_valve_gear/reworking_valve_seats/',
   },
   {
+    id: 'vw-valve-sizes',
+    title: 'Workshop manual: valve dimensions',
+    publisher: workshopManual,
+    url: 'https://workshop-manuals.com/volkswagen/golf-mk5/power_unit/4-cylinder_injection_engine_(1.4_and_1.6_l_direct_injection)/engine_cylinder_head_valve_gear/repairing_valve_gear/checking_camshaft_axial_clearance/',
+  },
+  {
     id: 'vw-compression',
     title: 'Workshop manual: checking compression',
     publisher: workshopManual,

@@ -2,7 +2,9 @@ import { BufferGeometry } from 'three'
 import { blend, box, circle, cut, overlap, trace, type Point } from '../../../core/geometry/outline'
 import { combine, extrude, revolve, tube, type Finish } from '../../../core/geometry/solid'
 import { dim } from '../facts'
-import { layout as L } from './layout'
+import { clearanceCc } from '../../../core/kinematics'
+import { roofHeight } from './chamber'
+import { layout as L, top } from './layout'
 
 /** Pistons are built around the pin centre. The crown is at the pin-to-crown height. */
 const R = L.pistonRadius
@@ -29,11 +31,50 @@ const smooth = (t: number) => {
 }
 /** Depth of the two hollows in the crown: fuel side towards the intake (-z), air side towards the exhaust. */
 function hollow(x: number, z: number): number {
-  const dish = Math.hypot(x / 29, z / 28)
   const fuel = Math.hypot(x / 23, (z + 13) / 12.5)
   const air = Math.hypot(x / 20, (z - 12) / 11)
-  return 1.8 * smooth((1 - dish) / 0.16) + 4.6 * smooth((1.05 - fuel) / 0.5) + 2.2 * smooth((1.05 - air) / 0.5)
+  return 5.6 * smooth((1.05 - fuel) / 0.5) + 3.4 * smooth((1.05 - air) / 0.5)
 }
+/** Shallow pockets that give the valves room around top dead centre. */
+function pocket(x: number, z: number): number {
+  let depth = 0
+  for (const v of [top.intake, top.exhaust]) {
+    if (Math.hypot(Math.abs(x) - v.x, (z - v.faceZ) / Math.cos(top.tilt)) > v.radius + 1.6) continue
+    const edge = v.s * v.faceZ + v.radius * Math.cos(top.tilt)
+    depth = Math.max(depth, 1.7 - (edge - v.s * z) * Math.tan(top.tilt))
+  }
+  return depth
+}
+/** Height of the crown above its flat rim. `gap` is the space left under the roof of the chamber. */
+export function crownHeight(x: number, z: number, gap: number): number {
+  const edge = smooth((R - 3 - Math.hypot(x, z)) / 5)
+  const dome = Math.max(0, roofHeight(z) + top.gasket - gap) * edge
+  return dome - Math.max(hollow(x, z), pocket(x, z))
+}
+/** Volume above the piston at top dead centre in cubic centimetres. */
+export function chamberVolume(gap: number): number {
+  let sum = 0
+  const step = 0.5
+  const r = L.boreRadius
+  for (let x = -r; x < r; x += step) {
+    for (let z = -r; z < r; z += step) {
+      if (Math.hypot(x, z) < r) sum += top.gasket + Math.max(0, roofHeight(z)) - crownHeight(x, z, gap)
+    }
+  }
+  return (sum * step * step) / 1000
+}
+/** The gap that gives the documented compression ratio. */
+export const crownGap = (() => {
+  const wanted = clearanceCc(dim('bore'), dim('stroke'), dim('compression'))
+  let low = 2
+  let high = 20
+  for (let i = 0; i < 22; i++) {
+    const middle = (low + high) / 2
+    if (chamberVolume(middle) > wanted) high = middle
+    else low = middle
+  }
+  return (low + high) / 2
+})()
 
 export function buildPiston(): BufferGeometry {
   // Crown points run from the centre to the edge, then down the side through the grooves
@@ -44,13 +85,13 @@ export function buildPiston(): BufferGeometry {
   for (const g of grooves) {
     side.push([land, crown - g.from], [R - g.depth, crown - g.from], [R - g.depth, crown - g.from - g.height], [land, crown - g.from - g.height])
   }
-  const under: Point[] = [[land, beltEnd], [R - 5.2, beltEnd], [R - 5.6, crown - 16], [R - 8.5, crown - 13.6], [0, crown - 13.2]]
-  const finish: Finish = (p, n) => (n.y > 0.4 && p.y > crown - 7 && Math.hypot(p.x, p.z) < R - 1.2 ? 0.55 : Math.hypot(p.x, p.z) > R - 5 && p.y > beltEnd - 0.1 ? 2 : 0)
+  const under: Point[] = [[land, beltEnd], [R - 5.2, beltEnd], [R - 5.6, crown - 16], [R - 8.5, crown - 14], [0, crown - 13.6]]
+  const finish: Finish = (p, n) => (n.y > 0.4 && p.y > crown - 8 && Math.hypot(p.x, p.z) < R - 1.2 ? 0.55 : Math.hypot(p.x, p.z) > R - 5 && p.y > beltEnd - 0.1 ? 2 : 0)
   const belt = revolve([...crownPoints, ...side, ...under], 'y', {
     segments: 128,
     finish,
     shape: (p, i) => {
-      if (i <= rings) p.y -= hollow(p.x, p.z)
+      if (i <= rings) p.y += crownHeight(p.x, p.z, crownGap)
     },
   })
 

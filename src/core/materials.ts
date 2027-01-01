@@ -60,6 +60,36 @@ const surfaces = {
     machined: { colour: '#cfc6b4', metal: 0.95, rough: 0.24, grain: 0.06 },
     cut: '#c9a063',
   },
+  chainSteel: {
+    raw: { colour: '#3f4144', metal: 0.9, rough: 0.34, grain: 0.1 },
+    machined: { colour: '#85888c', metal: 0.95, rough: 0.28, grain: 0.06 },
+    cut: '#6b7177',
+  },
+  springSteel: {
+    raw: { colour: '#6e7378', metal: 0.95, rough: 0.3, grain: 0.06 },
+    machined: { colour: '#8e9398', metal: 0.95, rough: 0.26, grain: 0.04 },
+    cut: '#8b9197',
+  },
+  valveSteel: {
+    raw: { colour: '#8d8a86', metal: 0.95, rough: 0.34, grain: 0.15 },
+    machined: { colour: '#d9dbdd', metal: 1, rough: 0.16, grain: 0.05 },
+    cut: '#a7adb2',
+  },
+  blackPlastic: {
+    raw: { colour: '#1c1d1f', metal: 0, rough: 0.52, grain: 0.35 },
+    machined: { colour: '#232427', metal: 0, rough: 0.36, grain: 0.1 },
+    cut: '#3a3c40',
+  },
+  railPlastic: {
+    raw: { colour: '#3b3327', metal: 0, rough: 0.5, grain: 0.25 },
+    machined: { colour: '#54493a', metal: 0, rough: 0.34, grain: 0.1 },
+    cut: '#6a5b45',
+  },
+  gasketSteel: {
+    raw: { colour: '#5e6a72', metal: 0.75, rough: 0.45, grain: 0.08 },
+    machined: { colour: '#7b8790', metal: 0.85, rough: 0.35, grain: 0.05 },
+    cut: '#4f6b7a',
+  },
   stand: {
     raw: { colour: '#1b1d20', metal: 0, rough: 0.8, grain: 0.15 },
     machined: { colour: '#1b1d20', metal: 0, rough: 0.8, grain: 0.15 },

@@ -6,6 +6,8 @@ export interface EnginePart {
   /** Stable id, such as piston-1 */
   id: string
   mesh: Mesh
+  /** Further meshes of the same part, such as the second kind of chain link */
+  more?: Mesh[]
   surface: SurfaceName
   /** Parts with the same value share one colour and hatch on a cut face */
   cutGroup: string
@@ -16,6 +18,13 @@ export interface EngineModel {
   parts: EnginePart[]
   /** Objects that belong to the studio and not to the engine */
   props: Object3D[]
-  /** Moves every part to a crank angle from 0 to 720 degrees. */
-  pose(crankDegrees: number): void
+  /**
+   * Moves every part to a crank angle from 0 to 720 degrees.
+   * `advance` turns the inlet camshaft forwards, in camshaft degrees.
+   */
+  pose(crankDegrees: number, advance?: number): void
+  /** Largest value `advance` can have */
+  maxAdvance: number
 }
+
+export const meshesOf = (part: EnginePart): Mesh[] => [part.mesh, ...(part.more ?? [])]

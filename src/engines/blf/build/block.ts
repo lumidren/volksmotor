@@ -5,7 +5,8 @@ import {
 } from '../../../core/geometry/outline'
 import { combine, drill, extrude, moved, revolve, rod, type Finish } from '../../../core/geometry/solid'
 import { dim } from '../facts'
-import { layout as L, mainBore } from './layout'
+import { drainX, drainZ, layout as L, mainBore } from './layout'
+import { timing } from './timingLayout'
 
 const wall = dim('block-wall')
 const barrel = L.boreRadius + dim('bore-wall')
@@ -36,7 +37,7 @@ const machinedAt =
 // ---------------------------------------------------------------- upper block
 
 /** Oil drains from the head to the crankcase on the exhaust side. */
-const drains = bores.map((x) => bar([x - 15, 69.5], [x + 15, 69.5], 4.2))
+const drains = drainX.map((x) => bar([x - 12, drainZ], [x + 12, drainZ], 4.2))
 const drainBottom = 62
 const gallery = { z0: -79, z1: -59, low: 152, high: 188, deep: 130, deepTo: -48 }
 
@@ -48,7 +49,7 @@ function upperBlock(): BufferGeometry[] {
     box(-end, end, -130, 130),
   )
   const flange = blend(6, box(-end, end, -top, top + 11, 9), ...boltColumns)
-  const water = blend(6, ...bores.map((x) => circle(x, 0, jacket)))
+  const water = blend(3, ...bores.map((x) => circle(x, 0, jacket)))
 
   // Coolant gallery along the intake side, deeper where the pump feeds it at the pulley end
   const channel = (x1: number): Outline =>
@@ -67,7 +68,7 @@ function upperBlock(): BufferGeometry[] {
 
   return [
     layer(cut(body, boreUnion(L.boreRadius + 3), ...drains), floorBottom, jacketFloor, []),
-    layer(plain, jacketFloor, gallery.deep, boltHoles),
+    layer(plain, jacketFloor, gallery.deep, []),
     layer(openTo(gallery.deepTo), gallery.deep, gallery.low, boltHoles),
     layer(openTo(full), gallery.low, gallery.high, boltHoles),
     layer(plain, gallery.high, deck - 13, boltHoles),
@@ -170,9 +171,10 @@ function endPlates(): BufferGeometry[] {
     below(deck), above(sump),
   )
   const clear = [circle(0, 0, 30.5), cupRoom]
+  const pins: Point[] = [...timing.tensioner.bolts.map(([z, y]): Point => [z, y]), [timing.guidePins[1]![0], timing.guidePins[1]![1]], [40, 168], [52, 20]]
   const holes = frontBolts.map(([z, y]) => circleLoop(z, y, 3.6, 32))
-  const wallPlate = extrude(withHoles(trace(cut(outline, ...clear), face), holes), 'x', -end - 5, -end)
-  const pins: Point[] = [[-36, 168], [40, 168], [-38, 78], [46, 84], [52, 20]]
+  const pinHoles = pins.map(([z, y]) => circleLoop(z, y, 3.4, 32))
+  const wallPlate = extrude(withHoles(trace(cut(outline, ...clear), face), [...holes, ...pinHoles]), 'x', -end - 5, -end)
   const edge = blend(
     5,
     cut(outline, grow(outline, -8)),
@@ -181,7 +183,7 @@ function endPlates(): BufferGeometry[] {
     ...pins.map(([z, y]) => circle(z, y, 7.5)),
   )
   const rim = extrude(
-    withHoles(trace(cut(overlap(edge, outline), ...clear), face), [...holes, ...pins.map(([z, y]) => circleLoop(z, y, 3.4, 32))]),
+    withHoles(trace(cut(overlap(edge, outline), ...clear), face), [...holes, ...pinHoles]),
     'x', -end - 12, -end - 4, { chamferStart: 0.8, finish: machinedAt('x', -end - 12) },
   )
   // Ribs that carry the crank load out to the bolts and the chain guides
@@ -191,7 +193,7 @@ function endPlates(): BufferGeometry[] {
       return bar([(z! / r) * 38, (y! / r) * 38], [z!, y!], 2.6)
     }),
   )
-  const ribPlate = extrude(trace(cut(ribs, ...clear), face), 'x', -end - 9, -end - 4, { chamferStart: 1.6 })
+  const ribPlate = extrude(trace(cut(ribs, ...clear, ...pins.map(([z, y]) => circle(z, y, 3.6)), ...frontBolts.map(([z, y]) => circle(z, y, 3.8))), face), 'x', -end - 9, -end - 4, { chamferStart: 1.6 })
 
   // Flywheel end: closed wall, ring for the crank seal, and the flange for the gearbox
   const lugs = bellBolts.map(([z, y]) => circle(z, y, 13))
@@ -233,7 +235,7 @@ function details(): BufferGeometry[] {
   const ribBand = overlap(cut(grow(silhouette, 7), grow(silhouette, -2.5)), halfPlane(0, 1, deck - 10), halfPlane(0, -1, -sump - 4))
   const between = [-164, -123, -82, -41, 0, 41, 82, 123, 160]
   const footBand = overlap(cut(grow(silhouette, 2.2), grow(silhouette, -2.5)), halfPlane(0, 1, deck - 10), halfPlane(0, -1, -sump - 4))
-  const sides: Outline = (z) => 30 - Math.abs(z)
+  const sides: Outline = (z) => 51 - Math.abs(z)
   const bands = trace(overlap(ribBand, sides), face)
   const shortBands = trace(overlap(ribBand, sides, halfPlane(0, 1, 118)), face)
   const feet = trace(overlap(footBand, sides), face)

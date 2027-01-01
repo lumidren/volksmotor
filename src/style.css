@@ -41,7 +41,7 @@ main { position: relative; min-height: 0; display: flex; }
 .bar { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 28px; }
 .group { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; }
 .group.off { visibility: hidden; }
-.bar + .bar .slider input { width: 130px; }
+.bar .slider input { width: 130px; }
 .bar + .bar { column-gap: 20px; }
 .group .name { color: var(--quiet); margin-right: 6px; }
 button { font: inherit; font-weight: 500; color: var(--text); background: transparent; border: 1px solid transparent; border-radius: 4px; min-height: 44px; min-width: 44px; padding: 0 12px; cursor: pointer; white-space: nowrap; }
@@ -55,7 +55,7 @@ header button { border-color: var(--line); flex: none; }
 .slider span { color: var(--quiet); white-space: nowrap; }
 input[type='range'] { width: 180px; height: 44px; margin: 0; accent-color: var(--text); cursor: pointer; }
 .reading { min-width: 56px; font-variant-numeric: tabular-nums; white-space: nowrap; }
-.reading.wide { min-width: 268px; }
+.reading.wide { min-width: 236px; }
 footer { background: var(--panel); color: var(--quiet); font-size: 13px; padding: 0 20px 8px; }
 
 @media (max-width: 760px) {

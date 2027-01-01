@@ -15,6 +15,8 @@ export class Viewer {
   readonly section: Section
   private angle = 0
   private rpm = 600
+  /** Inlet camshaft position, from 0 (basic) to 1 (fully advanced) */
+  private advance = 0
   private running = false
   /** Time of a usual frame, used until the first frames have been measured */
   private frameTime = 1 / 60
@@ -42,7 +44,7 @@ export class Viewer {
     this.stage.scene.add(model.root)
     this.section = new Section(this.stage.scene, model)
     this.stage.frameEngine(range, floorY)
-    this.stage.onFrame = (seconds) => this.advance(seconds)
+    this.stage.onFrame = (seconds) => this.step(seconds)
 
     // Each direction starts at a cut that shows something: bore 1 across, bores level, crank along
     this.lastCut = {
@@ -103,6 +105,15 @@ export class Viewer {
       const now = this.section.current
       if (now) this.setCut({ ...now, at: Number(this.cutInput.value) })
     })
+    const adjust = h('input', { type: 'range', min: 0, max: 20, step: 1, value: 0, 'aria-label': t.run.advance })
+    const adjustText = h('output', { class: 'reading' }, '0°')
+    adjust.addEventListener('input', () => {
+      this.advance = Number(adjust.value) / Number(adjust.max)
+      adjustText.textContent = `${adjust.value}°`
+      this.setAngle(this.angle)
+    })
+    adjust.max = String(model.maxAdvance)
+    run.append(h('label', { class: 'slider' }, h('span', {}, t.run.advance), adjust), adjustText)
     this.cutRow = h('div', { class: 'group' },
       h('label', { class: 'slider' }, h('span', {}, t.cut.position), this.cutInput),
       this.cutText,
@@ -119,7 +130,7 @@ export class Viewer {
 
   setAngle(degrees: number): void {
     this.angle = wrap(degrees, 720)
-    this.model.pose(this.angle)
+    this.model.pose(this.angle, this.advance * this.model.maxAdvance)
     const shown = Math.floor(this.angle)
     this.angleInput.value = String(shown)
     this.angleText.textContent = `${shown}°`
@@ -156,7 +167,7 @@ export class Viewer {
     this.stage.invalidate()
   }
 
-  private advance(seconds: number): boolean {
+  private step(seconds: number): boolean {
     if (!this.running || this.rpm === 0) return false
     this.setAngle(this.angle + displayStep(this.rpm, seconds, config.maxDegreesPerFrame).degrees)
     this.frameTime += (seconds - this.frameTime) * 0.2

@@ -1,7 +1,7 @@
 /** All interface text. A second language needs only a second file like this one. */
 export const strings = {
   engineTitle: '1.6 FSI, engine code BLF',
-  stage: 'Bottom end: block, crankshaft, rods and pistons',
+  stage: 'Block, pistons, cylinder head and timing chain',
   canvasLabel: '3D model of the engine. Arrow keys turn it, plus and minus zoom, 0 resets the view.',
   loading: 'Loading the engine',
   failed: 'The 3D model did not load. Reload the page to try again. The measurements still work.',
@@ -22,6 +22,7 @@ export const strings = {
     angle: 'Crank angle',
     back: 'Back one degree',
     forward: 'Forward one degree',
+    advance: 'Inlet cam advance',
     stopped: (rpm: number) => `${rpm} rpm, stopped`,
     real: (rpm: number) => `${rpm} rpm, real speed`,
     slowed: (rpm: number, times: string) => `${rpm} rpm, shown ${times} times slower`,

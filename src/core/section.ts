@@ -1,9 +1,9 @@
 import {
-  AlwaysStencilFunc, BackSide, DecrementWrapStencilOp, DoubleSide, FrontSide, IncrementWrapStencilOp, Mesh, MeshBasicMaterial,
+  AlwaysStencilFunc, BackSide, DecrementWrapStencilOp, DoubleSide, FrontSide, IncrementWrapStencilOp, InstancedMesh, Mesh, MeshBasicMaterial,
   MeshStandardMaterial, NotEqualStencilFunc, Object3D, Plane, PlaneGeometry, ReplaceStencilOp, Vector3, type WebGLRenderer,
 } from 'three'
 import { cutColour } from './materials'
-import type { EngineModel } from './model'
+import { meshesOf, type EngineModel } from './model'
 
 export type CutAxis = 'x' | 'y' | 'z'
 export interface Cut {
@@ -49,9 +49,9 @@ export class Section {
 
     groups.forEach((group, i) => {
       const members = model.parts.filter((p) => p.cutGroup === group)
-      for (const { mesh } of members) {
+      for (const mesh of members.flatMap(meshesOf)) {
         for (const m of [back, front]) {
-          const counter = new Mesh(mesh.geometry, m)
+          const counter = copyOf(mesh, m)
           counter.renderOrder = i + 0.1
           counter.visible = false
           counter.raycast = () => undefined
@@ -73,8 +73,8 @@ export class Section {
       this.faces.add(face)
       this.owned.push(fill)
     })
-    for (const { mesh } of model.parts) mesh.renderOrder = groups.length + 1
-    this.materials.push(...new Set(model.parts.map((p) => p.mesh.material as MeshStandardMaterial)))
+    for (const mesh of model.parts.flatMap(meshesOf)) mesh.renderOrder = groups.length + 1
+    this.materials.push(...new Set(model.parts.flatMap(meshesOf).map((m) => m.material as MeshStandardMaterial)))
     this.faces.visible = false
     scene.add(this.faces)
   }
@@ -120,6 +120,15 @@ export class Section {
   get engine(): EngineModel {
     return this.model
   }
+}
+
+/** Same shape in the same place, with another material. */
+function copyOf(mesh: Mesh, m: MeshBasicMaterial): Mesh {
+  if (!(mesh instanceof InstancedMesh)) return new Mesh(mesh.geometry, m)
+  const copy = new InstancedMesh(mesh.geometry, m, mesh.count)
+  copy.instanceMatrix = mesh.instanceMatrix
+  copy.frustumCulled = false
+  return copy
 }
 
 /** Fine section lines, at a different angle for each group, as on a technical drawing. */

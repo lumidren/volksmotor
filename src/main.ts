@@ -4,6 +4,7 @@ import '@fontsource/barlow/600.css'
 import './style.css'
 import { Box3 } from 'three'
 import { config } from './config'
+import { meshesOf } from './core/model'
 import { loadGeometry } from './core/pack'
 import geometryUrl from './engines/blf/generated/geometry.bin?url'
 import { facts } from './engines/blf/facts'
@@ -64,7 +65,7 @@ async function start(): Promise<void> {
   ])
   const model = assemble(shapes as Parameters<typeof assemble>[0])
   const range = new Box3()
-  for (const { mesh } of model.parts) range.expandByObject(mesh)
+  for (const mesh of model.parts.flatMap(meshesOf)) range.expandByObject(mesh)
   loading.remove()
   const viewer = new Viewer(view, controls, model, range, floorY)
   performance.mark('engine-ready')
