@@ -18,33 +18,47 @@ interface Entry {
 const FINISH = 100
 const align = (n: number) => (n + 3) & ~3
 
-export function pack(geometries: Readonly<Record<string, BufferGeometry>>): Uint8Array<ArrayBuffer> {
+export interface Loose {
+  name: string
+  /** Positions, normals and finish of every corner, three corners per triangle */
+  arrays: readonly [Float32Array, Float32Array, Float32Array]
+}
+
+export function packArrays(shapes: readonly Loose[]): Uint8Array<ArrayBuffer> {
   const entries: Entry[] = []
   const blocks: Uint8Array[] = []
-  for (const [name, g] of Object.entries(geometries)) {
-    g.computeBoundingBox()
-    const { min, max } = g.boundingBox!
-    const low = min.toArray()
-    const size = max.toArray().map((v, i) => Math.max(v - low[i]!, 1e-6))
-    const p = g.getAttribute('position').array
-    const n = g.getAttribute('normal').array
-    const f = g.getAttribute('finish').array
+  for (const { name, arrays: [p, n, f] } of shapes) {
+    const low = [Infinity, Infinity, Infinity]
+    const high = [-Infinity, -Infinity, -Infinity]
+    for (let i = 0; i < p.length; i++) {
+      const k = i % 3
+      if (p[i]! < low[k]!) low[k] = p[i]!
+      if (p[i]! > high[k]!) high[k] = p[i]!
+    }
+    const size = high.map((v, k) => Math.max(v - low[k]!, 1e-6))
     const count = f.length
-    const seen = new Map<string, number>()
+    const seen = new Map<number, number[]>()
     const index = new Uint32Array(count)
     const position = new Uint16Array(count * 3)
     const rest = new Int8Array(count * 4)
+    const now = new Int32Array(7)
     let used = 0
     for (let i = 0; i < count; i++) {
-      const values = [0, 1, 2].map((k) => Math.round(((p[i * 3 + k]! - low[k]!) / size[k]!) * 65535))
-      const other = [...[0, 1, 2].map((k) => Math.round(n[i * 3 + k]! * 127)), Math.round(f[i]! * FINISH) - 100]
-      const key = `${values.join()},${other.join()}`
-      let at = seen.get(key)
+      let hash = 7
+      for (let k = 0; k < 3; k++) {
+        now[k] = Math.round(((p[i * 3 + k]! - low[k]!) / size[k]!) * 65535)
+        now[k + 3] = Math.round(n[i * 3 + k]! * 127)
+      }
+      now[6] = Math.round(f[i]! * FINISH) - 100
+      for (const v of now) hash = (Math.imul(hash, 31) + v) | 0
+      const near = seen.get(hash)
+      let at = near?.find((c) => position[c * 3] === now[0] && position[c * 3 + 1] === now[1] && position[c * 3 + 2] === now[2] && rest[c * 4] === now[3] && rest[c * 4 + 1] === now[4] && rest[c * 4 + 2] === now[5] && rest[c * 4 + 3] === now[6])
       if (at === undefined) {
         at = used++
-        seen.set(key, at)
-        position.set(values, at * 3)
-        rest.set(other, at * 4)
+        if (near) near.push(at)
+        else seen.set(hash, [at])
+        position.set(now.subarray(0, 3), at * 3)
+        rest.set(now.subarray(3), at * 4)
       }
       index[i] = at
     }

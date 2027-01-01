@@ -1,6 +1,7 @@
 import { MeshoptSimplifier } from 'meshoptimizer/simplifier'
 import { BufferAttribute, BufferGeometry } from 'three'
 import { combine, solidsOf } from '../src/core/geometry/solid.ts'
+import { stitch } from './stitch.ts'
 
 /**
  * Removes triangles that do not change the shape by more than `error`
@@ -14,27 +15,40 @@ export async function simplify(source: BufferGeometry, error: number): Promise<B
 
 function simplifySolid(source: BufferGeometry, from: number, to: number, error: number): BufferGeometry {
   const slice = (name: string, size: number) => (source.getAttribute(name).array as Float32Array).subarray(from * size, to * size)
-  const p = slice('position', 3)
-  const n = slice('normal', 3)
-  const f = slice('finish', 1)
+  const [p0, n0, f0] = [slice('position', 3), slice('normal', 3), slice('finish', 1)]
+  const loose = new Float64Array(f0.length * 7)
+  for (let i = 0; i < f0.length; i++) {
+    for (let k = 0; k < 3; k++) {
+      loose[i * 7 + k] = p0[i * 3 + k]!
+      loose[i * 7 + 3 + k] = n0[i * 3 + k]!
+    }
+    loose[i * 7 + 6] = f0[i]!
+  }
+  const all = stitch(loose)
+  const corners = all.length / 7
   const seen = new Map<string, number>()
   const position: number[] = []
   const extra: number[] = []
-  const index = new Uint32Array(f.length)
-  for (let i = 0; i < f.length; i++) {
-    const key = [0, 1, 2].map((k) => `${Math.round(p[i * 3 + k]! * 1e4)},${Math.round(n[i * 3 + k]! * 60)}`).join() + f[i]!.toFixed(2)
+  const index = new Uint32Array(corners)
+  for (let i = 0; i < corners; i++) {
+    const c = all.subarray(i * 7, i * 7 + 7)
+    const key = [0, 1, 2].map((k) => `${Math.round(c[k]! * 1e4)},${Math.round(c[k + 3]! * 60)}`).join() + c[6]!.toFixed(2)
     let at = seen.get(key)
     if (at === undefined) {
       at = seen.size
       seen.set(key, at)
-      position.push(p[i * 3]!, p[i * 3 + 1]!, p[i * 3 + 2]!)
-      extra.push(n[i * 3]!, n[i * 3 + 1]!, n[i * 3 + 2]!, f[i]!)
+      position.push(c[0]!, c[1]!, c[2]!)
+      extra.push(c[3]!, c[4]!, c[5]!, c[6]!)
     }
     index[i] = at
   }
-  let [kept] = MeshoptSimplifier.simplifyWithAttributes(index, new Float32Array(position), 3, new Float32Array(extra), 4, [error * 2.5, error * 2.5, error * 2.5, error * 20], null, 0, error, ['ErrorAbsolute'])
-  // Cut solids have tiny steps along their seams. If removing triangles would open one, keep the original
-  if (openArea(kept, position) > openArea(index, position) + 0.02) kept = index
+  const reduce = (flags: ('ErrorAbsolute' | 'LockBorder')[]) =>
+    MeshoptSimplifier.simplifyWithAttributes(index, new Float32Array(position), 3, new Float32Array(extra), 4, [error * 2.5, error * 2.5, error * 2.5, error * 20], null, 0, error, flags)[0]
+  const before = openArea(index, position)
+  let kept = reduce(['ErrorAbsolute'])
+  // Cut solids have tiny steps along their seams. If removing triangles opens one, leave the seams alone
+  if (openArea(kept, position) > before + 0.05) kept = reduce(['ErrorAbsolute', 'LockBorder'])
+  if (openArea(kept, position) > before + 0.05) kept = index
   const result = new BufferGeometry()
   const out = { position: new Float32Array(kept.length * 3), normal: new Float32Array(kept.length * 3), finish: new Float32Array(kept.length) }
   kept.forEach((v, i) => {
