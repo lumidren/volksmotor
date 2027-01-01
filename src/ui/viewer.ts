@@ -14,6 +14,8 @@ export class Viewer {
   readonly stage: Stage
   readonly section: Section
   private angle = 0
+  /** Full engine cycles since the start */
+  private turns = 0
   private rpm = 600
   /** Inlet camshaft position, from 0 (basic) to 1 (fully advanced) */
   private advance = 0
@@ -129,8 +131,9 @@ export class Viewer {
   }
 
   setAngle(degrees: number): void {
+    this.turns += Math.floor(degrees / 720)
     this.angle = wrap(degrees, 720)
-    this.model.pose(this.angle, this.advance * this.model.maxAdvance)
+    this.model.pose(this.angle, { advance: this.advance * this.model.maxAdvance }, this.turns)
     const shown = Math.floor(this.angle)
     this.angleInput.value = String(shown)
     this.angleText.textContent = `${shown}°`

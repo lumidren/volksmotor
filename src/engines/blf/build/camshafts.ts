@@ -3,7 +3,7 @@ import type { Point } from '../../../core/geometry/outline'
 import { combine, drill, extrude, moved, revolve, rod } from '../../../core/geometry/solid'
 import { firingAngle } from '../../../core/kinematics'
 import { camProfile } from '../../../core/valvetrain'
-import { layout as L, type ValveSide } from './layout'
+import { layout as L, pumpCam, tappetHeight, type ValveSide } from './layout'
 
 const journal = 18
 /** Middle and half width of each bearing. The inlet shaft has the pump cam where its fourth bearing would be. */
@@ -11,8 +11,6 @@ export const bearings = {
   intake: [[-172, 9], [-82, 7], [0, 7], [165, 9]],
   exhaust: [[-172, 9], [-82, 7], [0, 7], [82, 7], [165, 9]],
 } as const
-/** Double cam for the fuel pump, on the inlet camshaft. */
-export const pumpCam = { x: 82, half: 7.5, base: 12.5, lift: 3.5 }
 
 /** Camshaft around its own axis, in the position it has at crank angle 0. */
 export function buildCamshaft(v: ValveSide): BufferGeometry {
@@ -37,11 +35,12 @@ export function buildCamshaft(v: ValveSide): BufferGeometry {
   )
   parts.push(nose)
   if (v.name === 'intake') {
-    const { x, half, base, lift } = pumpCam
+    const { x, half } = pumpCam
     const loop = Array.from({ length: 160 }, (_, i): Point => {
       const a = (i / 160) * Math.PI * 2
-      const r = base + lift * (0.5 + 0.5 * Math.cos(2 * a))
-      return [r * Math.sin(a), r * Math.cos(a)]
+      const r = tappetHeight(a)
+      const slope = (tappetHeight(a + 1e-4) - tappetHeight(a - 1e-4)) / 2e-4
+      return [r * Math.sin(a) + slope * Math.cos(a), r * Math.cos(a) - slope * Math.sin(a)]
     })
     parts.push(extrude([{ outer: loop, holes: [] }], 'x', x - half, x + half, { finish: 1 }))
   }

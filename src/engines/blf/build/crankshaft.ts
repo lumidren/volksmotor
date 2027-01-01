@@ -53,7 +53,7 @@ export function buildCrankshaft(): BufferGeometry {
   // Pulley end: shoulder and the nose that carries the sprocket, with the thread for the pulley bolt
   const a = first - mainHalf
   const nose: Point[] = [
-    [0, a + 1], [L.mainRadius + 1, a + 1], [L.mainRadius + 1, a - 5], [14.5, a - 6], [14.5, -220.8], [13.8, -221.5], [9, -221.5], [8, -220.5], [8, a - 12], [0, a - 7],
+    [0, a + 1], [L.mainRadius + 1, a + 1], [L.mainRadius + 1, a - 5], [14.5, a - 6], [14.5, -220.8], [13.8, -221.5], [9, -221.5], [8.15, -220.5], [8.15, a - 12], [0, a - 7],
   ]
   parts.push(revolve(nose, 'x', { segments: 72, finish: 1 }))
 

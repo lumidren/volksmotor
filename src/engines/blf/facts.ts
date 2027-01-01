@@ -158,6 +158,11 @@ const estimated: Fact[] = [
   size('roller-radius', 'Roller radius in the finger', 9.5),
   size('inlet-lift', 'Inlet valve lift', 9, 'No source found. It sets how far the valves move in the model.'),
   size('exhaust-lift', 'Exhaust valve lift', 8, 'No source found. It sets how far the valves move in the model.'),
+  size('pump-chain-pitch', 'Oil pump chain pitch', 8, 'Fits the sprockets and 54 links in a VW drawing.'),
+  size('fuel-pump-stroke', 'Fuel pump plunger stroke', 3.5),
+  size('crank-pulley-radius', 'Crank pulley radius', 66, 'Measured from a VW drawing that has no scale.', ['vw-crank-bolt']),
+  size('coolant-pulley-radius', 'Coolant pump pulley radius', 60, 'Measured from a VW drawing that has no scale.', ['vw-crank-bolt']),
+  size('alternator-pulley-radius', 'Alternator pulley radius', 28, 'Measured from a VW drawing that has no scale.', ['vw-crank-bolt']),
   size('chain-pitch', 'Timing chain pitch', 8, 'Fits the sprocket size in a VW drawing and a length of 130 links.'),
 ]
 const counts: Fact[] = [
@@ -171,6 +176,9 @@ const counts: Fact[] = [
   { id: 'exhaust-peak', label: 'Full exhaust lift', value: 115, unit: '° before TDC', ...estimate('No source found.') },
   { id: 'chain-links', label: 'Timing chain links', value: 130, ...estimate('Seen in a parts listing that could not be opened and checked.') },
   { id: 'crank-teeth', label: 'Crank sprocket teeth, timing chain', value: 18, ...estimate('Seen in a parts listing that could not be opened and checked.') },
+  { id: 'pump-chain-links', label: 'Oil pump chain links', value: 54, ...estimate('Seen in a parts listing that could not be opened and checked.') },
+  { id: 'pump-drive-teeth', label: 'Crank sprocket teeth, oil pump chain', value: 18, ...estimate('No source found.') },
+  { id: 'pump-teeth', label: 'Oil pump sprocket teeth', value: 27, ...estimate('From the sprocket sizes in a VW drawing. It sets the pump speed in the model.', ['ssp296']) },
   { id: 'cam-teeth', label: 'Camshaft sprocket teeth', value: 36, ...estimate('Seen in a parts listing. Twice the crank sprocket, as half speed needs.') },
 ]
 

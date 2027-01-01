@@ -4,7 +4,7 @@ import { bar, blend, box, circle, circleLoop, cut, overlap, polygon, trace, with
 import { combine, drill, extrude, moved, revolve, rod, sweep, tube, type Finish } from '../../../core/geometry/solid'
 import { dim } from '../facts'
 import { roofLines, roofHeight } from './chamber'
-import { drainX, drainZ, layout as L, top, type ValveSide } from './layout'
+import { drainX, drainZ, layout as L, screws, top, type ValveSide } from './layout'
 import { timing } from './timingLayout'
 
 const { headBottom: low, headTop: high, front, rear } = top
@@ -88,9 +88,17 @@ export function otherTools(): BufferGeometry[] {
   }
   for (const x of drainX) out.push(extrude(trace(bar([x - 12, drainZ], [x + 12, drainZ], 4.2), plan), 'y', low - 4, deckFloor + 3))
   // Coolant outlet at the flywheel end, for the distribution housing
-  out.push(moved(rod('x', 11, rear - 20, rear + 4, 0, 0, 40), 0, 246, -22))
+  out.push(moved(rod('x', 10, rear - 20, rear + 4, 0, 0, 40), 0, 250, -26))
+  // Coolant from the block passes through the head to the same housing
+  out.push(moved(rod('y', 4.6, low - 4, 231, 0, 0, 24), 170.5, 0, -10), moved(rod('x', 6, 165, rear + 4, 0, 0, 28), 0, 229, -10))
+  // Exhaust gas for the recirculation valve, taken from cylinder 4
+  out.push(moved(rod('x', 7, 128, rear + 4, 0, 0, 32), 0, 251, 62))
   // Pins for the two chain rails
   for (const [z, y] of [timing.pivot, timing.guidePins[0]!]) out.push(moved(rod('x', 3.42, front - 3, front + 12, 0, 1, 28), 0, y, z))
+  // Threads for manifolds and distribution housing
+  for (const [x, y] of screws.intake) out.push(moved(rod('z', 3.05, -106, -78, 0, 1, 24), x, y, 0))
+  for (const [x, y] of screws.exhaust) out.push(moved(rod('z', 3.3, 66, 86, 0, 1, 24), x, y, 0))
+  for (const [z, y] of screws.distribution) out.push(moved(rod('x', 3.05, rear - 18, rear + 3, 0, 1, 24), 0, y, z))
   // Camshaft housing bolts
   for (const [x, z] of housingBolts) out.push(moved(rod('y', 3.05, high - 24, high + 3, 0, 1, 20), x, 0, z))
   return out
@@ -144,9 +152,9 @@ export function buildHead(): BufferGeometry {
   // Flanges for the manifolds, with a raised machined face
   const flange = (v: ValveSide, from: number, to: number) => {
     const p = ports[v.name]
-    const studs = bores.flatMap((b): Point[] => (v.s < 0 ? [[b - 31, p.y + 11], [b + 31, p.y - 11]] : [[b - 27, p.y + 13], [b + 27, p.y - 13]]))
+    const studs: Point[] = v.s < 0 ? screws.intake : screws.exhaust
     const shape = overlap(blend(7, ...bores.map((b) => bar([b - p.half, p.y], [b + p.half, p.y], p.r + 7)), ...studs.map(([x, y]) => circle(x, y, 7.5)), bar([bores[0]! - 20, p.y], [bores[3]! + 20, p.y], 6)), box(-178, 178, 190, 340))
-    const g = extrude(withHoles(trace(shape, [-200, 200, 200, 330]), studs.map(([x, y]) => circleLoop(x, y, 3.4, 24))), 'z', Math.min(from, to), Math.max(from, to), {
+    const g = extrude(withHoles(trace(shape, [-200, 200, 200, 330]), studs.map(([x, y]) => circleLoop(x, y, v.s < 0 ? 3.05 : 3.3, 24))), 'z', Math.min(from, to), Math.max(from, to), {
       ...(v.s < 0 ? { chamferStart: 0.8 } : { chamferEnd: 0.8 }),
       finish: (q, n) => (Math.abs(n.z) > 0.8 && Math.abs(q.z - to) < 1 ? 1 : 0),
     })
@@ -166,6 +174,7 @@ export function buildHeadGasket(): BufferGeometry {
     ...bores.map((b) => circleLoop(b, 0, L.boreRadius + 0.6, 128)),
     ...L.mainX.flatMap((x) => [circleLoop(x, boltZ, 5.8, 36), circleLoop(x, -boltZ, 5.8, 36)]),
     ...bores.flatMap((b) => [-1, 1].flatMap((k) => [-1, 1].map((s) => circleLoop(b + k * 27, s * 40, 3.2, 20)))),
+    circleLoop(170.5, -10, 4.4, 24),
   ])
   const y = L.deck
   const plate = extrude(sheet, 'y', y + 0.02, y + top.gasket - 0.02)

@@ -2,9 +2,9 @@ import { BufferGeometry, Matrix4, type Vector3 } from 'three'
 import { bolt } from '../../../core/geometry/bolt'
 import { blend, box, circle, circleLoop, cut, grow, halfPlane, overlap, polygon, trace, withHoles, type Outline, type Point } from '../../../core/geometry/outline'
 import { combine, drill, extrude, moved, revolve, rod, tube, type Finish } from '../../../core/geometry/solid'
-import { bearings, pumpCam } from './camshafts'
+import { bearings } from './camshafts'
 import { housingBolts } from './head'
-import { layout as L, top } from './layout'
+import { coverEars, coverStuds, layout as L, pumpCam, pumpFeet, top } from './layout'
 
 const low = top.headTop + 0.03
 const { camY: y0, camZ } = top
@@ -17,6 +17,7 @@ const start = -184
 const end = 174
 export const valveN205 = { x: -160.5, z: -21 }
 const housingTop = y0 + skin
+const hallAt = { x: 132 }
 
 const above = halfPlane(0, -1, -low)
 const arch = blend(7, circle(-camZ, y0, skin), circle(camZ, y0, skin), box(-91, 87, low - 10, low + 11), box(-26, 26, low - 10, low + 16))
@@ -47,10 +48,10 @@ export function buildCamHousing(): BufferGeometry {
 
   // Plate at the pulley end that closes the top of the timing case
   const hump = overlap(
-    blend(26, circle(-camZ, y0 - 2, 61), circle(camZ, y0 - 2, 61), polygon([[-99, low - 20], [-104, y0], [104, y0], [86, low - 20]], 3), circle(-34, y0 + 62, 8), circle(34, y0 + 62, 8)),
+    blend(26, circle(-camZ, y0 - 2, 61), circle(camZ, y0 - 2, 61), polygon([[-99, low - 20], [-104, y0], [104, y0], [86, low - 20]], 3), ...coverEars.map(([z, y]) => circle(z, y, 8))),
     above,
   )
-  const ears: Point[] = [[-34, y0 + 62], [34, y0 + 62], [-98, y0 + 24], [98, y0 + 24], [-92, low + 9], [84, low + 9]]
+  const ears = coverEars
   const shape = overlap(blend(8, hump, ...ears.map(([z, y]) => circle(z, y, 8.5))), above)
   const holes = [circleLoop(-camZ, y0, 18.04, 80), circleLoop(camZ, y0, 18.04, 80), ...ears.map(([z, y]) => circleLoop(z, y, 3.3, 28))]
   const edge: Finish = (p, n) => (n.x < -0.8 && p.x < top.front + 0.8 ? 1 : machined(p, n))
@@ -63,14 +64,21 @@ export function buildCamHousing(): BufferGeometry {
   for (const x of [-123, -41, 41, 123]) solids.push(moved(extrude(trace(rib, face), 'x', -2, 2, { chamferStart: 0.8, chamferEnd: 0.8 }), x))
 
   // Seat of the fuel pump above the double cam, and the barrel of valve N205
-  const seat = blend(4, box(pumpCam.x - 22, pumpCam.x + 22, -camZ - 22, -camZ + 22, 6), circle(pumpCam.x - 20, -camZ - 20, 8), circle(pumpCam.x + 20, -camZ - 20, 8), circle(pumpCam.x + 20, -camZ + 20, 8))
+  const seat = blend(4, box(pumpCam.x - 22, pumpCam.x + 22, -camZ - 22, -camZ + 22, 6), ...pumpFeet.map(([x, z]) => circle(x, z, 8)))
   const pumpTop = housingTop + 12
-  solids.push(extrude(withHoles(trace(seat, plan), [circleLoop(pumpCam.x - 20, -camZ - 20, 3, 24), circleLoop(pumpCam.x + 20, -camZ - 20, 3, 24), circleLoop(pumpCam.x + 20, -camZ + 20, 3, 24)]), 'y', y0 + 14, pumpTop, {
+  solids.push(extrude(withHoles(trace(seat, plan), pumpFeet.map(([x, z]) => circleLoop(x, z, 3.05, 24))), 'y', y0 + 14, pumpTop, {
     chamferEnd: 1, finish: (p, n) => (n.y > 0.8 && p.y > pumpTop - 1 ? 1 : 0),
   }))
   solids.push(moved(rod('y', 13.2, low, y0 + 32, 1, (p, n) => (n.y > 0.8 && p.y > y0 + 30 ? 1 : machined(p, n)), 44), valveN205.x, 0, valveN205.z))
 
+  // Bosses for the studs of the engine cover
+  for (const [x, z] of coverStuds) solids.push(moved(rod('y', 7, y0 + 23, y0 + 33, 0.8, (_, n) => (n.y > 0.8 ? 1 : 0), 32), x, 0, z))
+  // Seat of the Hall sender
+  solids.push(moved(rod('y', 11, y0 + 16, y0 + 33, 0.8, (_, n) => (n.y > 0.8 ? 1 : 0), 40), hallAt.x, 0, -camZ), moved(rod('y', 6.5, y0 + 20, y0 + 33, 0.8, (_, n) => (n.y > 0.8 ? 1 : 0), 28), hallAt.x + 16, 0, -camZ))
+
   const tools: BufferGeometry[] = [
+    ...coverStuds.map(([x, z]) => moved(rod('y', 3.05, y0 + 22, y0 + 40, 0, 1, 24), x, 0, z)),
+    moved(rod('y', 5.95, y0 + 8, y0 + 40, 0, 1, 36), hallAt.x, 0, -camZ),
     // Bolt holes with room for the heads
     ...housingBolts.map(([x, z]) => moved(revolve([[0, low - 3], [3.3, low - 3], [3.3, low + 27], [7.3, low + 27], [7.3, low + 60], [0, low + 60]], 'y', { segments: 32, finish: 1 }), x, 0, z)),
     // Tappet bore of the fuel pump

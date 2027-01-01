@@ -13,16 +13,30 @@ export interface EnginePart {
   cutGroup: string
 }
 
+/** Settings that move parts without turning the engine. */
+export interface EngineState {
+  /** Inlet camshaft ahead of its basic position, in camshaft degrees */
+  advance: number
+  /** Opening of each thermostat, 0 to 1 */
+  thermostats: readonly [number, number]
+  /** How far the oil pump has been turned down, 0 to 1 */
+  oilControl: number
+  /** Throttle opening, 0 to 1 */
+  throttle: number
+  /** Intake flaps: 0 open, 1 closed */
+  flaps: number
+}
+
 export interface EngineModel {
   root: Object3D
   parts: EnginePart[]
   /** Objects that belong to the studio and not to the engine */
   props: Object3D[]
   /**
-   * Moves every part to a crank angle from 0 to 720 degrees.
-   * `advance` turns the inlet camshaft forwards, in camshaft degrees.
+   * Moves every part to a crank angle from 0 to 720 degrees. `turns` counts full
+   * engine cycles, for parts such as the belt drive that do not repeat every cycle.
    */
-  pose(crankDegrees: number, advance?: number): void
+  pose(crankDegrees: number, state?: Partial<EngineState>, turns?: number): void
   /** Largest value `advance` can have */
   maxAdvance: number
 }

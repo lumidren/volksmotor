@@ -1,10 +1,11 @@
 import { Group, InstancedMesh, Matrix4, Mesh, type BufferGeometry, type Object3D } from 'three'
 import { camAngle, chainLinksMoved, firingAngle, rodLean, pinHeight } from '../../../core/kinematics'
 import { material, type SurfaceName } from '../../../core/materials'
-import type { EngineModel, EnginePart } from '../../../core/model'
+import type { EngineModel, EnginePart, EngineState } from '../../../core/model'
 import { fingerAngle, valveLift } from '../../../core/valvetrain'
 import { dim } from '../facts'
 import { crankThrowOffset, floorY, layout as L, springOffset, springRoom, top } from './layout'
+import { addOutside } from './outside'
 import type { Shapes } from './shapes'
 import { timing as T, toothPhase } from './timingLayout'
 
@@ -12,11 +13,13 @@ const RAD = Math.PI / 180
 
 export { floorY }
 
+export type AddPart = (id: string, geometry: BufferGeometry, surface: SurfaceName, cutGroup: string, parent?: Object3D, shadow?: boolean) => Mesh
+
 /** Puts finished shapes together and moves them. */
 export function assemble(shapes: Shapes): EngineModel {
   const root = new Group()
   const parts: EnginePart[] = []
-  const add = (id: string, geometry: BufferGeometry, surface: SurfaceName, cutGroup: string, parent: Object3D = root, shadow = true) => {
+  const add: AddPart = (id, geometry, surface, cutGroup, parent = root, shadow = true) => {
     const mesh = new Mesh(geometry, material(surface))
     mesh.name = id
     // Small parts inside the castings would cost a second drawing for a shadow nobody sees
@@ -31,9 +34,9 @@ export function assemble(shapes: Shapes): EngineModel {
   const crank = add('crankshaft', shapes.crankshaft, 'forgedSteel', 'crank')
 
   L.mainX.forEach((x, i) => {
-    add(`main-cap-${i + 1}`, shapes.mainCap, 'castIron', 'main-caps').position.x = x
-    add(`main-cap-bolts-${i + 1}`, shapes.mainCapBolts, 'boltSteel', 'bolts').position.x = x
-    add(`main-shells-${i + 1}`, shapes.mainShells, 'bearingMetal', 'shells').position.x = x
+    add(`main-cap-${i + 1}`, shapes.mainCap, 'castIron', 'main-caps', root, false).position.x = x
+    add(`main-cap-bolts-${i + 1}`, shapes.mainCapBolts, 'boltSteel', 'bolts', root, false).position.x = x
+    add(`main-shells-${i + 1}`, shapes.mainShells, 'bearingMetal', 'shells', root, false).position.x = x
   })
 
   const sets = L.cylinders.map((c) => {
@@ -48,7 +51,7 @@ export function assemble(shapes: Shapes): EngineModel {
     add(`piston-pin-${c}`, shapes.pin, 'polishedSteel', 'pins', pistonGroup)
     add(`pin-clips-${c}`, shapes.clips, 'boltSteel', 'bolts', pistonGroup)
     const rings = { top: shapes.ringTop, second: shapes.ringSecond, oil: shapes.ringOil }
-    for (const [name, ring] of Object.entries(rings)) add(`ring-${name}-${c}`, ring, 'castIron', 'rings', pistonGroup)
+    for (const [name, ring] of Object.entries(rings)) add(`ring-${name}-${c}`, ring, 'castIron', 'rings', pistonGroup, false)
     rodGroup.position.x = pistonGroup.position.x = L.cylinderX(c)
     return { rodGroup, pistonGroup, offset: crankThrowOffset(c) }
   })
@@ -142,7 +145,11 @@ export function assemble(shapes: Shapes): EngineModel {
     for (const l of links) l.instanceMatrix.needsUpdate = true
   }
 
-  const pose = (degrees: number, advance = 0) => {
+  const outside = addOutside(shapes, add, root, crank)
+  parts.push({ id: 'oil-pump-chain', mesh: outside.chain[0]!, more: [outside.chain[1]!], surface: 'chainSteel', cutGroup: 'chain' })
+
+  const pose = (degrees: number, state: Partial<EngineState> = {}, turns = 0) => {
+    const { advance = 0 } = state
     crank.rotation.x = degrees * RAD
     for (const { rodGroup, pistonGroup, offset } of sets) {
       const own = degrees + offset
@@ -162,13 +169,10 @@ export function assemble(shapes: Shapes): EngineModel {
       finger.rotation.x = fingerAngle(lift, v.drive)
     }
     moveChain(degrees)
+    outside.move(degrees, state, turns)
   }
   pose(0)
 
-  const stand = new Mesh(shapes.stand, material('stand'))
-  stand.castShadow = stand.receiveShadow = true
-  root.add(stand)
-
   root.updateMatrixWorld(true)
-  return { root, parts, props: [stand], pose, maxAdvance: dim('adjuster-range-cam') }
+  return { root, parts, props: [], pose, maxAdvance: dim('adjuster-range-cam') }
 }

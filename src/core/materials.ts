@@ -76,8 +76,8 @@ const surfaces = {
     cut: '#a7adb2',
   },
   blackPlastic: {
-    raw: { colour: '#1c1d1f', metal: 0, rough: 0.52, grain: 0.35 },
-    machined: { colour: '#232427', metal: 0, rough: 0.36, grain: 0.1 },
+    raw: { colour: '#17181a', metal: 0, rough: 0.82, grain: 0.35 },
+    machined: { colour: '#54575b', metal: 0.2, rough: 0.62, grain: 0.1 },
     cut: '#3a3c40',
   },
   railPlastic: {
@@ -90,10 +90,35 @@ const surfaces = {
     machined: { colour: '#7b8790', metal: 0.85, rough: 0.35, grain: 0.05 },
     cut: '#4f6b7a',
   },
-  stand: {
-    raw: { colour: '#1b1d20', metal: 0, rough: 0.8, grain: 0.15 },
-    machined: { colour: '#1b1d20', metal: 0, rough: 0.8, grain: 0.15 },
-    cut: '#1b1d20',
+  rubber: {
+    raw: { colour: '#151617', metal: 0, rough: 0.78, grain: 0.25 },
+    machined: { colour: '#1c1d1f', metal: 0, rough: 0.6, grain: 0.1 },
+    cut: '#2c2e31',
+  },
+  copper: {
+    raw: { colour: '#a8683f', metal: 0.95, rough: 0.36, grain: 0.1 },
+    machined: { colour: '#c78355', metal: 1, rough: 0.24, grain: 0.05 },
+    cut: '#c07a4c',
+  },
+  brass: {
+    raw: { colour: '#9c8350', metal: 0.9, rough: 0.36, grain: 0.1 },
+    machined: { colour: '#c9b07a', metal: 1, rough: 0.22, grain: 0.05 },
+    cut: '#bfa266',
+  },
+  exhaustSteel: {
+    raw: { colour: '#8d8378', metal: 0.9, rough: 0.42, grain: 0.2 },
+    machined: { colour: '#a79d92', metal: 0.95, rough: 0.34, grain: 0.1 },
+    cut: '#8d857c',
+  },
+  ceramic: {
+    raw: { colour: '#b9ab93', metal: 0, rough: 0.8, grain: 0.3 },
+    machined: { colour: '#e9e7e1', metal: 0, rough: 0.22, grain: 0.02 },
+    cut: '#cfc4b0',
+  },
+  filterPaper: {
+    raw: { colour: '#b79a5e', metal: 0, rough: 0.85, grain: 0.3 },
+    machined: { colour: '#c9ab6b', metal: 0, rough: 0.8, grain: 0.2 },
+    cut: '#c4a768',
   },
 } satisfies Record<string, Surface>
 

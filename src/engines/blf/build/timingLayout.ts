@@ -22,10 +22,10 @@ export const timing = {
   toothHalf: 5,
   /** Height of the chain back above its pin line */
   back: 3.5,
-  tensioner: { y: 78, bolts: [[-68, 62], [-50, 97]] as P[] },
+  tensioner: { y: 64, bolts: [[-64, 46], [-50, 83]] as P[] },
   /** Pins that hold the rails: on the intake side one pivot, on the exhaust side two fixed points */
   pivot: [-75, 262] as P,
-  guidePins: [[72, 256], [37, 86]] as P[],
+  guidePins: [[61.5, 250], [35, 86]] as P[],
   /** Front and rear face of the vane adjuster's ring */
   adjuster: { rear: -216.6, front: -240.4, cover: -245, hub: 20.5, vane: 36.5, outer: 44 },
 }

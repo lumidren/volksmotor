@@ -2,6 +2,7 @@ import { BufferGeometry, Matrix4 } from 'three'
 import { bolt } from '../../../core/geometry/bolt'
 import { bar, blend, box, circle, circleLoop, cut, join, overlap, polygon, trace, withHoles, type Outline, type Point } from '../../../core/geometry/outline'
 import { combine, drill, extrude, moved, revolve, rod, tube } from '../../../core/geometry/solid'
+import { dim } from '../facts'
 import { top } from './layout'
 import { timing as T } from './timingLayout'
 
@@ -55,18 +56,18 @@ function toothedDisc(teeth: number, radius: number, from: number, to: number, ho
 }
 
 /** Roller chain sprocket: round seats between the teeth. */
-function rollerDisc(teeth: number, pitch: number, roller: number, from: number, to: number, hole: number): BufferGeometry {
+export function rollerDisc(teeth: number, pitch: number, roller: number, from: number, to: number, hole: number, more: Point[][] = []): BufferGeometry {
   const r = pitch / (2 * Math.sin(Math.PI / teeth))
   const seats = Array.from({ length: teeth }, (_, i) => {
     const a = ((i + 0.5) / teeth) * Math.PI * 2
     return bar([r * Math.sin(a), r * Math.cos(a)], [(r + 5) * Math.sin(a), (r + 5) * Math.cos(a)], roller)
   })
   const shape = cut(circle(0, 0, r + pitch * 0.3), ...seats)
-  return extrude(withHoles(trace(shape, [-90, 90, -90, 90], 0.5, 0.02), [circleLoop(0, 0, hole, 64)]), 'x', from, to, { chamferStart: 0.4, chamferEnd: 0.4, finish: (_, n) => (Math.abs(n.x) > 0.8 ? 1 : flat) })
+  return extrude(withHoles(trace(shape, [-90, 90, -90, 90], 0.5, 0.02), [circleLoop(0, 0, hole, 64), ...more]), 'x', from, to, { chamferStart: 0.4, chamferEnd: 0.4, finish: (_, n) => (Math.abs(n.x) > 0.8 ? 1 : flat) })
 }
 
 /** Oil pump drive on the crankshaft. Its chain and pump follow the same numbers. */
-export const pumpDrive = { teeth: 18, pitch: 8, roller: 2.55 }
+export const pumpDrive = { teeth: dim('pump-drive-teeth'), pitch: dim('pump-chain-pitch'), roller: 2.55 }
 
 /** Double sprocket: oil pump chain behind, timing chain in front. */
 export function buildCrankSprocket(): BufferGeometry {
@@ -178,17 +179,17 @@ function rail(side: 0 | 1, from: number, to: number, depth: number, holes: reado
     extrude(trace(shoe, bounds), 'x', X - 8.4, X + 8.4, { chamferStart: 0.8, chamferEnd: 0.8 }),
     extrude(withHoles(trace(web, bounds), loops), 'x', X - 1.8, X + 1.8),
     extrude(trace(cut(join(overlap(spine, keep), lattice), ...open), bounds), 'x', X - 6.5, X + 6.5, { chamferStart: 0.5, chamferEnd: 0.5 }),
-    ...holes.map(([z, y]) => moved(tube('x', 4.05, 7.5, X - 6.5, X + 9, 0.5, 0, 40), 0, y, z)),
+    ...holes.map(([z, y]) => moved(tube('x', 4.05, 6.6, X - 6.5, X + 9, 0.5, 0, 40), 0, y, z)),
   ])
 }
 export const railDepth = 15
 /** Rail that the tensioner pushes against the slack run. It turns on its upper end. */
-export const buildTensionRail = () => rail(1, 62, 274, railDepth, [T.pivot])
-export const buildGuideRail = () => rail(0, 66, 280, railDepth, T.guidePins)
+export const buildTensionRail = () => rail(1, 50, 274, railDepth, [T.pivot])
+export const buildGuideRail = () => rail(0, 62, 262, 12, T.guidePins)
 
 /** Shouldered pins that carry the rails. */
 export function buildRailPins(): BufferGeometry {
-  const pin = revolve([[0, -220.5], [6.2, -220.5], [6.8, -219.9], [6.8, X - 6.7], [4, X - 6.7], [4, -202.3], [6.8, -202.3], [6.8, -194.03], [3.3, -194.03], [3.3, -184], [0, -184]], 'x', { segments: 32, finish: 1 })
+  const pin = revolve([[0, -220.5], [4.3, -220.5], [4.9, -219.9], [4.9, X - 6.7], [4, X - 6.7], [4, -202.3], [6.2, -202.3], [6.2, -194.03], [3.3, -194.03], [3.3, -184], [0, -184]], 'x', { segments: 32, finish: 1 })
   return combine([T.pivot, ...T.guidePins].map(([z, y]) => moved(pin, 0, y, z)))
 }
 
@@ -202,15 +203,15 @@ const railBack = () => {
 }
 export function buildTensioner(): { body: BufferGeometry; piston: BufferGeometry; bolts: BufferGeometry } {
   const y = T.tensioner.y
-  const reach = railBack() - 0.35
+  const reach = railBack() - 0.6
   const mouth = reach - 9
-  const shape = blend(5, box(mouth - 38, mouth, y - 11, y + 11, 3), ...T.tensioner.bolts.map(([z, v]) => circle(z, v, 8)))
+  const shape = blend(5, box(mouth - 32, mouth, y - 11, y + 11, 3), ...T.tensioner.bolts.map(([z, v]) => circle(z, v, 8)))
   const body = extrude(withHoles(trace(shape, [-130, 20, 20, 140]), T.tensioner.bolts.map(([z, v]) => circleLoop(z, v, 3.3, 28))), 'x', -219, -194.03, {
     chamferStart: 1.2, finish: (p, n) => (Math.abs(n.x) > 0.8 && p.x > -195 ? 1 : 0),
   })
-  const bore = moved(rod('z', 6.55, mouth - 32, mouth + 2, 0, 1, 40), X + 0.5, y, 0)
+  const bore = moved(rod('z', 6.55, mouth - 28, mouth + 2, 0, 1, 40), X + 0.5, y, 0)
   const piston = moved(
-    revolve([[0, reach - 24], [4, reach - 24], [4, reach - 39], [5, reach - 39], [6.5, reach - 38], [6.5, reach - 1], [5.5, reach], [0, reach]], 'z', { segments: 40, finish: 1 }),
+    revolve([[0, reach - 24], [4, reach - 24], [4, reach - 35], [5, reach - 35], [6.5, reach - 34], [6.5, reach - 1], [5.5, reach], [0, reach]], 'z', { segments: 40, finish: 1 }),
     X + 0.5, y, 0,
   )
   const one = bolt({ thread: 6, length: 34, head: 8, headHeight: 5.5, flange: 13 }).applyMatrix4(new Matrix4().makeRotationZ(-Math.PI / 2))

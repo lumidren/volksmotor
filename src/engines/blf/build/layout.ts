@@ -50,8 +50,8 @@ export const throwSign = (cylinder: number) => (cylinder === 1 || cylinder === 4
 /** Crank angle between this cylinder's own top dead centre and that of cylinder 1. */
 export const crankThrowOffset = (cylinder: number) => (throwSign(cylinder) > 0 ? 0 : 180)
 
-/** Height of the studio floor. The crank needs room because the sump is not modelled yet. */
-export const floorY = -112
+/** Height of the studio floor: the bottom of the sump. */
+export const floorY = -180.3
 
 /** Oil drains between the cylinders on the exhaust side, through head and block. */
 export const drainX = [-spacing, 0, spacing]
@@ -131,3 +131,29 @@ export const retainerTop = (v: ValveSide) => v.length - 7.6
 export const springOffset = top.springSeat + 0.05
 /** Height the spring has when the valve is closed. */
 export const springRoom = (v: ValveSide) => retainerTop(v) - 4.2 - springOffset
+
+/** Double cam for the fuel pump, on the inlet camshaft. */
+export const pumpCam = { x: 82, half: 7.5, base: 12.5, lift: dim('fuel-pump-stroke') }
+/** Height of the flat tappet above the camshaft centre, for a camshaft angle in radians. */
+export const tappetHeight = (angle: number) => pumpCam.base + pumpCam.lift * (0.5 + 0.5 * Math.cos(2 * angle))
+
+/** Distance of the four bosses that carry the alternator bracket. */
+export const bracketFace = 110
+
+/** Screws that hold the timing cover to the camshaft housing, as [z, y]. They stay clear of the chain. */
+export const coverEars: [number, number][] = [[-30, camY + 68], [30, camY + 68], [-111.5, camY + 31], [111.5, camY + 31]]
+
+/** Screws of the parts that bolt to head and block. Both sides use the same list. */
+export const screws = {
+  coolantPump: [[-122, 148], [-124, 104], [-60, 146], [-100, 192]] as [number, number][],
+  distribution: [[16, 246], [-56, 262], [-36, 222]] as [number, number][],
+  intake: layout.cylinders.flatMap((c): [number, number][] => [[layout.cylinderX(c) - 35, 287], [layout.cylinderX(c) + 35, 265]]),
+  exhaust: layout.cylinders.flatMap((c): [number, number][] => [[layout.cylinderX(c) - 34, 265], [layout.cylinderX(c) + 34, 239]]),
+  bracket: [[-150, 86], [-150, 4], [-104, 84], [-104, 2]] as [number, number][],
+}
+
+/** Screws of the fuel pump, as [x, z]. */
+export const pumpFeet: [number, number][] = [[pumpCam.x - 27, -camZ - 25], [pumpCam.x + 27, -camZ - 25], [pumpCam.x, -camZ + 30]]
+
+/** Studs on the camshaft housing that carry the engine cover, as [x, z]. */
+export const coverStuds: [number, number][] = [[-50, camZ], [100, camZ]]

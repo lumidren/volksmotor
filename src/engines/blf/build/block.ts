@@ -5,7 +5,7 @@ import {
 } from '../../../core/geometry/outline'
 import { combine, drill, extrude, moved, revolve, rod, type Finish } from '../../../core/geometry/solid'
 import { dim } from '../facts'
-import { drainX, drainZ, layout as L, mainBore } from './layout'
+import { bracketFace, screws, drainX, drainZ, layout as L, mainBore } from './layout'
 import { timing } from './timingLayout'
 
 const wall = dim('block-wall')
@@ -143,6 +143,8 @@ function bulkheads(): BufferGeometry[] {
     const tools = [
       moved(rod('y', 5.05, -10, 56, 0, 1, 24), 0, 0, L.mainBoltZ),
       moved(rod('y', 5.05, -10, 56, 0, 1, 24), 0, 0, -L.mainBoltZ),
+      // Threads for the legs of the oil pump
+      ...(x === L.mainX[0] ? [-1, 1].map((s) => moved(rod('y', 4.05, -40, -8, 0, 1, 24), 0, 0, s * 68)) : []),
       ...bores.filter((b) => Math.abs(b - x) < L.spacing).map((b) => moved(rod('y', L.boreRadius + 1.4, 69, 140, 0, 0, 96), b - x, 0, 0)),
     ]
     return moved(drill(web, ...tools), x, 0, 0)
@@ -151,7 +153,7 @@ function bulkheads(): BufferGeometry[] {
 
 // ------------------------------------------------------------------ end faces
 
-const frontBolts: Point[] = [[-62, 198], [71, 196], [-60, 88], [72, 132], [-92, 30], [92, 30], [-92, -30], [92, -30]]
+const frontBolts: Point[] = [[-62, 198], [86, 196], [-60, 88], [88, 132], [-101, 30], [101, 30], [-101, -30], [101, -30]]
 const bellBolts: Point[] = [[-66, 196], [-112, 160], [-139, 92], [-136, 8], [-112, -50], [66, 196], [112, 160], [139, 92], [136, 8], [112, -50]]
 const below = (y: number) => halfPlane(0, 1, y)
 const above = (y: number) => halfPlane(0, -1, -y)
@@ -159,11 +161,13 @@ const above = (y: number) => halfPlane(0, -1, -y)
 function endPlates(): BufferGeometry[] {
   // Coolant pump housing: an open cup at the pulley end with a duct up into the gallery
   const pump = { z: -90, y: 124 }
+  const pumpLugs = screws.coolantPump.map(([z, y]) => circle(z, y, 8))
+  const pumpHoles = screws.coolantPump.map(([z, y]) => circleLoop(z, y, 3.05, 24))
   const cupRoom = blend(8, circle(pump.z, pump.y, 30), box(-92, -66, 128, gallery.high - 3, 7))
   const cup = extrude(trace(cut(grow(cupRoom, wall), cupRoom), face), 'x', -end - 4, -end + 26)
   const intoGallery = box(gallery.z0, -62, gallery.deep + 1, gallery.high - 4, 3)
-  const cupBack = extrude(trace(cut(grow(cupRoom, wall), intoGallery), face), 'x', -end + 20, -end + 26, { chamferEnd: 1.5 })
-  const cupRim = extrude(trace(cut(grow(cupRoom, wall + 2.5), cupRoom), face), 'x', -end - 12, -end - 4, { chamferStart: 0.8, finish: machinedAt('x', -end - 12) })
+  const cupBack = extrude(trace(cut(grow(cupRoom, wall), intoGallery, circle(-98, 120, 13)), face), 'x', -end + 20, -end + 26, { chamferEnd: 1.5 })
+  const cupRim = extrude(withHoles(trace(cut(blend(5, grow(cupRoom, wall + 2.5), ...pumpLugs), cupRoom), face), pumpHoles), 'x', -end - 12, -end + 6, { chamferStart: 0.8, finish: machinedAt('x', -end - 12) })
 
   // Pulley end: a thin wall with a raised, machined edge for the timing cover
   const outline = overlap(
@@ -212,7 +216,8 @@ function endPlates(): BufferGeometry[] {
   const rearRim = extrude(withHoles(trace(cut(raised, seal, gaps), face), [...bellHoles, ...sealHoles]), 'x', end + 5, end + 12, {
     chamferEnd: 0.8, finish: machinedAt('x', end + 12),
   })
-  return [wallPlate, rim, ribPlate, cup, cupBack, cupRim, rearWall, rearRim]
+  const threads = screws.coolantPump.map(([z, y]) => moved(rod('x', 3.05, -end - 14, -end + 4, 0, 1, 24), 0, y, z))
+  return [...[wallPlate, rim, ribPlate, cup, cupBack, cupRim].map((g) => drill(g, ...threads)), rearWall, rearRim]
 }
 
 // ------------------------------------------------------------ ribs and bosses
@@ -275,29 +280,36 @@ function details(): BufferGeometry[] {
   }
 
   // Threaded bosses for brackets, pump, knock sensor and coolant pipe
+  const threads: BufferGeometry[] = []
   const boss = (x: number, y: number, side: -1 | 1, reach: number, r = 10.5, hole = 4.2) => {
     const start = wallAt(y) - 3.5
-    const tip = wallAt(y) + reach
+    // A large value is the distance of the machined face from the middle of the engine
+    const tip = reach > 60 ? reach : wallAt(y) + reach
     const length = tip - start
     const profile: Point[] = [
       [0, 0], [r + 1.5, 0], [r, length - 1], [r - 1, length], [hole + 0.8, length], [hole, length - 0.8], [hole, Math.max(3.5, length - 20)], [0, Math.max(3, length - 22)],
     ]
     const solid = bossSolid(profile, length)
     if (side < 0) solid.rotateY(Math.PI)
+    threads.push(moved(rod('z', hole, tip - 20, tip + 30, 0, 1, 24), x, y, 0))
+    if (side < 0) threads[threads.length - 1]!.translate(0, 0, -2 * tip - 10)
     out.push(solid.translate(x, y, side * start))
   }
   const intake: [number, number, number, number?][] = [
-    [-150, 88, 16], [-112, 58, 18], [-82, 92, 15], [-82, 4, 9, 9], [-40, 62, 18], [0, 96, 12], [0, 2, 9, 9], [44, 60, 20], [82, 90, 15], [82, 4, 9, 9], [122, 62, 16], [14, 133, 12, 12], [-60, -40, 8, 8.5], [60, -40, 8, 8.5],
+    [-150, 88, 16], [-112, 58, 18], [-82, 92, 15], [-82, 4, 9, 9], [-40, 62, 18], [0, 96, 12], [0, 2, 9, 9], [44, 60, 20], [82, 90, 15], [82, 4, 9, 9], [122, 62, 16], [14, 124, 12, 12], [-60, -40, 8, 8.5], [60, -40, 8, 8.5],
   ]
   const exhaust: [number, number, number, number?][] = [
-    [-160, 86, 20, 12], [-160, 4, 12, 12], [-108, 84, 22, 12], [-108, 2, 12, 12], [-82, 126, 18, 11], [-30, 86, 16], [-30, 24, 9], [26, 86, 16], [26, 24, 9], [82, 92, 14], [124, 60, 18], [60, -40, 8, 8.5], [-60, -40, 8, 8.5],
+    ...screws.bracket.map(([x, y]): [number, number, number, number] => [x, y, bracketFace, 12]), [-82, 126, 18, 11], [-30, 86, 16], [-30, 24, 9], [26, 86, 16], [26, 24, 9], [82, 92, 14], [124, 60, 18], [60, -40, 8, 8.5], [-60, -40, 8, 8.5],
   ]
   for (const [x, y, reach, r] of intake) boss(x, y, -1, reach, r)
   for (const [x, y, reach, r] of exhaust) boss(x, y, 1, reach, r)
+  // Ribs must not run across the screw holes
+  for (const s of [-1, 1]) for (let i = 0; i < 7; i++) threads.push(moved(rod('y', 3.3, sump - 2, sump + 18, 0, 1, 24), -162 + i * 54, 0, s * (wide + 4.5)))
+  out.splice(0, out.length, ...out.map((g) => drill(g, ...threads)))
 
   // Machined pad where the oil cooler sits, on the exhaust side
   const padShape = blend(4, box(-22, 74, 40, 74, 6), circle(-16, 46, 8), circle(68, 68, 8))
-  const padZ = wallAt(40)
+  const padZ = wallAt(40) + 5.5
   out.push(
     extrude(withHoles(trace(padShape, plan), [circleLoop(4, 57, 6, 28), circleLoop(48, 57, 6, 28)]), 'z', wallAt(74) - 2, padZ + 6, {
       chamferEnd: 1, finish: machinedAt('z', padZ + 6),
@@ -312,6 +324,10 @@ function bossSolid(profile: Point[], length: number): BufferGeometry {
     finish: (p, n) => ((n.z > 0.5 && p.z > length - 1.2) || (Math.hypot(p.x, p.y) < 5 && Math.abs(n.z) < 0.5) ? 1 : 0),
   })
 }
+
+/** Machined faces that other parts bolt to. */
+export const coolerSeat = () => wallAt(40) + 11.5
+export const knockBoss = { x: 14, y: 124, tip: () => -(wallAt(124) + 12) }
 
 export function buildBlock(): BufferGeometry {
   return combine([...upperBlock(), ...crankcase(), ...bulkheads(), ...endPlates(), ...details()])
