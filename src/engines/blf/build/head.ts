@@ -1,10 +1,11 @@
-import { BufferGeometry, CatmullRomCurve3, Matrix4, Vector3 } from 'three'
+import { BufferGeometry, Matrix4, Vector3 } from 'three'
 import { bolt } from '../../../core/geometry/bolt'
 import { bar, blend, box, circle, circleLoop, cut, overlap, polygon, trace, withHoles, type Point } from '../../../core/geometry/outline'
 import { weld, set, drill, extrude, moved, revolve, rod, sweep, tube, type Finish } from '../../../core/geometry/solid'
 import { dim } from '../facts'
 import { roofLines, roofHeight } from './chamber'
 import { drainX, drainZ, layout as L, screws, top, type ValveSide } from './layout'
+import { injectorAxis, portPath, ports } from './routes'
 import { timing } from './timingLayout'
 
 const { headBottom: low, headTop: high, front, rear } = top
@@ -18,30 +19,14 @@ const deckFloor = 272
 /** Everything a valve needs is laid out along its own axis: y runs up the stem, 0 is the valve face. */
 const along = (v: ValveSide, x: number) => new Matrix4().makeTranslation(x, v.faceY, v.faceZ).multiply(new Matrix4().makeRotationX(v.s * top.tilt))
 const placed = (g: BufferGeometry, m: Matrix4) => g.applyMatrix4(m)
-const point = (v: ValveSide, x: number, up: number) => new Vector3(0, up, 0).applyMatrix4(along(v, x))
 
 const valves = [top.intake, top.exhaust].flatMap((v) => [-1, 1].map((k) => ({ v, x: k * v.x, k })))
 
 // ------------------------------------------------------------ passages
 
-export const ports = {
-  intake: { y: 276, z: -104, half: 12, r: 11.2 },
-  exhaust: { y: 252, z: 84, half: 9, r: 11 },
-}
-function portPath(v: ValveSide, bore: number, k: number, beyond: number): Vector3[] {
-  const p = ports[v.name]
-  const x = bore + k * v.x
-  const to = new Vector3(bore + k * p.half, p.y, p.z)
-  const from = point(v, x, 4)
-  const bend = point(v, x, 17)
-  const before = to.clone().add(new Vector3(0, v.name === 'intake' ? -9 : -1, -v.s * 26))
-  const curve = new CatmullRomCurve3([from, bend, before, to], false, 'centripetal').getSpacedPoints(18)
-  return [...curve, to.clone().add(new Vector3(0, 0, v.s * beyond))]
-}
 const portRadius = (v: ValveSide) => (t: number) => v.radius - 2.1 + (ports[v.name].r - v.radius + 2.1) * Math.min(1, t * 1.6)
 
 /** Middle line of the injector: down and inwards, below the intake port. */
-export const injectorAxis = { from: new Vector3(0, 217.4, -34.5), direction: new Vector3(0, 0.407, -0.9135) }
 const injectorAt = (bore: number, distance: number) => injectorAxis.from.clone().addScaledVector(injectorAxis.direction, distance).add(new Vector3(bore, 0, 0))
 
 /** Everything that is cut out around one cylinder, for a cylinder at x = 0. */
@@ -92,7 +77,7 @@ function otherTools(): BufferGeometry[] {
   // Coolant from the block passes through the head to the same housing
   out.push(moved(rod('y', 4.6, low - 4, 231, 0, 0, 24), 170.5, 0, -10), moved(rod('x', 6, 165, rear + 4, 0, 0, 28), 0, 229, -10))
   // Exhaust gas for the recirculation valve, taken from cylinder 4
-  out.push(moved(rod('x', 7, 128, rear + 4, 0, 0, 32), 0, 251, 62))
+  out.push(egrHole(0))
   // Pins for the two chain rails
   for (const [z, y] of [timing.pivot, timing.guidePins[0]!]) out.push(moved(rod('x', 3.42, front - 3, front + 12, 0, 1, 28), 0, y, z))
   // Threads for manifolds and distribution housing
@@ -126,7 +111,7 @@ export function buildCylinder(): BufferGeometry {
   for (const { v, x, k } of valves) {
     const m = along(v, x)
     const path = portPath(v, 0, k, 0)
-    solids.push(sweep(path.slice(4, -3), (t) => portRadius(v)(t) + 4.2, 24))
+    solids.push(sweep(path.slice(1, -3), (t) => portRadius(v)(t) + 4.2, 24))
     solids.push(placed(rod('y', 6.6, 14, top.springSeat + 12, 1, 0, 32), m))
     solids.push(placed(rod('y', 14.8, top.springSeat - 10, top.springSeat + 0.01, 0, 0, 40), m))
     solids.push(moved(rod('y', 9.6, deckFloor - 6, 306, 1, (p, n) => (n.y > 0.8 && p.y > 305 ? 1 : 0), 36), x, 0, v.drive.pivot[0]))
@@ -134,6 +119,10 @@ export function buildCylinder(): BufferGeometry {
   const cutters = cylinderTools()
   return drill(weld(solids), ...cutters)
 }
+
+const egrHole = (x: number) => moved(rod('x', 7, 128, rear + 4, 0, 0, 32), -x, 251, 62)
+/** Cylinder 4 differs from the others: its exhaust port feeds the recirculation valve. */
+export const buildLastCylinder = (): BufferGeometry => drill(buildCylinder(), egrHole(bores[3]!))
 
 /** Outer casting, and what lies inside it between the cylinders. The cylinders themselves are `buildCylinder`. */
 export function buildHead(): { shell: BufferGeometry; inside: BufferGeometry } {

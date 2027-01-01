@@ -6,6 +6,7 @@ import { combine, set, drill, extrude, moved, revolve, rod, spring } from '../..
 import { grooves } from './cover'
 import { screws, top } from './layout'
 import { belt } from './outerLayout'
+import { coolerPipes, duct, hoseRuns, mid, pumpPipe, spigots, thermostats } from './routes'
 
 const [pz, py] = belt.coolant.centre
 const face = [-190, 130, 0, 330] as const
@@ -58,17 +59,8 @@ export function buildCoolantPulleyBolts(): BufferGeometry {
 
 const seat = top.rear + 0.05
 /** Thermostat 1 sits where the radiator return joins the pipe to the pump, thermostat 2 at the outlet of the block. */
-export const thermostats = { one: { from: 196, to: 234, y: 205, z: -112, r: 21 }, two: { from: 194, to: 222, y: 229, z: -6, r: 15.5 } }
-export const pumpPipe: Spot[] = [[184, 205, -112], [110, 205, -113], [40, 196, -113], [-20, 172, -113], [-88, 138, -107], [-126, 122, -99], [-140, 120, -98], [-148, 120, -98], [-155.6, 120, -98]]
-const duct: Spot[] = [[193, 250, -26], [202, 250, -31], [212, 245, -58], [213, 230, -86], [211, 211, -110]]
 export const housingScrews: Point[] = screws.distribution
 /** Spigots: heater feed and return, oil cooler and recirculation valve, and the sensor on top. */
-export const spigots = {
-  heaterFeed: [[211, 246, -60], [222, 268, -64]] as [Spot, Spot],
-  egrFeed: [[212, 250, -52], [212, 276, -48]] as [Spot, Spot],
-  oilFeed: [[206, 226, 6], [206, 224, 32]] as [Spot, Spot],
-  oilReturn: [[207, 249.5, -35], [238, 253.5, -43]] as [Spot, Spot],
-}
 export const senderG62: [Spot, Spot] = [[212, 236, -88], [231, 262, -92]]
 
 export function buildDistribution(): BufferGeometry {
@@ -132,10 +124,6 @@ export const buildPumpPipe = (): BufferGeometry =>
 
 export const cooler = { x0: -30, x1: 78, y0: 34, y1: 82, back: 0, depth: 26 }
 /** Ends of its two pipes at the flywheel end. */
-export const coolerPipes: Spot[][] = [
-  [[52, 66, 123], [64, 69, 131], [100, 92, 121], [148, 130, 112], [163, 176, 106], [174, 216, 107], [200, 226, 92]],
-  [[38, 48, 123], [56, 50, 133], [104, 72, 123], [154, 112, 113], [172, 168, 113], [180, 218, 124], [204, 240, 104]],
-]
 export function buildOilCooler(seatZ: number): BufferGeometry {
   const plan = [-60, 110, 10, 110] as const
   const { x0, x1, y0, y1, depth } = cooler
@@ -153,13 +141,8 @@ export const buildCoolerPipes = (): BufferGeometry => set(coolerPipes.map((p) =>
 // ------------------------------------------------------------ hoses
 
 /** Hoses between parts that are modelled. Those to radiator, heater and tank belong to the car. */
-export function buildHoses(egrIn: Spot): BufferGeometry {
-  const ends = coolerPipes.map((p) => [p[p.length - 2]!, p[p.length - 1]!] as [Spot, Spot])
-  const runs: { path: Spot[]; r: number }[] = [
-    { path: [mid(ends[0]!, 0.6), ends[0]![1], [209, 225, 66], [206, 224, 40], mid(spigots.oilFeed, 0.5)], r: 7.1 },
-    { path: [mid(ends[1]!, 0.6), ends[1]![1], [236, 250, 74], [256, 258, 36], [264, 264, -8], [256, 258, -38], mid(spigots.oilReturn, 0.6)], r: 7.1 },
-    { path: [mid(spigots.egrFeed, 0.55), [212, 276, -48], [219, 284, -41], [224, 290, -35], egrIn], r: 7.1 },
-  ]
+export function buildHoses(): BufferGeometry {
+  const runs = hoseRuns
   return combine(runs.flatMap(({ path, r }) => {
     const first = path[0]!
     const last = path[path.length - 1]!
@@ -170,7 +153,6 @@ export function buildHoses(egrIn: Spot): BufferGeometry {
     ]
   }))
 }
-const mid = ([a, b]: [Spot, Spot], t: number): Spot => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t]
 const between = (a: Spot, b: Spot, distance: number): Spot => {
   const l = Math.hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2])
   return mid([a, b], Math.min(0.9, distance / l))

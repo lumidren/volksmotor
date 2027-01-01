@@ -9,7 +9,7 @@ import { h } from './dom'
 type Tab = keyof typeof t.tabs
 
 /** Everything below the picture. One row that is always there, and one row for the chosen topic. */
-export function controls(view: EngineView, sound: Sound, order: readonly number[], flows: HTMLElement, bay: HTMLElement) {
+export function controls(view: EngineView, sound: Sound, order: readonly number[], flows: HTMLElement, place: HTMLElement, more: () => void) {
   const slider = (label: string, min: number, max: number, step: number, value: number, change: (n: number) => void) => {
     const input = h('input', { type: 'range', min, max, step, value, 'aria-label': label })
     input.addEventListener('input', () => change(Number(input.value)))
@@ -97,10 +97,10 @@ export function controls(view: EngineView, sound: Sound, order: readonly number[
     const now = view.section.current
     if (now) view.setCut({ ...now, side: now.side === 1 ? -1 : 1 })
   }))
-  const inside = [group(glass), group(h('span', { class: 'quiet' }, t.inside.title), ...cuts.values()), cutRow]
+  const inside = [group(glass), group(h('span', { class: 'quiet' }, t.inside.title), ...cuts.values()), cutRow, h('p', { class: 'small quiet' }, t.effects)]
 
   // Views
-  const views = [group(...(['start', 'front', 'back', 'intake', 'exhaust', 'top'] as const).map((name) => button(t.views[name], () => view.setView(name)))), bay]
+  const views = [group(...(['start', 'front', 'back', 'intake', 'exhaust', 'top'] as const).map((name) => button(t.views[name], () => view.setView(name)))), place]
 
   const rows = h('div', { class: 'rows' })
   const names = h('div', { class: 'group tabs' })
@@ -138,6 +138,7 @@ export function controls(view: EngineView, sound: Sound, order: readonly number[
       at.input.value = String(cut.at)
       atText.textContent = `${Math.round(cut.at)} mm`
     }
+    more()
     readings()
   }
 

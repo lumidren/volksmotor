@@ -334,5 +334,7 @@ export function buildBlock(): { shell: BufferGeometry; inside: BufferGeometry } 
   const upper = upperBlock()
   // The last two of the upper part are the cylinder barrels and the oil drains
   const barrels = upper.splice(-2)
-  return { shell: weld([...upper, ...crankcase(), ...endPlates(), ...details()]), inside: weld([...barrels, ...bulkheads()]) }
+  // The drains must be open all the way, also through ribs and on both sides of the bearing walls
+  const open = extrude(drains.flatMap((d) => trace(d, plan)), 'y', drainBottom - 10, deck + 1)
+  return { shell: drill(weld([...upper, ...crankcase(), ...endPlates(), ...details()]), open), inside: drill(weld([...barrels, ...bulkheads()]), open) }
 }

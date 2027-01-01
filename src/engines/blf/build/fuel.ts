@@ -3,26 +3,20 @@ import { bolt } from '../../../core/geometry/bolt'
 import { box, circle, circleLoop, blend, trace, withHoles, type Point } from '../../../core/geometry/outline'
 import { aim, bore, pipe, plug, solidPipe, type Spot } from '../../../core/geometry/pipe'
 import { combine, set, drill, extrude, moved, revolve, rod, spring, tube } from '../../../core/geometry/solid'
-import { injectorAxis } from './head'
-import { railAt } from './intake'
 import { layout as L, pumpCam, pumpFeet, top } from './layout'
 import { railDistance } from './outerLayout'
 import { places } from './places'
+import { feed, fuelLine, injectorAxis, pumpBase as base, pumpOut, railAt } from './routes'
 
 const bores = L.cylinders.map((c) => L.cylinderX(c))
 const px = pumpCam.x
 const pz = -top.camZ
-/** Top of the seat on the camshaft housing. */
-const seat = top.camY + 38
-const base = seat + 0.05
 
 // ------------------------------------------------------------ high-pressure pump
 
 const chamber = { low: base + 20, high: base + 27 }
 export const pumpScrews: Point[] = pumpFeet
 /** Outlet to the rail, feed from the tank and the valve N276, all on the pump body. */
-export const pumpOut: [Spot, Spot] = [[px + 20, base + 23.5, pz], [px + 40, base + 23.5, pz]]
-const feed: [Spot, Spot] = [[px, base + 36, pz - 20], [px, base + 36, pz - 42]]
 export function buildFuelPump(): BufferGeometry {
   const plan = [20, 150, -110, 0] as const
   const shape = blend(5, box(px - 22, px + 22, pz - 20, pz + 20, 7), ...pumpScrews.map(([x, z]) => circle(x, z, 8)))
@@ -123,11 +117,10 @@ export const buildRelief = (): BufferGeometry => {
     revolve([[0, x + 7], [3, x + 7], [6, x + 4], [6, x - 8.05], [9, x - 8.05], [9, x - 14], [4.4, x - 15], [4.4, x - 22], [0, x - 22]], 'x', { segments: 32, finish: 1 }),
   ]), 0, railAt.y, railAt.z)
 }
-export const fuelLine: Spot[] = [pumpOut[1], [px + 54, base + 23.5, pz - 2], [146, base + 14, -74], [158, base - 20, -112], [175, 318, -139], [177, 284, railAt.z], [176, railAt.y + 2, railAt.z], [170.1, railAt.y, railAt.z]]
 export const buildFuelLine = (): BufferGeometry => {
   const nut = (at: Spot, to: Spot) => aim(extrude([{ outer: circleLoop(0, 0, 9, 6), holes: [circleLoop(0, 0, 4, 24)] }], 'y', 0, 11, { chamferStart: 0.8, chamferEnd: 0.8, finish: 1 }), at, to)
   return combine([
-    pipe([...fuelLine.slice(0, -2), [183, railAt.y + 8, railAt.z], [180, railAt.y, railAt.z], [175, railAt.y, railAt.z], [170.2, railAt.y, railAt.z]], 4, 2.4, 18, 1),
+    pipe(fuelLine, 4, 2.4, 18, 1),
     nut([pumpOut[1][0] + 0.1, pumpOut[1][1], pumpOut[1][2]], [pumpOut[1][0] + 30, pumpOut[1][1], pumpOut[1][2]]),
   ])
 }

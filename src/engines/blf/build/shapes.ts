@@ -9,7 +9,7 @@ import {
 import { buildCover as buildTimingCover, buildCoverBolts, buildCoverGasket, buildCrankBolt, buildCrankBush, buildCrankPulley, buildCrankSeal, buildFillerCap, buildFilterCap, buildOilFilter } from './cover'
 import { buildCrankshaft } from './crankshaft'
 import { buildCoil, buildG28, buildG40, buildG61, buildG62, buildSparkPlug } from './electrics'
-import { buildCatalyst, buildCatalystBolts, buildEgrPipe, buildEgrPlunger, buildEgrValve, buildExhaustManifold, buildG212, buildG39, buildManifoldNuts, egrCoolantIn } from './exhaust'
+import { buildCatalyst, buildCatalystBolts, buildEgrPipe, buildEgrPlunger, buildEgrValve, buildExhaustManifold, buildG212, buildG39, buildManifoldNuts } from './exhaust'
 import {
   buildFuelLine, buildFuelPump, buildG247, buildG410, buildInjector, buildInletValve, buildN276, buildOutletValve, buildPlunger, buildPlungerSpring, buildPumpLid, buildPumpScrews,
   buildRail, buildRelief, buildTappet,
@@ -20,7 +20,7 @@ import {
 } from './intake'
 import { buildCamshaft } from './camshafts'
 import { buildCamCap, buildCamHousing, buildCamHousingBolts, buildN205 } from './camHousing'
-import { buildCylinder, buildHead, buildHeadBolts, buildHeadGasket } from './head'
+import { buildCylinder, buildLastCylinder, buildHead, buildHeadBolts, buildHeadGasket } from './head'
 import { top } from './layout'
 import {
   buildControlRing, buildControlSpring, buildDrainPlug, buildFlywheel, buildFlywheelBolts, buildInnerRotor, buildOuterRotor, buildPickup, buildPumpCover, buildPumpCoverBolts, buildPumpHousing,
@@ -72,6 +72,7 @@ export const builders = {
   head: () => head().shell,
   headInside: () => head().inside,
   headCylinder: () => buildCylinder(),
+  headLastCylinder: () => buildLastCylinder(),
   headGasket: () => buildHeadGasket(),
   headBolts: () => buildHeadBolts(),
   camHousing: () => buildCamHousing(),
@@ -151,7 +152,7 @@ export const builders = {
   pumpPipe: () => buildPumpPipe(),
   oilCooler: () => buildOilCooler(coolerSeat()),
   oilCoolerPipes: () => buildCoolerPipes(),
-  hoses: () => buildHoses(egrCoolantIn),
+  hoses: () => buildHoses(),
   alternator: () => buildAlternator(alternatorLugs),
   alternatorRotor: () => buildAlternatorRotor(),
   alternatorBracket: () => buildAlternatorBracket(),

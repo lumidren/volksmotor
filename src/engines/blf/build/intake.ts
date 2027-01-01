@@ -3,10 +3,10 @@ import { bolt } from '../../../core/geometry/bolt'
 import { bar, blend, box, circle, circleLoop, cut, grow, join, overlap, polygon, trace, withHoles, type Outline, type Point } from '../../../core/geometry/outline'
 import { aim, bore, plug, solidPipe, type Spot } from '../../../core/geometry/pipe'
 import { combine, set, drill, extrude, moved, revolve, rod, solidFromTriangles, tube } from '../../../core/geometry/solid'
-import { injectorAxis, ports } from './head'
 import { coverStuds, layout as L, screws, top } from './layout'
-import { intakeJoint as J, plenum as N, railDistance, throttle as T } from './outerLayout'
+import { intakeJoint as J, plenum as N, throttle as T } from './outerLayout'
 import { places } from './places'
+import { egrInlet, elbow, injectorAxis, intakeRunner, ports } from './routes'
 
 const bores = L.cylinders.map((c) => L.cylinderX(c))
 const P = ports.intake
@@ -78,20 +78,17 @@ export const buildG336 = (): BufferGeometry =>
 
 // ------------------------------------------------------------ upper part
 
-const runner = (b: number): Spot[] => [[b, J.y, J.z - 3], [b, J.y, J.z - 10], [b, J.y + 9, J.z - 25], [b, J.y + 14, J.z - 52], [b, J.y - 2, J.z - 82], [b, J.y - 36, J.z - 92], [b, N.y - 2, J.z - 76], [b, N.y - 4, N.z - 8]]
-const elbow: Spot[] = [[146, N.y, N.z], [170, N.y + 1, N.z], [190, N.y + 12, N.z], [T.x, N.y + 34, N.z], [T.x, T.y - 1, T.z]]
 /** Spigot where recirculated exhaust gas enters. */
-export const egrInlet: [Spot, Spot] = [[T.x, 268, -182], [T.x, 268, -157]]
 const plenumFrom = -160
 export const senderPort = { y: N.y + 4, z: N.z - 6 }
 
 export function buildUpperManifold(): BufferGeometry {
   const r = { out: 17.6, in: 14.4 }
   const flange = extrude(withHoles(trace(blend(7, ...bores.map((b) => portBar(b, P.r + 7.5, J.y)), ...upperScrews.map(([x, y]) => circle(x, y, 7)), bar([bores[0]!, J.y + 12], [bores[3]!, J.y + 12], 6)), wide), upperScrews.map(([x, y]) => circleLoop(x, y, 3.3, 28))), 'z', J.z - 9, J.z - 0.05, { chamferStart: 1 })
-  const ribs = bores.flatMap((b) => [-1, 1].map((k) => solidPipe(runner(b).slice(2, 6).map(([x, y, z]): Spot => [x + k * 8, y + 1.5 * (y > 300 ? 1 : 0), z]), 12.6, 20)))
+  const ribs = bores.flatMap((b) => [-1, 1].map((k) => solidPipe(intakeRunner(b).slice(2, 6).map(([x, y, z]): Spot => [x + k * 8, y + 1.5 * (y > 300 ? 1 : 0), z]), 12.6, 20)))
   const solids = [
     flange,
-    ...bores.map((b) => solidPipe(runner(b), (t) => (t < 0.12 ? 21 - t * 28 : r.out), 24)),
+    ...bores.map((b) => solidPipe(intakeRunner(b), (t) => (t < 0.12 ? 21 - t * 28 : r.out), 24)),
     ...ribs,
     moved(rod('x', N.r, plenumFrom, 150, 4, 0, 64), 0, N.y, N.z),
     solidPipe(elbow, (t) => 29 + t * 1.5, 40),
@@ -102,7 +99,7 @@ export function buildUpperManifold(): BufferGeometry {
     moved(rod('x', 13, plenumFrom - 4, plenumFrom + 6, 0.8, 0, 40), 0, senderPort.y, senderPort.z),
   ]
   const tools = [
-    ...bores.map((b) => bore(runner(b), r.in, 6, 24)),
+    ...bores.map((b) => bore(intakeRunner(b), r.in, 6, 24)),
     ...bores.map((b) => extrude(trace(portBar(b, P.r, J.y), wide), 'z', J.z - 12, J.z + 4)),
     moved(rod('x', N.r - 3.4, plenumFrom + 4, 146, 2, 0, 64), 0, N.y, N.z),
     bore(elbow, T.r - 0.5, 8, 40),
@@ -246,10 +243,6 @@ export const buildG299 = (): BufferGeometry =>
   ])
 
 /** Where the fuel rail crosses the injector axis. */
-export const railAt = {
-  y: injectorAxis.from.y + injectorAxis.direction.y * railDistance,
-  z: injectorAxis.from.z + injectorAxis.direction.z * railDistance,
-}
 
 /** Studs with rubber mounts under the engine cover. */
 export const buildCoverMounts = (): BufferGeometry =>

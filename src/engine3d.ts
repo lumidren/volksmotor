@@ -2,16 +2,20 @@ import { Box3, Vector3, type BufferGeometry } from 'three'
 import { EngineView } from './core/engineView'
 import { Fire } from './core/fire'
 import { Bay } from './core/bay'
+import { Flows } from './core/flows'
 import { Smoke } from './core/smoke'
 import { Sound } from './core/sound'
 import { buildBay } from './engines/blf/bay'
 import { assemble, floorY } from './engines/blf/build'
 import { chambers, crownAt, exhaustOutlet } from './engines/blf/effects'
+import { fact } from './engines/blf/facts'
+import { opening, runs } from './engines/blf/flows'
 import { removal } from './engines/blf/removal'
 import type { Shapes } from './engines/blf/build/shapes'
 import { strings as t } from './strings.en'
 import { controls } from './ui/controls'
 import { h } from './ui/dom'
+import { flowControls } from './ui/flowControls'
 
 export interface Setup {
   host: HTMLElement
@@ -26,7 +30,12 @@ export interface Setup {
 export async function mount({ host, below, shapes, small, idle, order }: Setup): Promise<EngineView> {
   const view = new EngineView(host, assemble(shapes as Shapes), removal, idle, floorY, small)
   const sound = new Sound()
-  const bar = controls(view, sound, order, h('div', {}), h('div', {}))
+  const flows = new Flows(view.stage.scene, runs, opening)
+  view.extras.push(flows)
+  const place = [true, false].map((car) => h('button', { type: 'button', onclick: () => view.setPlace(car) }, car ? t.place.car : t.place.alone))
+  const bar = controls(view, sound, order, flowControls(view, flows, fact), h('div', { class: 'group' }, h('span', { class: 'quiet' }, t.place.title), ...place, h('p', { class: 'small quiet' }, t.place.note)), () => {
+    place.forEach((b, i) => b.setAttribute('aria-pressed', String((i === 0) === (view.bay?.on ?? false))))
+  })
   below.append(bar.element)
   const canvas = view.stage.renderer.domElement
   canvas.tabIndex = 0

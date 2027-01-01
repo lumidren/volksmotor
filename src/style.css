@@ -110,6 +110,10 @@ input[type='range'] { width: 150px; height: 44px; margin: 0; accent-color: var(-
 .slider.long input { width: min(420px, 50vw); }
 .reading { min-width: 52px; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .reading.wide { min-width: 236px; overflow: visible; }
+/* line samples of the flows */
+.sample { width: 44px; height: 4px; margin-right: 9px; flex: none; }
+.stack { display: grid; gap: 2px; }
+.stack .bar { border: 0; margin: 0; padding: 0; min-height: 0; }
 .strokes { display: flex; gap: 6px; }
 .strokes li { display: grid; padding: 2px 10px; border-left: 2px solid var(--line); min-width: 104px; }
 .strokes b { font-weight: 500; line-height: 1.2; }

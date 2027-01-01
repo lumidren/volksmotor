@@ -3,20 +3,13 @@ import { bolt } from '../../../core/geometry/bolt'
 import { bar, blend, box, circle, circleLoop, trace, withHoles, type Point } from '../../../core/geometry/outline'
 import { aim, bore, pipe, plug, solidPipe, type Spot } from '../../../core/geometry/pipe'
 import { combine, set, drill, extrude, moved, revolve, rod, tube } from '../../../core/geometry/solid'
-import { ports } from './head'
 import { layout as L, screws, top } from './layout'
-import { egrInlet } from './intake'
+import { catalyst, collector, egrIn, egrOut, ex, exhaustEnd, exhaustRunner, ez, ports } from './routes'
 
 const bores = L.cylinders.map((c) => L.cylinderX(c))
 const E = ports.exhaust
 const near = E.z + 0.05
 const wide = [-210, 210, 200, 310] as const
-export const collector = { x: 118, y: 178, z: 183 }
-const runner = (b: number, i: number): Spot[] => {
-  const k = collector
-  const a = [[-15, -15], [-15, 15], [15, -15], [15, 15]][[0, 1, 3, 2][i]!]!
-  return [[b, E.y, near + 3], [b, E.y, near + 10], [b, E.y + 1, near + 26], [b + (k.x - b) * 0.25, E.y - 4, near + 52], [b + (k.x - b) * 0.72, E.y - 22, k.z - 18 + a[1]! * 0.7], [k.x + a[0]!, k.y + 26, k.z + a[1]!], [k.x + a[0]! * 0.9, k.y + 4, k.z + a[1]! * 0.9]]
-}
 const studs: Point[] = screws.exhaust
 
 export function buildExhaustManifold(): BufferGeometry {
@@ -25,11 +18,11 @@ export function buildExhaustManifold(): BufferGeometry {
   const k = collector
   const solids = [
     extrude(withHoles(trace(shape, wide), studs.map(([x, y]) => circleLoop(x, y, 4, 28))), 'z', near, near + 10, { chamferEnd: 1, finish: (p, n) => (n.z < -0.8 && p.z < near + 1 ? 1 : 0) }),
-    ...bores.map((b, i) => solidPipe(runner(b, i), (t) => (t < 0.1 ? 21 - t * 28 : 18), 24)),
+    ...bores.map((b, i) => solidPipe(exhaustRunner(b, i), (t) => (t < 0.1 ? 21 - t * 28 : 18), 24)),
     extrude(withHoles(trace(blend(5, box(k.x - 38, k.x + 38, k.z - 38, k.z + 38, 8)), [-40, 160, 110, 240]), [-1, 1].flatMap((a) => [-1, 1].map((c) => circleLoop(k.x + a * 31, k.z + c * 31, 4.2, 28)))), 'y', k.y, k.y + 10, { chamferEnd: 1, finish: (p, n) => (n.y < -0.8 && p.y < k.y + 1 ? 1 : 0) }),
   ]
   const tools = [
-    ...bores.map((b, i) => bore(runner(b, i), 14, 8, 24)),
+    ...bores.map((b, i) => bore(exhaustRunner(b, i), 14, 8, 24)),
     ...bores.map((b) => extrude(trace(bar([b - half, E.y], [b + half, E.y], E.r), wide), 'z', near - 4, near + 14)),
   ]
   return combine(solids.map((g) => drill(g, ...tools)))
@@ -39,7 +32,6 @@ export function buildManifoldNuts(): BufferGeometry {
   return set(studs.map(([x, y]) => moved(one, x, y, near + 10.05)))
 }
 /** Starter catalyst under the manifold, with its ceramic core and the first bend of the pipe. */
-export const catalyst = { top: collector.y - 0.05, core: [44, 128] as const }
 export const probeG39: [Spot, Spot] = [[collector.x, 148, collector.z + 22], [collector.x, 151, collector.z + 66]]
 export function buildCatalyst(): { shell: BufferGeometry; core: BufferGeometry } {
   const k = collector
@@ -47,8 +39,7 @@ export function buildCatalyst(): { shell: BufferGeometry; core: BufferGeometry }
   const [low, high] = catalyst.core
   const flange = extrude(withHoles(trace(blend(5, box(k.x - 38, k.x + 38, k.z - 38, k.z + 38, 8)), [-40, 160, 110, 240]), [circleLoop(k.x, k.z, 29, 56), ...[-1, 1].flatMap((a) => [-1, 1].map((c) => circleLoop(k.x + a * 31, k.z + c * 31, 4.2, 28)))]), 'y', t - 9, t, { chamferStart: 1, finish: 0.5 })
   const can = moved(revolve([[29, t - 1], [31, t - 1], [31, t - 16], [46, high + 8], [51, high], [51, low], [46, low - 9], [27, low - 22], [25, low - 26], [23, low - 26], [25, low - 21], [44.5, low - 7.5], [49.2, low + 0.5], [49.2, high - 0.5], [44.5, high + 6.5], [29, t - 17]], 'y', { segments: 72 }), k.x, 0, k.z)
-  const end: Spot[] = [[k.x, low - 24, k.z], [k.x, low - 40, k.z], [k.x + 16, low - 58, k.z - 2], [k.x + 50, low - 64, k.z - 4]]
-  const outlet = pipe(end, 25, 23, 40)
+  const outlet = pipe(exhaustEnd, 25, 23, 40)
   const rim = moved(tube('x', 23.2, 36, k.x + 50, k.x + 58, 1, 0.6, 56), 0, low - 64, k.z - 4)
   const boss = solidPipe([probeG39[0], [collector.x, 149, collector.z + 37]], 12.5, 30)
   const tools = [
@@ -74,11 +65,6 @@ export function buildG39(): BufferGeometry {
 
 // ------------------------------------------------------------ exhaust gas recirculation
 
-const ex = 226
-const ez = -36
-export const egrCoolantIn: Spot = [ex - 2, 298, ez + 2]
-export const egrIn: Spot[] = [[top.rear + 1, 251, 62], [190, 251, 62], [197, 251, 62], [216, 258, 58], [227, 276, 44], [230, 312, 20], [ex + 4, 332, ez + 44], [ex + 4, 334, ez + 36], [ex + 4, 334, ez + 29.9]]
-export const egrOut: Spot[] = [[ex - 2, 346, ez - 29.9], [ex - 2, 346, ez - 36], [ex - 2, 345, ez - 46], [ex - 6, 336, -106], [214, 308, -128], [204, 274, -134], [egrInlet[1][0], egrInlet[1][1], -144], [egrInlet[1][0], egrInlet[1][1], -150], [egrInlet[1][0], egrInlet[1][1], egrInlet[1][2] + 0.3]]
 /** Faces of the valve where the two pipes end. */
 const egrEnds: [Spot, Spot] = [[ex + 4, 334, ez + 29], [ex - 2, 346, ez - 29]]
 export function buildEgrValve(): BufferGeometry {

@@ -6,7 +6,7 @@ import { h } from './dom'
 export function amount(f: Fact): string {
   if (f.value === null) return t.facts.unconfirmed
   if (f.unit === undefined) return String(f.value)
-  return f.unit.startsWith(':') || f.unit.startsWith('°') ? `${f.value}${f.unit}` : `${f.value} ${f.unit}`
+  return f.unit.startsWith(':') || /^°(?!C)/.test(f.unit) ? `${f.value}${f.unit}` : `${f.value} ${f.unit}`
 }
 
 /** The only place where the interface prints a number about the engine. */
