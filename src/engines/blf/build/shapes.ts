@@ -1,5 +1,5 @@
 import type { BufferGeometry } from 'three'
-import { combine } from '../../../core/geometry/solid'
+import { combine, set } from '../../../core/geometry/solid'
 import { alternatorLugs, buildAlternator, buildAlternatorBolts, buildAlternatorBracket, buildAlternatorRotor, buildBelt, buildBeltTensioner } from './ancillaries'
 import { buildBlock, coolerSeat, knockBoss } from './block'
 import {
@@ -15,12 +15,12 @@ import {
   buildRail, buildRelief, buildTappet,
 } from './fuel'
 import {
-  buildAirFilter, buildCover, buildCoverBase, buildCoverMounts, buildFlaps, buildG299, buildG336, buildG71, buildHotAirRegulator, buildLowerManifold, buildManifoldBolts, buildN316, buildThrottleBody,
+  buildAirFilter, buildCover, buildCoverBase, buildCoverMounts, buildFlaps, buildG299, buildG336, buildG71, buildHotAirRegulator, buildLowerManifold, buildManifoldBolts, buildUpperManifoldScrews, buildN316, buildThrottleBody,
   buildThrottleBolts, buildThrottleLid, buildThrottlePlate, buildUpperManifold, buildVacuumUnit,
 } from './intake'
 import { buildCamshaft } from './camshafts'
 import { buildCamCap, buildCamHousing, buildCamHousingBolts, buildN205 } from './camHousing'
-import { buildHead, buildHeadBolts, buildHeadGasket } from './head'
+import { buildCylinder, buildHead, buildHeadBolts, buildHeadGasket } from './head'
 import { top } from './layout'
 import {
   buildControlRing, buildControlSpring, buildDrainPlug, buildFlywheel, buildFlywheelBolts, buildInnerRotor, buildOuterRotor, buildPickup, buildPumpCover, buildPumpCoverBolts, buildPumpHousing,
@@ -41,6 +41,8 @@ function once<T>(make: () => T): () => T {
   return () => (made ??= make())
 }
 const rings = once(() => buildRings() as [BufferGeometry, BufferGeometry, BufferGeometry])
+const block = once(buildBlock)
+const head = once(buildHead)
 const n205 = once(buildN205)
 const tensioner = once(buildTensioner)
 const beltTensioner = once(buildBeltTensioner)
@@ -51,7 +53,8 @@ const two = once(() => buildThermostat('two'))
 
 /** Every different shape in the engine. These run in the build step, not in the browser. */
 export const builders = {
-  block: () => buildBlock(),
+  block: () => block().shell,
+  blockInside: () => block().inside,
   crankshaft: () => buildCrankshaft(),
   mainCap: () => buildMainCap(),
   mainCapBolts: () => buildMainCapBolts(),
@@ -66,7 +69,9 @@ export const builders = {
   ringTop: () => rings()[0],
   ringSecond: () => rings()[1],
   ringOil: () => rings()[2],
-  head: () => buildHead(),
+  head: () => head().shell,
+  headInside: () => head().inside,
+  headCylinder: () => buildCylinder(),
   headGasket: () => buildHeadGasket(),
   headBolts: () => buildHeadBolts(),
   camHousing: () => buildCamHousing(),
@@ -138,7 +143,7 @@ export const builders = {
   coolantPulleyBolts: () => buildCoolantPulleyBolts(),
   distribution: () => buildDistribution(),
   distributionBolts: () => buildDistributionBolts(),
-  thermostatCovers: () => combine([buildThermostatCover('one'), buildThermostatCover('two')]),
+  thermostatCovers: () => set([buildThermostatCover('one'), buildThermostatCover('two')]),
   thermostatOne: () => one().valve,
   thermostatOneSpring: () => one().spring,
   thermostatTwo: () => two().valve,
@@ -163,6 +168,7 @@ export const builders = {
   g71: () => buildG71(),
   n316: () => buildN316(),
   manifoldBolts: () => buildManifoldBolts(),
+  upperManifoldScrews: () => buildUpperManifoldScrews(),
   throttleBody: () => combine([buildThrottleBody(), buildThrottleLid()]),
   throttlePlate: () => buildThrottlePlate(),
   throttleBolts: () => buildThrottleBolts(),

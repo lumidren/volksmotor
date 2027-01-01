@@ -2,7 +2,7 @@ import { BufferGeometry, Matrix4 } from 'three'
 import { bolt } from '../../../core/geometry/bolt'
 import { bar, blend, box, circle, circleLoop, overlap, trace, withHoles, type Point } from '../../../core/geometry/outline'
 import { aim, bore, clip, pipe, solidPipe, type Spot } from '../../../core/geometry/pipe'
-import { combine, drill, extrude, moved, revolve, rod, spring } from '../../../core/geometry/solid'
+import { combine, set, drill, extrude, moved, revolve, rod, spring } from '../../../core/geometry/solid'
 import { grooves } from './cover'
 import { screws, top } from './layout'
 import { belt } from './outerLayout'
@@ -27,7 +27,7 @@ export function buildCoolantPump(): BufferGeometry {
 }
 export const buildCoolantPumpBolts = (): BufferGeometry => {
   const one = bolt({ thread: 6, length: 16, head: 8, headHeight: 5.5, flange: 13 }).applyMatrix4(toX)
-  return combine(pumpScrews.map(([z, y]) => moved(one, pumpBack - 8.05, y, z)))
+  return set(pumpScrews.map(([z, y]) => moved(one, pumpBack - 8.05, y, z)))
 }
 /** Shaft with the impeller in the block and the flange for the pulley. Drawn around its own axis. */
 export function buildImpeller(): BufferGeometry {
@@ -51,7 +51,7 @@ export function buildCoolantPulley(): BufferGeometry {
 }
 export function buildCoolantPulleyBolts(): BufferGeometry {
   const one = bolt({ thread: 7.6, length: 8, head: 11, headHeight: 7, flange: 17 }).applyMatrix4(toX)
-  return combine([0, 1, 2].map((i) => moved(one, belt.x - 5.1, 20 * Math.cos((i * 2 * Math.PI) / 3), 20 * Math.sin((i * 2 * Math.PI) / 3))))
+  return set([0, 1, 2].map((i) => moved(one, belt.x - 5.1, 20 * Math.cos((i * 2 * Math.PI) / 3), 20 * Math.sin((i * 2 * Math.PI) / 3))))
 }
 
 // ------------------------------------------------------------ distribution housing
@@ -101,7 +101,7 @@ export function buildDistribution(): BufferGeometry {
 }
 export const buildDistributionBolts = (): BufferGeometry => {
   const one = bolt({ thread: 6, length: 18, head: 8, headHeight: 5.5, flange: 13 }).applyMatrix4(new Matrix4().makeRotationZ(Math.PI / 2))
-  return combine(housingScrews.map(([z, y]) => moved(one, seat + 9.05, y, z)))
+  return set(housingScrews.map(([z, y]) => moved(one, seat + 9.05, y, z)))
 }
 /** Covers over the thermostats with the pipes to the radiator. */
 export function buildThermostatCover(which: 'one' | 'two'): BufferGeometry {
@@ -148,7 +148,7 @@ export function buildOilCooler(seatZ: number): BufferGeometry {
     extrude(trace(box(x0 + 9, x1 - 7, y0 + 5, y1 - 5, 9), plan), 'z', seatZ + depth - 3, seatZ + depth, { chamferEnd: 1.5 }),
   ])
 }
-export const buildCoolerPipes = (): BufferGeometry => combine(coolerPipes.map((p) => pipe(p, 6.5, 5, 20)))
+export const buildCoolerPipes = (): BufferGeometry => set(coolerPipes.map((p) => pipe(p, 6.5, 5, 20)))
 
 // ------------------------------------------------------------ hoses
 

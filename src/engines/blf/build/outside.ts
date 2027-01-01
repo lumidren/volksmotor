@@ -109,6 +109,7 @@ export function addOutside(shapes: Shapes, add: AddPart, root: Object3D, crank: 
   add('sensor-g336', shapes.g336, 'blackPlastic', 'plastic')
   add('intake-manifold-upper', shapes.upperManifold, 'blackPlastic', 'intake-upper')
   add('intake-manifold-bolts', shapes.manifoldBolts, 'boltSteel', 'bolts', root, false)
+  add('intake-manifold-screws', shapes.upperManifoldScrews, 'boltSteel', 'bolts', root, false)
   add('flap-valve-n316', shapes.n316, 'blackPlastic', 'plastic')
   add('sensor-g71-g42', shapes.g71, 'blackPlastic', 'plastic')
   add('throttle-unit-j338', shapes.throttleBody, 'castAluminium', 'throttle')

@@ -1,7 +1,7 @@
 import { BufferGeometry, Matrix4 } from 'three'
 import { bolt } from '../../../core/geometry/bolt'
 import { bar, blend, box, circle, circleLoop, overlap, trace, withHoles, type Point } from '../../../core/geometry/outline'
-import { combine, drill, extrude, moved, revolve, rod, tube } from '../../../core/geometry/solid'
+import { combine, set, drill, extrude, moved, revolve, rod, tube } from '../../../core/geometry/solid'
 import { grooves } from './cover'
 import { bracketFace, screws } from './layout'
 import { belt, beltRun, coverFront } from './outerLayout'
@@ -114,7 +114,7 @@ export function buildAlternatorBracket(): BufferGeometry {
 export function buildAlternatorBolts(): BufferGeometry {
   const long = bolt({ thread: 8, length: 42, head: 13, headHeight: 7, flange: 17 }).applyMatrix4(toX)
   const short = bolt({ thread: 8, length: 19, head: 13, headHeight: 7, flange: 17 }).applyMatrix4(new Matrix4().makeRotationX(-Math.PI / 2))
-  return combine([
+  return set([
     ...alternatorBolts.map(([z, y]) => moved(long, -206.05, y, z)),
     ...screws.bracket.map(([x, y]) => moved(short, x, y, bracketFace + 8.1)),
   ])

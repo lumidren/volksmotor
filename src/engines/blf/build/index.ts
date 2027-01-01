@@ -30,8 +30,22 @@ export function assemble(shapes: Shapes): EngineModel {
     return mesh
   }
 
+  /** Inside of a casting: same part, drawn only while the engine is open */
+  const inside = (owner: string, geometry: BufferGeometry, surface: SurfaceName, places: readonly number[] = [0]) => {
+    const part = parts.find((p) => p.id === owner)!
+    const mesh = new InstancedMesh(geometry, material(surface), places.length)
+    places.forEach((x, i) => mesh.setMatrixAt(i, new Matrix4().makeTranslation(x, 0, 0)))
+    mesh.name = owner
+    mesh.receiveShadow = true
+    root.add(mesh)
+    part.more = [...(part.more ?? []), mesh]
+    part.hidden = [...(part.hidden ?? []), mesh]
+  }
   add('cylinder-block', shapes.block, 'castAluminium', 'block')
-  const crank = add('crankshaft', shapes.crankshaft, 'forgedSteel', 'crank')
+  inside('cylinder-block', shapes.blockInside, 'castAluminium')
+  const crank = new Group()
+  root.add(crank)
+  add('crankshaft', shapes.crankshaft, 'forgedSteel', 'crank', crank)
 
   L.mainX.forEach((x, i) => {
     add(`main-cap-${i + 1}`, shapes.mainCap, 'castIron', 'main-caps', root, false).position.x = x
@@ -59,6 +73,8 @@ export function assemble(shapes: Shapes): EngineModel {
   // ---------------------------------------------------------- top end
   add('head-gasket', shapes.headGasket, 'gasketSteel', 'gaskets')
   add('cylinder-head', shapes.head, 'castAluminium', 'head')
+  inside('cylinder-head', shapes.headInside, 'castAluminium')
+  inside('cylinder-head', shapes.headCylinder, 'castAluminium', L.cylinders.map((c) => L.cylinderX(c)))
   add('head-bolts', shapes.headBolts, 'boltSteel', 'bolts', root, false)
   add('camshaft-housing', shapes.camHousing, 'castAluminium', 'cam-housing')
   add('camshaft-housing-bolts', shapes.camHousingBolts, 'boltSteel', 'bolts', root, false)
@@ -172,6 +188,12 @@ export function assemble(shapes: Shapes): EngineModel {
     outside.move(degrees, state, turns)
   }
   pose(0)
+
+  // Parts that lie inside the closed engine
+  const inner = /^(piston|pin-clips|ring|rod|crankshaft$|crank-sprocket|crank-pulley-bush|main-|head-bolts|(intake|exhaust)-(valve|retainer|spring|lifter|follower)|(inlet|exhaust)-camshaft$|exhaust-sprocket|cam-adjuster-(housing|cover|rotor|bolt)|tensioning-rail|guide-rail|rail-pins|chain-tensioner|timing-chain|oil-pump|oil-filter$|air-filter|hot-air|sensor-g299|thermostat-\d|catalyst-core|egr-valve-plunger|throttle-plate|intake-flaps|spark-plug|fuel-pump-(tappet|plunger|spring|inlet|outlet))/
+  for (const p of parts) if (inner.test(p.id)) p.hidden = [p.mesh, ...(p.more ?? [])]
+  // Moving parts inside cast no shadow, so a running engine needs no new shadows
+  for (const m of parts.flatMap((p) => p.hidden ?? [])) m.castShadow = false
 
   root.updateMatrixWorld(true)
   return { root, parts, props: [], pose, maxAdvance: dim('adjuster-range-cam') }

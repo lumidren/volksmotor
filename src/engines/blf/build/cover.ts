@@ -2,7 +2,7 @@ import { BufferGeometry, Matrix4, Vector3 } from 'three'
 import { bolt } from '../../../core/geometry/bolt'
 import { bar, blend, box, circle, circleLoop, cut, grow, halfPlane, join, overlap, polygon, trace, withHoles, type Outline, type Point } from '../../../core/geometry/outline'
 import { aim, type Spot } from '../../../core/geometry/pipe'
-import { combine, drill, extrude, moved, revolve, rod, tube } from '../../../core/geometry/solid'
+import { combine, set, drill, extrude, moved, revolve, rod, tube } from '../../../core/geometry/solid'
 import { dim } from '../facts'
 import { coverEars, top } from './layout'
 import { belt, coverFront } from './outerLayout'
@@ -17,7 +17,9 @@ const open: Outline = blend(
     10,
     circle(-top.camZ, top.camY - 2, 61),
     circle(top.camZ, top.camY - 2, 61),
-    polygon([[-94, 322], [-94, 236], [-62, 200], [-45, 182], [-45, 114], [-51, 100], [-82, 75], [-87, 46], [-88, joint - 40], [88, joint - 40], [86, 40], [72, 110], [72, 322]], 4),
+    // Room for the chain where it runs straight from one sprocket to the other
+    box(-top.camZ, top.camZ, top.camY - 20, top.camY + 57, 4),
+    polygon([[-94, 322], [-94, 236], [-62, 200], [-46.8, 184], [-46.8, 114], [-52, 100], [-82, 75], [-87, 46], [-88, joint - 40], [88, joint - 40], [86, 40], [72, 110], [72, 222], [74.5, 240], [74.5, 322]], 4),
 )
 const edge: Outline = overlap(open, halfPlane(0, -1, -joint))
 /** Screws around the edge. The first four go into the camshaft housing, the rest into the block. */
@@ -38,7 +40,7 @@ export function buildCover(): BufferGeometry {
   const flat = (p: Vector3, n: Vector3) => (n.x > 0.8 && p.x > back - 1 ? 1 : 0)
   const solids = [
     // Flange, side wall and front
-    extrude(withHoles(trace(cut(clipped, grow(room, -3)), face), holes), 'x', back - 9, back, { chamferStart: 1, finish: flat }),
+    extrude(withHoles(trace(cut(clipped, grow(room, -0.3)), face), holes), 'x', back - 9, back, { chamferStart: 1, finish: flat }),
     extrude(trace(cut(skin, room), face), 'x', coverFront + 2, back - 4),
     extrude(withHoles(trace(skin, face), [crankHole]), 'x', coverFront, coverFront + 4.5, { chamferStart: 1.5 }),
     // Seat of the crank seal
@@ -72,11 +74,11 @@ export function buildCover(): BufferGeometry {
 export function buildCoverGasket(): BufferGeometry {
   const shape = overlap(blend(6, edge, ...coverScrews.map(([z, y]) => circle(z, y, 7.5))), halfPlane(0, -1, -joint - 0.1))
   const holes = coverScrews.map(([z, y]) => circleLoop(z, y, 3.6, 28))
-  return extrude(withHoles(trace(cut(shape, grow(open, -8)), face), holes), 'x', back + 0.04, top.front - 0.04, { finish: 0.2 })
+  return extrude(withHoles(trace(cut(shape, grow(open, -4.9)), face), holes), 'x', back + 0.04, top.front - 0.04, { finish: 0.2 })
 }
 export function buildCoverBolts(): BufferGeometry {
   const one = bolt({ thread: 6, length: 20, head: 8, headHeight: 5.5, flange: 13 }).applyMatrix4(new Matrix4().makeRotationZ(-Math.PI / 2))
-  return combine(coverScrews.map(([z, y]) => moved(one, back - 9.05, y, z)))
+  return set(coverScrews.map(([z, y]) => moved(one, back - 9.05, y, z)))
 }
 export function buildFillerCap(): BufferGeometry {
   return moved(

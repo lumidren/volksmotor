@@ -1,6 +1,6 @@
 import { BufferGeometry } from 'three'
 import { blend, bar, box, circle, cut, overlap, trace, type Outline, type Point } from '../../../core/geometry/outline'
-import { combine, drill, extrude, moved, revolve, rod, spring } from '../../../core/geometry/solid'
+import { combine, set, drill, extrude, moved, revolve, rod, spring } from '../../../core/geometry/solid'
 import { retainerTop, springRoom, type ValveSide } from './layout'
 
 /** Valve along +y with the middle of its face at the origin. */
@@ -32,7 +32,7 @@ export function buildRetainer(v: ValveSide): BufferGeometry {
   const s = v.stem + 0.03
   const cotter: Point[] = [[s, y - 5.6], [s + 1.4, y - 5.6], [s + 2.7, y + 0.5], [s, y + 0.5]]
   const half = (start: number) => revolve(cotter, 'y', { segments: 24, start, sweep: Math.PI - 0.12, finish: 0 })
-  return combine([
+  return set([
     revolve([[s + 1.5, y - 5.8], [6.9, y - 5.8], [7.1, y - 4.2], [11.2, y - 4.2], [11.5, y - 3.8], [11.5, y - 2], [10.8, y - 1.4], [7.2, y - 0.6], [6.6, y], [s + 2.75, y]], 'y', { segments: 48, finish: 1 }),
     half(0.06),
     half(Math.PI + 0.06),

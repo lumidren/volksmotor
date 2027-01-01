@@ -3,7 +3,7 @@ import {
   bar, blend, box, circle, circleLoop, cut, grow, halfPlane, join, mirrorU, overlap, polygon, trace, withHoles,
   type Outline, type Point,
 } from '../../../core/geometry/outline'
-import { combine, drill, extrude, moved, revolve, rod, type Finish } from '../../../core/geometry/solid'
+import { weld, drill, extrude, moved, revolve, rod, type Finish } from '../../../core/geometry/solid'
 import { dim } from '../facts'
 import { bracketFace, screws, drainX, drainZ, layout as L, mainBore } from './layout'
 import { timing } from './timingLayout'
@@ -329,6 +329,10 @@ function bossSolid(profile: Point[], length: number): BufferGeometry {
 export const coolerSeat = () => wallAt(40) + 11.5
 export const knockBoss = { x: 14, y: 124, tip: () => -(wallAt(124) + 12) }
 
-export function buildBlock(): BufferGeometry {
-  return combine([...upperBlock(), ...crankcase(), ...bulkheads(), ...endPlates(), ...details()])
+/** Outer casting, and the cylinders and bearing walls inside it. */
+export function buildBlock(): { shell: BufferGeometry; inside: BufferGeometry } {
+  const upper = upperBlock()
+  // The last two of the upper part are the cylinder barrels and the oil drains
+  const barrels = upper.splice(-2)
+  return { shell: weld([...upper, ...crankcase(), ...endPlates(), ...details()]), inside: weld([...barrels, ...bulkheads()]) }
 }

@@ -1,7 +1,7 @@
 import { BufferGeometry, Matrix4, Vector3 } from 'three'
 import { bolt } from '../../../core/geometry/bolt'
 import { bar, blend, box, circle, circleLoop, cut, grow, halfPlane, join, overlap, polygon, trace, withHoles, type Outline, type Point } from '../../../core/geometry/outline'
-import { combine, drill, extrude, moved, revolve, rod, spring, sweep, tube } from '../../../core/geometry/solid'
+import { combine, set, drill, extrude, moved, revolve, rod, spring, sweep, tube } from '../../../core/geometry/solid'
 import { dim } from '../facts'
 import { floorY } from './layout'
 import { coverFront, oilPump as P, rotors as R } from './outerLayout'
@@ -32,7 +32,7 @@ export function buildFlywheel(): BufferGeometry {
 }
 export function buildFlywheelBolts(): BufferGeometry {
   const one = bolt({ thread: 8.9, length: 27, head: 13, headHeight: 7, flange: 18, points: 12 }).applyMatrix4(new Matrix4().makeRotationZ(Math.PI / 2))
-  return combine(Array.from({ length: 6 }, (_, i) => moved(one, plane + 9.55, 30 * Math.cos((i * Math.PI) / 3), 30 * Math.sin((i * Math.PI) / 3))))
+  return set(Array.from({ length: 6 }, (_, i) => moved(one, plane + 9.55, 30 * Math.cos((i * Math.PI) / 3), 30 * Math.sin((i * Math.PI) / 3))))
 }
 /** Ring behind the flywheel that holds the crank seal. */
 export function buildSealFlange(): BufferGeometry {
@@ -65,7 +65,7 @@ export function buildSump(): BufferGeometry {
 }
 export function buildSumpBolts(): BufferGeometry {
   const one = bolt({ thread: 6, length: 15, head: 8, headHeight: 5.5, flange: 12 })
-  return combine([-1, 1].flatMap((s) => Array.from({ length: 7 }, (_, i) => moved(one, -162 + i * 54, joint - 7.05, s * (dim('block-half-width-sump') + 4.5)))))
+  return set([-1, 1].flatMap((s) => Array.from({ length: 7 }, (_, i) => moved(one, -162 + i * 54, joint - 7.05, s * (dim('block-half-width-sump') + 4.5)))))
 }
 export function buildDrainPlug(): BufferGeometry {
   const { x, y, z } = drainPlug
@@ -117,7 +117,7 @@ export function buildPumpHousing(): BufferGeometry {
 }
 export function buildPumpLegBolts(): BufferGeometry {
   const one = bolt({ thread: 8, length: 66, head: 10.5, headHeight: 7, flange: 15 })
-  return combine([-1, 1].map((s) => moved(one, -164, -79.05, s * 68)))
+  return set([-1, 1].map((s) => moved(one, -164, -79.05, s * 68)))
 }
 export function buildPumpCover(): BufferGeometry {
   const shape = blend(6, circle(az, ay, R.ring + 9), bar([az, springY], [az + 62, springY], 10), ...coverBolts.map(([z, y]) => circle(z, y, 7)))
@@ -127,7 +127,7 @@ export function buildPumpCover(): BufferGeometry {
 }
 export function buildPumpCoverBolts(): BufferGeometry {
   const one = bolt({ thread: 5, length: 20, head: 7, headHeight: 4.5, flange: 9.5 }).applyMatrix4(new Matrix4().makeRotationZ(Math.PI / 2))
-  return combine(coverBolts.map(([z, y]) => moved(one, R.to + 7.05, y, z)))
+  return set(coverBolts.map(([z, y]) => moved(one, R.to + 7.05, y, z)))
 }
 /** Suction pipe that reaches down into the oil. */
 export function buildPickup(): BufferGeometry {

@@ -2,7 +2,7 @@ import { BufferGeometry, Matrix4 } from 'three'
 import { bolt } from '../../../core/geometry/bolt'
 import { bar, blend, box, circle, circleLoop, cut, grow, join, overlap, polygon, trace, withHoles, type Outline, type Point } from '../../../core/geometry/outline'
 import { aim, bore, plug, solidPipe, type Spot } from '../../../core/geometry/pipe'
-import { combine, drill, extrude, moved, revolve, rod, solidFromTriangles, tube } from '../../../core/geometry/solid'
+import { combine, set, drill, extrude, moved, revolve, rod, solidFromTriangles, tube } from '../../../core/geometry/solid'
 import { injectorAxis, ports } from './head'
 import { coverStuds, layout as L, screws, top } from './layout'
 import { intakeJoint as J, plenum as N, railDistance, throttle as T } from './outerLayout'
@@ -136,8 +136,12 @@ export const buildN316 = (): BufferGeometry => {
 }
 export const buildManifoldBolts = (): BufferGeometry => {
   const one = bolt({ thread: 6, length: 26, head: 8, headHeight: 5.5, flange: 13 }).applyMatrix4(new Matrix4().makeRotationX(Math.PI / 2))
+  return set(studs.map(([x, y]) => moved(one, x, y, near - 9.05)))
+}
+/** Screws between the plastic and the metal part. */
+export const buildUpperManifoldScrews = (): BufferGeometry => {
   const small = bolt({ thread: 5.6, length: 15, head: 8, headHeight: 5, flange: 12 }).applyMatrix4(new Matrix4().makeRotationX(Math.PI / 2))
-  return combine([...studs.map(([x, y]) => moved(one, x, y, near - 9.05)), ...upperScrews.map(([x, y]) => moved(small, x, y, J.z - 9.05))])
+  return set(upperScrews.map(([x, y]) => moved(small, x, y, J.z - 9.05)))
 }
 
 // ------------------------------------------------------------ throttle
@@ -173,7 +177,7 @@ export const buildThrottlePlate = (): BufferGeometry =>
   combine([revolve([[0, -1], [T.r - 0.35, -1], [T.r - 0.2, 0], [T.r - 0.35, 1], [0, 1]], 'y', { segments: 72, finish: 1 }), rod('z', 4, -31, 33, 0.4, 1, 24)])
 export const buildThrottleBolts = (): BufferGeometry => {
   const one = bolt({ thread: 5, length: 20, head: 8, headHeight: 5, flange: 11 }).applyMatrix4(new Matrix4().makeRotationX(Math.PI))
-  return combine([-1, 1].flatMap((a) => [-1, 1].map((c) => moved(one, T.x + a * 28, T.y + 9.05, T.z + c * 28))))
+  return set([-1, 1].flatMap((a) => [-1, 1].map((c) => moved(one, T.x + a * 28, T.y + 9.05, T.z + c * 28))))
 }
 
 // ------------------------------------------------------------ engine cover with air filter
@@ -249,7 +253,7 @@ export const railAt = {
 
 /** Studs with rubber mounts under the engine cover. */
 export const buildCoverMounts = (): BufferGeometry =>
-  combine(coverStuds.map(([x, z]) => {
+  set(coverStuds.map(([x, z]) => {
     const from = top.camY + 33.05
     return moved(combine([
       revolve([[0, from - 9], [3, from - 9], [3, from], [5.5, from], [5.5, from + 7], [3.2, from + 8], [3.2, lid.low - 16], [5, lid.low - 13], [0, lid.low - 9]], 'y', { segments: 24, finish: 1 }),

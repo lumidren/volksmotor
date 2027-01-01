@@ -1,17 +1,18 @@
 import { BufferGeometry } from 'three'
 import { bolt } from '../../../core/geometry/bolt'
 import { blend, box, circle, cut, grow, halfPlane, overlap, polygon, trace } from '../../../core/geometry/outline'
-import { combine, drill, extrude, moved, revolve, rod, type Finish } from '../../../core/geometry/solid'
+import { combine, set, drill, extrude, moved, revolve, rod, type Finish } from '../../../core/geometry/solid'
 import { dim } from '../facts'
 import { bigEndBore, layout as L } from './layout'
 
 /** Rods are built with the big end at the origin and the small end up at the rod length. */
 const half = dim('rod-big-end-width') / 2
-const boltZ = 31.6
+/** The big end must fit through the bore, because the rod goes in from above */
+const boltZ = 30.5
 const threadDepth = 21
 const plan = [-70, 70, -60, 190] as const
 
-const bigEnd = blend(7, circle(0, 0, bigEndBore + 6.6), box(25, 37.6, -15, 24, 5.5), box(-37.6, -25, -15, 24, 5.5))
+const bigEnd = blend(7, circle(0, 0, bigEndBore + 6.6), box(25, 36.2, -15, 24, 5.5), box(-36.2, -25, -15, 24, 5.5))
 
 /** Machined inside the bores and on the side faces that run against the crank. */
 const machined: Finish = (p, n) => {
@@ -21,7 +22,7 @@ const machined: Finish = (p, n) => {
   return Math.abs(n.x) > 0.9 && Math.abs(p.x) > half - 0.3 ? 1 : 0
 }
 
-const boltHole = (from: number, to: number) => [-1, 1].map((s) => moved(rod('y', 4.05, from, to, 0, 1, 28), 0, 0, s * boltZ))
+const boltHole = (from: number, to: number) => [-1, 1].map((s) => moved(rod('y', 3.6, from, to, 0, 1, 28), 0, 0, s * boltZ))
 
 export function buildRod(): BufferGeometry {
   const l = L.rodLength
@@ -47,21 +48,21 @@ export function buildRod(): BufferGeometry {
 }
 
 export function buildRodCap(): BufferGeometry {
-  const shape = cut(overlap(bigEnd, halfPlane(0, 1, -0.01)), circle(0, 0, bigEndBore), box(24.4, 60, -60, -15), box(-60, -24.4, -60, -15))
+  const shape = cut(overlap(bigEnd, halfPlane(0, 1, -0.01)), circle(0, 0, bigEndBore), box(23.4, 60, -60, -15), box(-60, -23.4, -60, -15))
   const body = extrude(trace(shape, plan), 'x', -half, half, { chamferStart: 0.7, chamferEnd: 0.7, finish: machined })
   return drill(body, ...boltHole(-40, 5))
 }
 
 export function buildRodBolts(): BufferGeometry {
-  const one = bolt({ thread: 8, length: 15 + threadDepth, head: 9.4, headHeight: 6, flange: 11.4, points: 12 })
-  return combine([-1, 1].map((s) => moved(one, 0, -15.02, s * boltZ)))
+  const one = bolt({ thread: 7, length: 15 + threadDepth, head: 8.8, headHeight: 6, flange: 10.8, points: 12 })
+  return set([-1, 1].map((s) => moved(one, 0, -15.02, s * boltZ)))
 }
 
 /** Two half shells with a small gap where they meet. */
 export function shellPair(inner: number, outer: number, width: number): BufferGeometry {
   const c = 0.4
   const w = width / 2
-  return combine(
+  return set(
     [0, Math.PI].map((turn) =>
       revolve(
         [[inner + c, -w], [outer, -w], [outer, w], [inner + c, w], [inner, w - c], [inner, -w + c]],

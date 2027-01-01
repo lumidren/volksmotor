@@ -1,7 +1,7 @@
 import { BufferGeometry, Matrix4 } from 'three'
 import { bolt } from '../../../core/geometry/bolt'
 import { bar, blend, box, circle, circleLoop, cut, join, overlap, polygon, trace, withHoles, type Outline, type Point } from '../../../core/geometry/outline'
-import { combine, drill, extrude, moved, revolve, rod, tube } from '../../../core/geometry/solid'
+import { combine, set, drill, extrude, moved, revolve, rod, tube } from '../../../core/geometry/solid'
 import { dim } from '../facts'
 import { top } from './layout'
 import { timing as T } from './timingLayout'
@@ -190,7 +190,7 @@ export const buildGuideRail = () => rail(0, 62, 262, 12, T.guidePins)
 /** Shouldered pins that carry the rails. */
 export function buildRailPins(): BufferGeometry {
   const pin = revolve([[0, -220.5], [4.3, -220.5], [4.9, -219.9], [4.9, X - 6.7], [4, X - 6.7], [4, -202.3], [6.2, -202.3], [6.2, -194.03], [3.3, -194.03], [3.3, -184], [0, -184]], 'x', { segments: 32, finish: 1 })
-  return combine([T.pivot, ...T.guidePins].map(([z, y]) => moved(pin, 0, y, z)))
+  return set([T.pivot, ...T.guidePins].map(([z, y]) => moved(pin, 0, y, z)))
 }
 
 // ------------------------------------------------------------ tensioner
@@ -215,5 +215,5 @@ export function buildTensioner(): { body: BufferGeometry; piston: BufferGeometry
     X + 0.5, y, 0,
   )
   const one = bolt({ thread: 6, length: 34, head: 8, headHeight: 5.5, flange: 13 }).applyMatrix4(new Matrix4().makeRotationZ(-Math.PI / 2))
-  return { body: drill(body, bore), piston, bolts: combine(T.tensioner.bolts.map(([z, v]) => moved(one, -219.02, v, z))) }
+  return { body: drill(body, bore), piston, bolts: set(T.tensioner.bolts.map(([z, v]) => moved(one, -219.02, v, z))) }
 }

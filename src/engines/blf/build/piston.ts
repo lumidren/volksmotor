@@ -1,6 +1,6 @@
 import { BufferGeometry } from 'three'
 import { blend, box, circle, cut, overlap, trace, type Point } from '../../../core/geometry/outline'
-import { combine, extrude, revolve, tube, type Finish } from '../../../core/geometry/solid'
+import { combine, set, extrude, revolve, tube, type Finish } from '../../../core/geometry/solid'
 import { dim } from '../facts'
 import { clearanceCc } from '../../../core/kinematics'
 import { roofHeight } from './chamber'
@@ -131,7 +131,7 @@ export function buildCirclips(): BufferGeometry {
     revolve([[L.pinRadius - 1.5, from], [L.pinRadius - 0.03, from], [L.pinRadius - 0.03, from + 1.4], [L.pinRadius - 1.5, from + 1.4]], 'x', {
       segments: 48, start: 0.35, sweep: Math.PI * 2 - 0.7, finish: 1,
     })
-  return combine([wire(x), wire(-x - 1.4)])
+  return set([wire(x), wire(-x - 1.4)])
 }
 
 /** Two compression rings and a three-part oil ring, gaps 120 degrees apart. */
@@ -152,7 +152,7 @@ export function buildRings(): BufferGeometry[] {
   return [
     ring(crown - one.from - 0.03, 1.2, 3.1, Math.PI / 4),
     ring(crown - two.from - 0.03, 1.5, 3.1, Math.PI / 4 + third),
-    combine([
+    set([
       ring(oilTop, 0.45, 2.6, Math.PI / 4 + 2 * third),
       ring(oilTop - 0.5, 1.0, 2.1, Math.PI / 4 + 2.2 * third),
       ring(oilTop - 1.55, 0.45, 2.6, Math.PI / 4 + 2.4 * third),

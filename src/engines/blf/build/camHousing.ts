@@ -1,7 +1,7 @@
 import { BufferGeometry, Matrix4, type Vector3 } from 'three'
 import { bolt } from '../../../core/geometry/bolt'
 import { blend, box, circle, circleLoop, cut, grow, halfPlane, overlap, polygon, trace, withHoles, type Outline, type Point } from '../../../core/geometry/outline'
-import { combine, drill, extrude, moved, revolve, rod, tube, type Finish } from '../../../core/geometry/solid'
+import { combine, set, drill, extrude, moved, revolve, rod, tube, type Finish } from '../../../core/geometry/solid'
 import { bearings } from './camshafts'
 import { housingBolts } from './head'
 import { coverEars, coverStuds, layout as L, pumpCam, pumpFeet, top } from './layout'
@@ -100,7 +100,7 @@ export function buildCamHousing(): BufferGeometry {
 export const housingBoltSeat = low + 27
 export function buildCamHousingBolts(): BufferGeometry {
   const one = bolt({ thread: 6, length: 27 + 20, head: 8, headHeight: 5.5, flange: 12.5 }).applyMatrix4(new Matrix4().makeRotationX(Math.PI))
-  return combine(housingBolts.map(([x, z]) => moved(one, x, housingBoltSeat + 0.02, z)))
+  return set(housingBolts.map(([x, z]) => moved(one, x, housingBoltSeat + 0.02, z)))
 }
 
 /** Cover at the flywheel end of a camshaft, with its seal. */

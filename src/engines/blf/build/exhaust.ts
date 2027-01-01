@@ -2,7 +2,7 @@ import { BufferGeometry, Matrix4 } from 'three'
 import { bolt } from '../../../core/geometry/bolt'
 import { bar, blend, box, circle, circleLoop, trace, withHoles, type Point } from '../../../core/geometry/outline'
 import { aim, bore, pipe, plug, solidPipe, type Spot } from '../../../core/geometry/pipe'
-import { combine, drill, extrude, moved, revolve, rod, tube } from '../../../core/geometry/solid'
+import { combine, set, drill, extrude, moved, revolve, rod, tube } from '../../../core/geometry/solid'
 import { ports } from './head'
 import { layout as L, screws, top } from './layout'
 import { egrInlet } from './intake'
@@ -36,7 +36,7 @@ export function buildExhaustManifold(): BufferGeometry {
 }
 export function buildManifoldNuts(): BufferGeometry {
   const one = bolt({ thread: 6.5, length: 22, head: 10.5, headHeight: 8, flange: 14.5 }).applyMatrix4(new Matrix4().makeRotationX(-Math.PI / 2))
-  return combine(studs.map(([x, y]) => moved(one, x, y, near + 10.05)))
+  return set(studs.map(([x, y]) => moved(one, x, y, near + 10.05)))
 }
 /** Starter catalyst under the manifold, with its ceramic core and the first bend of the pipe. */
 export const catalyst = { top: collector.y - 0.05, core: [44, 128] as const }
@@ -60,7 +60,7 @@ export function buildCatalyst(): { shell: BufferGeometry; core: BufferGeometry }
 }
 export function buildCatalystBolts(): BufferGeometry {
   const one = bolt({ thread: 8, length: 24, head: 12, headHeight: 8, flange: 16 })
-  return combine([-1, 1].flatMap((a) => [-1, 1].map((c) => moved(one, collector.x + a * 31, catalyst.top - 9.05, collector.z + c * 31))))
+  return set([-1, 1].flatMap((a) => [-1, 1].map((c) => moved(one, collector.x + a * 31, catalyst.top - 9.05, collector.z + c * 31))))
 }
 /** Lambda probe G39 in the neck of the catalyst. */
 export function buildG39(): BufferGeometry {

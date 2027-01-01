@@ -1,7 +1,7 @@
 import { BufferGeometry, CatmullRomCurve3, Matrix4, Vector3 } from 'three'
 import { bolt } from '../../../core/geometry/bolt'
 import { bar, blend, box, circle, circleLoop, cut, overlap, polygon, trace, withHoles, type Point } from '../../../core/geometry/outline'
-import { combine, drill, extrude, moved, revolve, rod, sweep, tube, type Finish } from '../../../core/geometry/solid'
+import { weld, set, drill, extrude, moved, revolve, rod, sweep, tube, type Finish } from '../../../core/geometry/solid'
 import { dim } from '../facts'
 import { roofLines, roofHeight } from './chamber'
 import { drainX, drainZ, layout as L, screws, top, type ValveSide } from './layout'
@@ -45,7 +45,7 @@ export const injectorAxis = { from: new Vector3(0, 217.4, -34.5), direction: new
 const injectorAt = (bore: number, distance: number) => injectorAxis.from.clone().addScaledVector(injectorAxis.direction, distance).add(new Vector3(bore, 0, 0))
 
 /** Everything that is cut out around one cylinder, for a cylinder at x = 0. */
-export function cylinderTools(): BufferGeometry[] {
+function cylinderTools(): BufferGeometry[] {
   const out: BufferGeometry[] = []
   const b = 0
   {
@@ -79,7 +79,7 @@ export function cylinderTools(): BufferGeometry[] {
 }
 
 /** Holes between the cylinders and at the ends. */
-export function otherTools(): BufferGeometry[] {
+function otherTools(): BufferGeometry[] {
   const out: BufferGeometry[] = []
   for (const x of L.mainX) {
     for (const s of [-1, 1]) {
@@ -118,7 +118,7 @@ const machined: Finish = (p, n) => {
 }
 
 /** Chamber, ports, guides and seats of one cylinder, at x = 0. */
-function buildCylinder(): BufferGeometry {
+export function buildCylinder(): BufferGeometry {
   const solids: BufferGeometry[] = []
   solids.push(rod('y', 33, water.low - 3, low + roofHeight(roofLines.ridge) + 7, 2, 0, 64))
   solids.push(rod('y', 14.4, water.low - 3, high, 0, machined, 56))
@@ -132,10 +132,12 @@ function buildCylinder(): BufferGeometry {
     solids.push(moved(rod('y', 9.6, deckFloor - 6, 306, 1, (p, n) => (n.y > 0.8 && p.y > 305 ? 1 : 0), 36), x, 0, v.drive.pivot[0]))
   }
   const cutters = cylinderTools()
-  return combine(solids.map((g) => drill(g, ...cutters)))
+  return drill(weld(solids), ...cutters)
 }
 
-export function buildHead(): BufferGeometry {
+/** Outer casting, and what lies inside it between the cylinders. The cylinders themselves are `buildCylinder`. */
+export function buildHead(): { shell: BufferGeometry; inside: BufferGeometry } {
+  const inner: BufferGeometry[] = []
   const solids: BufferGeometry[] = [
     extrude(trace(cut(outer, waterRoom, gearRoom), face), 'x', front + 13, rear - 11, { finish: machined, steps: 29 }),
     extrude(trace(outer, face), 'x', front, front + 13, { chamferStart: 0.8, finish: machined }),
@@ -143,11 +145,11 @@ export function buildHead(): BufferGeometry {
   ]
   // Strip along the middle that closes against the camshaft housing
   solids.push(extrude(trace(box(front + 8, rear - 6, -4, 4, 0), plan), 'y', high - 13, high, { finish: machined, chamferStart: 1 }))
-  for (const x of L.mainX) for (const s of [-1, 1]) solids.push(moved(rod('y', 11.2, water.low - 3, top.boltSeat + 0.01, 0, 0, 40), x, 0, s * boltZ))
+  for (const x of L.mainX) for (const s of [-1, 1]) inner.push(moved(rod('y', 11.2, water.low - 3, top.boltSeat + 0.01, 0, 0, 40), x, 0, s * boltZ))
   for (const [x, z] of housingBolts) {
     solids.push(moved(rod('y', 7.4, high - 34, high, 0, machined, 28), x, 0, z))
   }
-  for (const x of drainX) solids.push(extrude(trace(bar([x - 12, drainZ], [x + 12, drainZ], 8.6), plan), 'y', low + 2, deckFloor + 1))
+  for (const x of drainX) inner.push(extrude(trace(bar([x - 12, drainZ], [x + 12, drainZ], 8.6), plan), 'y', low + 2, deckFloor + 1))
 
   // Flanges for the manifolds, with a raised machined face
   const flange = (v: ValveSide, from: number, to: number) => {
@@ -163,8 +165,8 @@ export function buildHead(): BufferGeometry {
   solids.push(flange(top.intake, -95, -104), flange(top.exhaust, 75, 84))
   const own = cylinderTools()
   const cutters = [...bores.flatMap((b) => own.map((t) => moved(t, b))), ...otherTools()]
-  const cylinder = buildCylinder()
-  return combine([...solids.map((g) => drill(g, ...cutters)), ...bores.map((b) => moved(cylinder, b))])
+  const finish = (list: BufferGeometry[]) => drill(weld(list), ...cutters)
+  return { shell: finish(solids), inside: finish(inner) }
 }
 
 export function buildHeadGasket(): BufferGeometry {
@@ -186,5 +188,5 @@ export function buildHeadBolts(): BufferGeometry {
   const one = bolt({ thread: 10, length: top.boltSeat - L.deck + reach, head: 13.5, headHeight: 9, flange: 19, points: 12 })
   // The bolt tool builds along +y with the head below; turn it over
   const over = one.applyMatrix4(new Matrix4().makeRotationX(Math.PI))
-  return combine(L.mainX.flatMap((x) => [-1, 1].map((s) => moved(over, x, top.boltSeat + 0.02, s * boltZ))))
+  return set(L.mainX.flatMap((x) => [-1, 1].map((s) => moved(over, x, top.boltSeat + 0.02, s * boltZ))))
 }

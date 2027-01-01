@@ -1,7 +1,7 @@
 import { BufferGeometry } from 'three'
 import { bolt } from '../../../core/geometry/bolt'
 import { blend, box, circle, cut, halfPlane, overlap, trace } from '../../../core/geometry/outline'
-import { combine, drill, extrude, moved, rod } from '../../../core/geometry/solid'
+import { set, drill, extrude, moved, rod } from '../../../core/geometry/solid'
 import { layout as L, mainBore } from './layout'
 
 const seat = -30
@@ -25,5 +25,5 @@ export function buildMainCap(): BufferGeometry {
 
 export function buildMainCapBolts(): BufferGeometry {
   const one = bolt({ thread: 10, length: 54 - seat, head: 13, headHeight: 8, flange: 16.5 })
-  return combine([-1, 1].map((s) => moved(one, 0, seat - 0.02, s * L.mainBoltZ)))
+  return set([-1, 1].map((s) => moved(one, 0, seat - 0.02, s * L.mainBoltZ)))
 }
