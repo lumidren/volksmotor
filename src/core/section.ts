@@ -1,8 +1,9 @@
 import {
   AlwaysStencilFunc, BackSide, Box3, DecrementWrapStencilOp, DoubleSide, FrontSide, IncrementWrapStencilOp, InstancedMesh, Matrix4, Mesh, MeshBasicMaterial,
-  MeshStandardMaterial, NotEqualStencilFunc, Object3D, Plane, PlaneGeometry, ReplaceStencilOp, Vector3, type WebGLRenderer,
+  MeshStandardMaterial, NotEqualStencilFunc, Object3D, PlaneGeometry, ReplaceStencilOp, Vector3, type Camera, type Material, type Scene, type WebGLRenderer,
 } from 'three'
-import { cutColour } from './materials'
+import { clipInHardware, clipWhile, wantClipping } from './clip'
+import { cutColour, cuttingPlane, material, type SurfaceName } from './materials'
 import { meshesOf, type EngineModel, type EnginePart } from './model'
 
 export type CutAxis = 'x' | 'y' | 'z'
@@ -22,12 +23,12 @@ export interface Cut {
  * metal, and a flat face is drawn there. This also works while parts move.
  */
 export class Section {
-  readonly plane = new Plane(new Vector3(0, 0, -1), 0)
+  readonly plane = cuttingPlane
   private readonly planes = [this.plane]
   private readonly faces = new Object3D()
-  /** For every mesh: its two counters and the cut face of its group */
-  private readonly members: { mesh: Mesh; counters: Mesh[]; face: Mesh }[] = []
-  private readonly materials: MeshStandardMaterial[] = []
+  /** For every mesh: its two counters, the cut face of its group and its two looks */
+  private readonly members: { mesh: Mesh; counters: Mesh[]; face: Mesh; plain: Material; clipped: Material }[] = []
+  private readonly faceBoxes = new Map<Mesh, Box3>()
   private readonly owned: { dispose(): void }[] = []
   private cut: Cut | null = null
 
@@ -38,14 +39,17 @@ export class Section {
     const groups = [...new Set(model.parts.map((p) => p.cutGroup))]
     const count = (side: typeof BackSide | typeof FrontSide) => {
       const op = side === BackSide ? IncrementWrapStencilOp : DecrementWrapStencilOp
-      return new MeshBasicMaterial({
+      const m = wantClipping(new MeshBasicMaterial({
         side, colorWrite: false, depthWrite: false, depthTest: false, clippingPlanes: this.planes,
         stencilWrite: true, stencilFunc: AlwaysStencilFunc, stencilFail: op, stencilZFail: op, stencilZPass: op,
-      })
+      }))
+      m.onBeforeCompile = clipInHardware
+      m.customProgramCacheKey = () => 'counter'
+      return m
     }
     const back = count(BackSide)
     const front = count(FrontSide)
-    const sheet = new PlaneGeometry(1600, 1600)
+    const sheet = new PlaneGeometry(1, 1)
     this.owned.push(back, front, sheet)
 
     groups.forEach((group, i) => {
@@ -62,21 +66,25 @@ export class Section {
       face.raycast = () => undefined
       face.onAfterRender = (renderer: WebGLRenderer) => renderer.clearStencil()
       this.faces.add(face)
+      this.faceBoxes.set(face, new Box3())
       for (const mesh of members.flatMap(meshesOf)) {
         const counters = [back, front].map((m) => {
           const counter = copyOf(mesh, m)
           counter.renderOrder = i + 0.1
           counter.visible = false
           counter.raycast = () => undefined
+          clipWhile(counter, () => true)
           mesh.add(counter)
           return counter
         })
-        this.members.push({ mesh, counters, face })
+        const plain = mesh.material as Material
+        const clipped = material(plain.name as SurfaceName, true)
+        clipWhile(mesh, () => mesh.material === clipped)
+        this.members.push({ mesh, counters, face, plain, clipped })
       }
       this.owned.push(fill)
     })
     for (const mesh of model.parts.flatMap(meshesOf)) mesh.renderOrder = groups.length + 1
-    this.materials.push(...new Set(model.parts.flatMap(meshesOf).map((m) => m.material as MeshStandardMaterial)))
     this.faces.visible = false
     scene.add(this.faces)
   }
@@ -94,22 +102,31 @@ export class Section {
       this.plane.normal[cut.axis] = -cut.side
       this.plane.constant = cut.at * cut.side
       for (const face of this.faces.children) {
-        face.position.set(0, 0, 0)
-        face.position[cut.axis] = cut.at
         // The face looks towards the side that was taken away
-        const to = new Vector3()
-        to[cut.axis] = cut.at + cut.side
-        face.lookAt(to)
+        face.position.set(0, 0, 0)
+        face.lookAt(new Vector3().setComponent('xyz'.indexOf(cut.axis), cut.side))
       }
     }
     if (on === was) return
     this.faces.visible = on
-    if (!on) for (const { counters } of this.members) for (const c of counters) c.visible = false
-    for (const m of this.materials) {
-      m.clippingPlanes = on ? this.planes : null
-      m.clipShadows = true
-      m.needsUpdate = true
+    if (on) return
+    for (const m of this.members) {
+      for (const c of m.counters) c.visible = false
+      if (m.mesh.material === m.clipped) m.mesh.material = m.plain
     }
+  }
+
+  /** Gives every mesh its usual material back, before another view changes them. */
+  usePlain(): void {
+    for (const { mesh, plain, clipped } of this.members) if (mesh.material === clipped) mesh.material = plain
+  }
+
+  /** Prepares the shaders for the first cut, so that it does not stutter. */
+  async prepare(renderer: WebGLRenderer, scene: Scene, camera: Camera): Promise<void> {
+    for (const { mesh, plain, clipped } of this.members) if (mesh.material === plain) mesh.material = clipped
+    const done = renderer.compileAsync(scene, camera)
+    if (!this.cut) this.usePlain()
+    await done
   }
 
   /** Leaves out the cut faces of some parts, such as those shown as glass. */
@@ -125,17 +142,29 @@ export class Section {
   update(): void {
     const { cut } = this
     if (!cut) return
-    for (const face of this.faces.children) face.visible = false
-    for (const { mesh, counters, face } of this.members) {
+    for (const [face, box] of this.faceBoxes) {
+      face.visible = false
+      box.makeEmpty()
+    }
+    for (const { mesh, counters, face, plain, clipped } of this.members) {
       if (!mesh.visible) continue
       const box = worldBox(mesh)
       const [low, high] = [box.min[cut.axis], box.max[cut.axis]]
       const crossed = low < cut.at && high > cut.at
       const filled = crossed && !this.bare.has(mesh)
       for (const c of counters) c.visible = filled
-      if (filled) face.visible = true
-      if (crossed) continue
-      if (cut.side === 1 ? low >= cut.at : high <= cut.at) mesh.visible = false
+      if (mesh.material === plain || mesh.material === clipped) mesh.material = crossed ? clipped : plain
+      if (filled) this.faceBoxes.get(face)!.union(box)
+      if (!crossed && (cut.side === 1 ? low >= cut.at : high <= cut.at)) mesh.visible = false
+    }
+    // Each cut face is only as large as the parts it belongs to
+    for (const [face, box] of this.faceBoxes) {
+      if (box.isEmpty()) continue
+      face.visible = true
+      box.getCenter(face.position).setComponent('xyz'.indexOf(cut.axis), cut.at)
+      const size = box.getSize(extent)
+      const [wide, tall] = cut.axis === 'x' ? [size.z, size.y] : cut.axis === 'y' ? [Math.max(size.x, size.z), Math.max(size.x, size.z)] : [size.x, size.y]
+      face.scale.set(wide + 2, tall + 2, 1)
     }
   }
 
@@ -152,6 +181,7 @@ export class Section {
 }
 
 const own = new Matrix4()
+const extent = new Vector3()
 const one = new Box3()
 const whole = new Box3()
 
@@ -185,7 +215,7 @@ function hatch(m: MeshStandardMaterial, index: number): void {
     shader.uniforms['hatchLine'] = { value: [Math.cos(angle), Math.sin(angle), gap] }
     shader.vertexShader = shader.vertexShader
       .replace('#include <common>', '#include <common>\nvarying vec2 vSheet;')
-      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvSheet = position.xy;')
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvec3 onPlane = (modelMatrix * vec4(position, 1.0)).xyz;\nvSheet = vec2(dot(onPlane, normalize(modelMatrix[0].xyz)), dot(onPlane, normalize(modelMatrix[1].xyz)));')
     shader.fragmentShader = shader.fragmentShader
       .replace('#include <common>', '#include <common>\nvarying vec2 vSheet;\nuniform vec3 hatchLine;')
       .replace(

@@ -1,7 +1,12 @@
-import type { BufferGeometry } from 'three'
+import { Box3, Vector3, type BufferGeometry } from 'three'
 import { EngineView } from './core/engineView'
+import { Fire } from './core/fire'
+import { Bay } from './core/bay'
+import { Smoke } from './core/smoke'
 import { Sound } from './core/sound'
+import { buildBay } from './engines/blf/bay'
 import { assemble, floorY } from './engines/blf/build'
+import { chambers, crownAt, exhaustOutlet } from './engines/blf/effects'
 import { removal } from './engines/blf/removal'
 import type { Shapes } from './engines/blf/build/shapes'
 import { strings as t } from './strings.en'
@@ -35,6 +40,16 @@ export async function mount({ host, below, shapes, small, idle, order }: Setup):
       return false
     },
   })
+  view.extras.push(new Fire(view.stage.scene, chambers, order, crownAt), new Smoke(view.stage.scene, exhaustOutlet.at, exhaustOutlet.towards, order))
+  const bay = new Bay(view.stage.scene, buildBay())
+  view.smokeVisible = false
+  view.stage.setFloorVisible(false)
+  view.stage.setLight(true)
+  view.stage.surroundings = new Box3(new Vector3(-540, -60, -330), new Vector3(660, 500, 430))
+  view.stage.view('bay', true)
+  view.stage.touchShadows()
+  view.extras.push(bay)
+  view.bay = bay
   bar.update()
   // Shaders are prepared before the first picture, so nothing stutters later
   await view.stage.renderer.compileAsync(view.stage.scene, view.stage.camera)

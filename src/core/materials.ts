@@ -1,4 +1,6 @@
-import { Color, DataTexture, LinearMipmapLinearFilter, MeshStandardMaterial, RepeatWrapping, LinearFilter, ShaderMaterial } from 'three'
+import { Color, DataTexture, LinearMipmapLinearFilter, MeshStandardMaterial, Plane, RepeatWrapping, LinearFilter, ShaderMaterial, Vector3 } from 'three'
+
+import { clipInHardware, wantClipping } from './clip'
 
 /**
  * Surfaces. Every material has a raw look (cast, forged) and a machined look.
@@ -184,17 +186,30 @@ export function setGrain(on: boolean): void {
   plain = !on
   for (const m of cache.values()) m.needsUpdate = true
 }
-const cache = new Map<SurfaceName, MeshStandardMaterial>()
+const cache = new Map<string, MeshStandardMaterial>()
+
+/**
+ * Cutting plane shared by all clipped materials. A clipped material is slower,
+ * because the graphics chip can no longer skip hidden pixels early. So only the
+ * parts that the plane really goes through use one.
+ */
+export const cuttingPlane = new Plane(new Vector3(0, 0, -1), 0)
 
 export const cutColour = (name: SurfaceName): string => surfaces[name].cut
 
-export function material(name: SurfaceName): MeshStandardMaterial {
-  const known = cache.get(name)
+export function material(name: SurfaceName, clipped = false): MeshStandardMaterial {
+  const key = clipped ? `${name} cut` : name
+  const known = cache.get(key)
   if (known) return known
   grain ??= noiseTexture()
   const { raw, machined } = surfaces[name]
   const result = new MeshStandardMaterial({ color: '#ffffff', metalness: 1, roughness: 1 })
   result.name = name
+  if (clipped) {
+    result.clippingPlanes = [cuttingPlane]
+    result.clipShadows = true
+    wantClipping(result)
+  }
   const uniforms = {
     grainMap: { value: grain },
     colourRaw: { value: new Color(raw.colour) },
@@ -202,7 +217,8 @@ export function material(name: SurfaceName): MeshStandardMaterial {
     lookRaw: { value: [raw.metal, raw.rough, raw.grain * 0.15] },
     lookMachined: { value: [machined.metal, machined.rough, machined.grain * 0.4] },
   }
-  result.onBeforeCompile = (shader) => {
+  result.onBeforeCompile = (shader, renderer) => {
+    if (clipped) clipInHardware(shader, renderer)
     Object.assign(shader.uniforms, uniforms)
     if (plain) shader.fragmentShader = `#define PLAIN\n${shader.fragmentShader}`
     shader.vertexShader = shader.vertexShader
@@ -269,8 +285,8 @@ export function material(name: SurfaceName): MeshStandardMaterial {
         #endif`,
       )
   }
-  result.customProgramCacheKey = () => (plain ? 'plain' : 'surface')
-  cache.set(name, result)
+  result.customProgramCacheKey = () => `${plain ? 'plain' : 'surface'}${clipped ? ' cut' : ''}`
+  cache.set(key, result)
   return result
 }
 

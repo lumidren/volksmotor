@@ -1,5 +1,6 @@
 import { Box3, Vector3, type BufferGeometry, type Material, type Mesh, type Plane } from 'three'
 import { config } from '../config'
+import type { Bay } from './bay'
 import { Apart, type Step } from './apart'
 import { Drive } from './drive'
 import { Highlight } from './highlight'
@@ -37,6 +38,12 @@ export class EngineView {
   /** Settings made by hand or by the flows */
   readonly state: EngineState = { advance: 0, thermostats: [0, 0], oilControl: 0, throttle: 0, flaps: 0 }
   glass = false
+  /** The car around the engine, if there is one */
+  bay: Bay | null = null
+  /** Shows the burning also while the crankshaft is turned by hand */
+  burnByHand = true
+  /** The end of the exhaust is in view and not hidden in a car */
+  smokeVisible = true
   selected: EnginePart | null = null
   hovered: EnginePart | null = null
   /** How many times slower than real life the picture is */
@@ -261,6 +268,7 @@ export class EngineView {
     this.glassBySelection = on && bySelection
     if (this.glass === on) return
     this.glass = on
+    this.section.usePlain()
     for (const p of this.model.parts) {
       if (p.solid) continue
       for (const mesh of meshesOf(p)) {
@@ -303,8 +311,17 @@ export class EngineView {
     this.changed()
   }
 
+  /** Shows the engine in the car or alone on the studio floor. */
+  setPlace(inCar: boolean): void {
+    this.bay?.show(inCar && !this.engineOpen, this)
+    this.stage.view(inCar ? 'bay' : 'start')
+    this.changed()
+  }
+
   setView(name: ViewName): void {
+    if (name !== 'bay') this.bay?.show(false, this)
     this.stage.view(name)
+    this.changed()
   }
 
   // ------------------------------------------------------------ choosing parts

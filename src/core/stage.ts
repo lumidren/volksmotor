@@ -9,11 +9,13 @@ import { Governor, levels, type Level } from './quality'
 
 const BACKGROUND = '#0E0F11'
 
-export type ViewName = 'start' | 'front' | 'back' | 'intake' | 'exhaust' | 'top'
+export type ViewName = 'start' | 'bay' | 'front' | 'back' | 'intake' | 'exhaust' | 'top'
 
 /** Direction from the engine towards the camera. Front is the pulley end. */
 const directions: Record<ViewName, Vector3> = {
   start: new Vector3(-0.72, 0.42, -0.86),
+  // As an owner sees it: standing in front of the car, looking down into the bay
+  bay: new Vector3(-0.05, 0.84, 1),
   front: new Vector3(-1, 0.06, 0),
   back: new Vector3(1, 0.06, 0),
   intake: new Vector3(0, 0.06, -1),
@@ -56,6 +58,8 @@ export class Stage {
     r.toneMappingExposure = 1.0
     r.outputColorSpace = SRGBColorSpace
     r.localClippingEnabled = true
+    // Near parts first: what they hide then costs nothing
+    r.setOpaqueSort((a, b) => a.groupOrder - b.groupOrder || a.renderOrder - b.renderOrder || a.z - b.z || a.id - b.id)
     r.shadowMap.enabled = true
     r.shadowMap.autoUpdate = false
     r.shadowMap.type = PCFShadowMap
@@ -103,6 +107,7 @@ export class Stage {
     this.boxes = [box]
     const centre = box.getCenter(new Vector3())
     const size = box.getSize(new Vector3()).length()
+    this.size = size
     this.key.position.copy(centre).add(new Vector3(-0.62, 1.05, -0.78).multiplyScalar(size * 1.6))
     this.key.target.position.copy(centre)
     const cam = this.key.shadow.camera
@@ -119,6 +124,22 @@ export class Stage {
 
   private ground: Mesh[] = []
 
+  setFloorVisible(on: boolean): void {
+    for (const m of this.ground) m.visible = on
+  }
+
+  /** In the car the light comes from the front, over the shoulder of whoever looks in. */
+  setLight(inCar: boolean): void {
+    const centre = this.key.target.position
+    this.key.position.copy(centre).add(new Vector3(-0.5, 1.15, inCar ? 0.72 : -0.78).multiplyScalar(this.size * 1.6))
+    this.key.intensity = inCar ? 2.5 : 1.9
+    this.touchShadows()
+  }
+  private size = 0
+
+  /** What the view "bay" shows: more than the engine alone. */
+  surroundings: Box3 | null = null
+
   /** Keeps the floor under the lowest part while the engine comes apart. */
   setFloor(y: number, x: number, size: number): void {
     const [plane, blot] = this.ground
@@ -130,7 +151,7 @@ export class Stage {
 
   view(name: ViewName, instantly = false): void {
     if (this.boxes.length === 0) return
-    this.flyTo(directions[name].clone().normalize(), this.boxes, 1, instantly)
+    this.flyTo(directions[name].clone().normalize(), name === 'bay' && this.surroundings ? [this.surroundings] : this.boxes, 1, instantly)
   }
 
   /** Keeps the direction and shows all of a box, such as the engine while it comes apart. */
