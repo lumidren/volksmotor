@@ -1,25 +1,43 @@
-# VOLKSMOTOR
+<p align="center">
+  <a href="https://lumidren.github.io/volksmotor/"><img src="docs/readme/banner.jpg" alt="The 1.6 FSI engine, one half solid and the other half as x-ray" width="100%"></a>
+</p>
 
-**Every modern VW engine, part by part, in 3D.**
+<p align="center">
+  <a href="https://lumidren.github.io/volksmotor/"><b>Open the engine</b></a>
+  &nbsp;·&nbsp; <a href="#what-you-can-do">What you can do</a>
+  &nbsp;·&nbsp; <a href="#the-engine">The engine</a>
+  &nbsp;·&nbsp; <a href="#how-accurate-it-is">How accurate it is</a>
+  &nbsp;·&nbsp; <a href="#run-it-on-your-computer">Run it yourself</a>
+</p>
 
-Status: the first engine is complete. Website: https://lumidren.github.io/volksmotor/
-The speed has not been measured on a computer with a graphics card, and nothing has been tested on a real phone.
+## Take it apart, down to the last pin
 
-![The engine in the car](docs/shots/phase-7-in-the-car.jpg)
-![Every piece apart](docs/shots/phase-7-every-piece.jpg)
-![Fire, fuel spray and smoke in the cylinders](docs/shots/phase-7-fire.jpg)
+One slider pulls the whole engine apart: every bolt, ring, clip, pin and chain link. Or take parts off one by one.
 
-## The idea
+<img src="docs/readme/take-apart.gif" alt="The engine comes apart into all its pieces and goes back together" width="100%">
 
-Open an engine in the browser, run it, slice it open and take it apart down to the bare block. Click any part to see what it does, what fails on it and which cars use it.
+## Start it and look inside
 
-- **Take it apart:** pull the engine apart down to every bolt, ring, clip, pin and chain link, or take parts off one by one
-- **Start it:** starter, idle and revs, with sound that is worked out from the crank angle
-- **See inside:** x-ray and a movable cut, also while it runs, with spark, flame, fuel spray and smoke
-- **Follow the flows:** air, fuel, oil, coolant and exhaust gas inside their passages
-- **Look it up:** what every part does, known faults, cars and workshop data, each with its source
+Starter, idle and revs, with sound worked out from the crank angle. Crank, pistons, valves, cams and chains move together.
 
-## First engine: 1.6 FSI, code BLF
+<img src="docs/readme/running.gif" alt="X-ray view of the running engine with fire in the cylinders" width="100%">
+
+## What you can do
+
+<table>
+  <tr>
+    <td width="50%"><img src="docs/readme/car.jpg" alt="Engine bay with the bonnet up"><br><b>See it in the car</b><br>The first view is the one an owner knows: bonnet up, engine in place.</td>
+    <td width="50%"><img src="docs/readme/fire.jpg" alt="Cut through the four cylinders with flame, smoke and fuel spray"><br><b>Cut it open</b><br>Move a cut through the engine, also while it runs. Spark, flame, fuel spray and smoke follow each stroke.</td>
+  </tr>
+  <tr>
+    <td width="50%"><img src="docs/readme/flows.jpg" alt="Lines for air, fuel, oil, coolant and exhaust gas in the x-ray view"><br><b>Follow the flows</b><br>Air, fuel, oil, coolant and exhaust gas, from a cold engine to a hot one with both thermostats open.</td>
+    <td width="50%"><img src="docs/readme/part.jpg" alt="Details of the cam adjuster beside the x-ray view"><br><b>Click any part</b><br>What it does, how it works, known faults and workshop data, each with its source.</td>
+  </tr>
+</table>
+
+## The engine
+
+Volkswagen 1.6 FSI, engine code BLF
 
 | | |
 |---|---|
@@ -30,8 +48,6 @@ Open an engine in the browser, run it, slice it open and take it apart down to t
 | Power | 85 kW (116 PS) |
 | Torque | 155 Nm at 4000 rpm |
 | Cam drive | Chain |
-
-One engine gets finished completely first. The others follow to the same standard.
 
 ## Run it on your computer
 
@@ -44,12 +60,15 @@ npm run dev
 
 The first start takes about half a minute, because the model is built from code. `npm run check` runs all tests.
 
-## Accuracy
+## How accurate it is
 
 The model is built from published dimensions, not from factory data. Most sizes of the outside parts are estimated, and
 the site marks them as estimated. Values that no source confirms say "Not confirmed". Some facts come from a document
 about the related engine BAG and are labelled that way. Flames, smoke, flow speed, sound and the engine bay are made for
 the eye and the ear; they are not measured. Always check the official repair manual before working on a car.
+
+The speed has not been measured on a computer with a graphics card, and nothing has been tested on a real phone yet. The
+page shows its own frames per second while the engine runs.
 
 ## Made with
 
