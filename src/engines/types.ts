@@ -37,11 +37,12 @@ export function factProblems(facts: readonly Fact[], sources: readonly Source[])
     if (sourced && f.documentedFor.length === 0) say(`trust ${f.trust} needs an engine code`)
     if ((f.value === null) !== (f.trust === 'unconfirmed')) say('null value and "unconfirmed" must go together')
     for (const s of f.sources) if (!known.has(s)) say(`unknown source "${s}"`)
-    const torque = f.unit?.startsWith('Nm') === true && f.id.startsWith('torque-')
+    const inNm = f.unit === 'Nm' || (typeof f.value === 'string' && /\bNm\b/.test(f.value))
+    const torque = f.id.startsWith('torque-')
     if (torque && f.trust !== 'A' && f.trust !== 'B' && f.trust !== 'unconfirmed') {
       say(`a tightening torque with trust ${f.trust} must not be shown`)
     }
-    if (f.unit?.startsWith('Nm') === true && !torque && !f.id.startsWith('engine-')) {
+    if (inNm && !torque && !f.id.startsWith('engine-')) {
       say('a value in Nm must be an engine-* output or a torque-* fastener value')
     }
   }
