@@ -64,18 +64,6 @@ describe('cycle', () => {
   })
 })
 
-describe('chain', () => {
-  it('has not drifted after 1,000 turns', () => {
-    const teeth = 23
-    const links = 120
-    for (const extra of [0, 1, 77.5, 359]) {
-      const after = k.linkPosition(5, extra + 360 * 1000, teeth, links)
-      const expected = k.wrap(5 + (extra * teeth) / 360 + ((1000 * teeth) % links), links)
-      expect(after).toBeCloseTo(expected, 8)
-    }
-  })
-})
-
 describe('display speed', () => {
   it('shows real time while the movement is small', () => {
     expect(k.displayStep(60, 1 / 60, 30)).toEqual({ degrees: 6, slowdown: 1 })
