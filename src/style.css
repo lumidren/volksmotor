@@ -10,7 +10,7 @@
 * { box-sizing: border-box; }
 html, body, #app { height: 100%; margin: 0; }
 body { background: var(--background); color: var(--text); font: 400 16px/1.45 'Barlow', system-ui, sans-serif; overflow: hidden; -webkit-text-size-adjust: 100%; }
-#app { display: grid; grid-template-rows: auto minmax(0, 1fr) auto auto; }
+#app { display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr) auto auto; }
 [hidden] { display: none !important; }
 h1, h2, h3, h4, p, dl, dd, ul, figure { margin: 0; }
 ul { padding: 0; list-style: none; }
@@ -124,13 +124,18 @@ footer { background: var(--panel); color: var(--quiet); font-size: 13px; padding
 @media (max-width: 900px) {
   header { padding: 4px 8px 4px 14px; }
   header p { display: none; }
-  .button, header button { padding: 0 9px; }
+  header h1 { font-size: 18px; }
+  .button, header button { padding: 0 8px; }
+  header nav { gap: 0; }
   .parts, .panel, .panel.big { position: absolute; inset: auto 0 0; width: auto; height: 56%; z-index: 3; border: 0; border-top: 1px solid var(--line); border-radius: 12px 12px 0 0; }
   .panel.big { height: 100%; border-radius: 0; }
   .controls { padding: 4px 12px; }
   .bar { gap: 2px 12px; }
   .bar.first { justify-content: flex-start; }
-  .tabs { flex-wrap: nowrap; overflow-x: auto; max-width: 100%; }
+  .first > .group { min-width: 0; }
+  .tabs { flex-wrap: nowrap; max-width: 100%; width: 100%; justify-content: space-between; gap: 0; }
+  .tabs button { padding: 0 6px; }
+  .rows p { white-space: normal; }
   .rows .bar { max-height: 30vh; overflow-y: auto; }
   .reading.wide { min-width: 0; }
   input[type='range'] { width: 120px; }

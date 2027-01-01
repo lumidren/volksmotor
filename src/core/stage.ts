@@ -87,7 +87,7 @@ export class Stage {
     c.enableDamping = true
     c.dampingFactor = 0.12
     c.minDistance = 120
-    c.maxDistance = 2600
+    c.maxDistance = 6000
     c.maxPolarAngle = Math.PI
     c.zoomToCursor = true
     c.mouseButtons = { LEFT: MOUSE.ROTATE, MIDDLE: MOUSE.DOLLY, RIGHT: MOUSE.PAN }
@@ -157,7 +157,7 @@ export class Stage {
   /** Keeps the direction and shows all of a box, such as the engine while it comes apart. */
   follow(boxes: readonly Box3[]): void {
     this.boxes = boxes
-    this.controls.maxDistance = Math.max(2600, boxes.reduce((all, b) => all.union(b), new Box3()).getSize(new Vector3()).length() * 3)
+    this.controls.maxDistance = Math.max(6000, boxes.reduce((all, b) => all.union(b), new Box3()).getSize(new Vector3()).length() * 3)
     this.flyTo(this.direction(), boxes, 1)
   }
 

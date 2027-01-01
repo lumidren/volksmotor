@@ -129,7 +129,8 @@ export function exchange(shown: Record<string, BufferGeometry>, next: Record<str
     for (const key of Object.keys(from.attributes)) g.setAttribute(key, from.getAttribute(key))
     g.setIndex(from.getIndex())
     g.boundsTree = undefined
-    g.userData['pieces'] = from.userData['pieces'] as number[] | undefined
+    // A new object: a copy of a shape shares this data with its original
+    g.userData = { ...from.userData }
     g.boundingBox = from.boundingBox!.clone()
     g.boundingSphere = from.boundingSphere!.clone()
   }

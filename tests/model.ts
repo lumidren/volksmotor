@@ -11,6 +11,9 @@ const buffer = (b: Buffer) => b.buffer.slice(b.byteOffset, b.byteOffset + b.byte
 /** The engine exactly as the browser gets it. */
 export const loadModel = () => assemble(unpack(buffer(gunzipSync(readFileSync('src/engines/blf/generated/geometry.bin')))) as Shapes)
 
+/** Shapes of one of the two models that the browser loads. */
+export const loadShapes = (light = false) => unpack(buffer(gunzipSync(readFileSync(`src/engines/blf/generated/geometry${light ? '-light' : ''}.bin`))))
+
 /** The engine as it was built, before its triangles were reduced. */
 export function loadExactModel() {
   const file = readFileSync(exactModel)

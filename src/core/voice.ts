@@ -125,6 +125,12 @@ export class Voice {
   /** Fills one block of samples for the left and right ear. */
   run(left: Float32Array, right: Float32Array): void {
     const { state } = this
+    // Silence is silence. Sounds that fade for ever would end in numbers so small that they slow the processor down
+    if (state.rpm === 0 && this.rpm < 0.5) {
+      left.fill(0)
+      right.fill(0)
+      return
+    }
     const ease = 1 - Math.exp(-1 / (this.rate * 0.02))
     // Filters follow the load slowly, so once per block is enough
     const bright = this.fire * this.load

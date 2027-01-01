@@ -353,6 +353,8 @@ function slide(boxes: readonly Box3[], placed: readonly Box3[], towards: Vector3
           if (towards[k] > 1e-3) next = Math.min(next, (p.max[k] + room(k) - b.min[k]) / towards[k])
           else if (towards[k] < -1e-3) next = Math.min(next, (p.min[k] - room(k) - b.max[k]) / towards[k])
         }
+        // Without a direction or with an empty box there is no way out. Better an error than an endless loop
+        if (!(next > d) || next === Infinity) throw new Error('A part cannot be moved clear of another one')
         d = next
         again = true
       }
