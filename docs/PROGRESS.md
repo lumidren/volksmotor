@@ -12,12 +12,12 @@
 
 - Project setup with pinned versions and one check command
 - Fact format with trust rules that are tested
+- Phase 0: research done and every fact sourced, estimated or marked not confirmed
 - Piston, rod, cam, chain and firing-order maths, with tests
 
 ## Next
 
-- Phase 0: open the sources, research the missing data, fill in `facts.ts`
-- Phase 1: look test. Needs the drawings in SSP 296 first
+- Phase 1: look test
 
 ## Tests broken on purpose
 
