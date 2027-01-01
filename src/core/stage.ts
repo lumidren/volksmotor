@@ -132,7 +132,7 @@ export class Stage {
   setLight(inCar: boolean): void {
     const centre = this.key.target.position
     this.key.position.copy(centre).add(new Vector3(-0.5, 1.15, inCar ? 0.72 : -0.78).multiplyScalar(this.size * 1.6))
-    this.key.intensity = inCar ? 2.5 : 1.9
+    this.key.intensity = inCar ? 3.6 : 1.9
     this.touchShadows()
   }
   private size = 0

@@ -5,9 +5,9 @@ import { builders, type ShapeName } from '../src/engines/blf/build/shapes.ts'
 import { simplify } from './simplify.ts'
 
 /** Largest change to a surface, in millimetres: the full model, and the light one for phones and slow computers */
-const ERRORS = [0.05, 0.45]
+const ERRORS = [0.05, 0.9]
 /** Largest opening that simplifying may leave in a solid, in square millimetres */
-const OPENINGS = [0.05, 6]
+const OPENINGS = [0.05, 16]
 
 /** First corner of every loose piece in a set */
 const piecesOf = (g: BufferGeometry): number[] => ((g.userData['pieces'] as number[] | undefined) ?? []).map((solid) => solidsOf(g)[solid]!)

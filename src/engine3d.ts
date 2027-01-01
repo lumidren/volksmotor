@@ -54,7 +54,7 @@ export async function mount({ host, below, shapes, small, idle, order }: Setup):
   view.smokeVisible = false
   view.stage.setFloorVisible(false)
   view.stage.setLight(true)
-  view.stage.surroundings = new Box3(new Vector3(-540, -60, -330), new Vector3(660, 500, 430))
+  view.stage.surroundings = new Box3(new Vector3(-520, 60, -560), new Vector3(640, 700, 430))
   view.stage.view('bay', true)
   view.stage.touchShadows()
   view.extras.push(bay)
