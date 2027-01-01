@@ -128,9 +128,10 @@ export function exchange(shown: Record<string, BufferGeometry>, next: Record<str
     g.dispose()
     for (const key of Object.keys(from.attributes)) g.setAttribute(key, from.getAttribute(key))
     g.setIndex(from.getIndex())
+    g.boundsTree = undefined
     g.userData['pieces'] = from.userData['pieces'] as number[] | undefined
-    g.boundingBox = from.boundingBox
-    g.boundingSphere = from.boundingSphere
+    g.boundingBox = from.boundingBox!.clone()
+    g.boundingSphere = from.boundingSphere!.clone()
   }
 }
 

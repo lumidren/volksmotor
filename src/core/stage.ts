@@ -25,10 +25,11 @@ const directions: Record<ViewName, Vector3> = {
 export class Stage {
   readonly renderer: WebGLRenderer
   readonly scene = new Scene()
-  readonly camera = new PerspectiveCamera(26, 1, 20, 6000)
+  readonly camera = new PerspectiveCamera(26, 1, 20, 40000)
   readonly controls: OrbitControls
   private readonly key: DirectionalLight
-  private box: Box3 | null = null
+  /** What the views show */
+  private boxes: readonly Box3[] = []
   private flight: { from: Vector3; to: Vector3; targetFrom: Vector3; targetTo: Vector3; start: number } | null = null
   private wanted = true
   private frame = 0
@@ -100,7 +101,7 @@ export class Stage {
 
   /** Puts the floor and lights around the engine and frames it. */
   frameEngine(box: Box3, floorY: number): void {
-    this.box = box
+    this.boxes = [box]
     const centre = box.getCenter(new Vector3())
     const size = box.getSize(new Vector3()).length()
     this.key.position.copy(centre).add(new Vector3(-0.62, 1.05, -0.78).multiplyScalar(size * 1.6))
@@ -111,26 +112,66 @@ export class Stage {
     cam.near = size * 0.5
     cam.far = size * 4
     cam.updateProjectionMatrix()
-    this.scene.add(...floor(centre, floorY, box))
+    this.ground = floor(centre, floorY, box)
+    this.scene.add(...this.ground)
     this.touchShadows()
     this.view('start', true)
   }
 
+  private ground: Mesh[] = []
+
+  /** Keeps the floor under the lowest part while the engine comes apart. */
+  setFloor(y: number, x: number, size: number): void {
+    const [plane, blot] = this.ground
+    if (!plane || !blot) return
+    plane.position.set(x, y, plane.position.z)
+    plane.scale.setScalar(size)
+    blot.visible = size < 1.02
+  }
+
   view(name: ViewName, instantly = false): void {
-    if (!this.box) return
-    const target = this.box.getCenter(new Vector3())
-    const direction = directions[name].clone().normalize()
-    // Far enough back that every corner of the engine fits
+    if (this.boxes.length === 0) return
+    this.flyTo(directions[name].clone().normalize(), this.boxes, 1, instantly)
+  }
+
+  /** Keeps the direction and shows all of a box, such as the engine while it comes apart. */
+  follow(boxes: readonly Box3[]): void {
+    this.boxes = boxes
+    this.controls.maxDistance = Math.max(2600, boxes.reduce((all, b) => all.union(b), new Box3()).getSize(new Vector3()).length() * 3)
+    this.flyTo(this.direction(), boxes, 1)
+  }
+
+  /** Moves towards one part, without turning the picture. */
+  approach(part: Box3): void {
+    const box = part.clone()
+    const size = box.getSize(new Vector3()).length()
+    // Small parts keep their surroundings in view
+    box.expandByScalar(Math.max(0, (260 - size) / 3.4))
+    this.flyTo(this.direction(), [box], 1.35)
+  }
+
+  private direction(): Vector3 {
+    return this.camera.position.clone().sub(this.controls.target).normalize()
+  }
+
+  private flyTo(direction: Vector3, boxes: readonly Box3[], room: number, instantly = false): void {
     const right = new Vector3().crossVectors(new Vector3(0, 1, 0), direction).normalize()
     const up = new Vector3().crossVectors(direction, right)
+    const corners = boxes.flatMap((b) => Array.from({ length: 8 }, (_, i) => new Vector3(i & 1 ? b.max.x : b.min.x, i & 2 ? b.max.y : b.min.y, i & 4 ? b.max.z : b.min.z)))
+    const centre = (axis: Vector3) => {
+      const all = corners.map((c) => c.dot(axis))
+      return (Math.min(...all) + Math.max(...all)) / 2
+    }
+    const target = new Vector3().addScaledVector(right, centre(right)).addScaledVector(up, centre(up)).addScaledVector(direction, centre(direction))
+    // Far enough back that every corner fits
     const half = Math.tan((this.camera.fov * Math.PI) / 360) * 0.94
     let distance = 0
-    for (let i = 0; i < 8; i++) {
-      const corner = new Vector3(i & 1 ? this.box.max.x : this.box.min.x, i & 2 ? this.box.max.y : this.box.min.y, i & 4 ? this.box.max.z : this.box.min.z).sub(target)
-      const near = corner.dot(direction)
-      distance = Math.max(distance, near + Math.abs(corner.dot(up)) / half, near + Math.abs(corner.dot(right)) / (half * this.camera.aspect))
+    for (const c of corners) {
+      c.sub(target)
+      const near = c.dot(direction)
+      distance = Math.max(distance, near + Math.abs(c.dot(up)) / half, near + Math.abs(c.dot(right)) / (half * this.camera.aspect))
     }
-    const to = target.clone().addScaledVector(direction, distance)
+    const to = target.clone().addScaledVector(direction, distance * room)
     if (instantly || this.calm()) {
       this.flight = null
       this.camera.position.copy(to)
@@ -152,6 +193,19 @@ export class Stage {
     if (!Number.isFinite(around)) around = 0
     offset.set(Math.sin(down) * Math.sin(around), Math.cos(down), Math.sin(down) * Math.cos(around))
     this.camera.position.copy(this.controls.target).addScaledVector(offset, Math.min(this.controls.maxDistance, Math.max(this.controls.minDistance, length)))
+    this.controls.update()
+    this.invalidate()
+  }
+
+  /** Moves the picture sideways with the keyboard. */
+  pan(x: number, y: number): void {
+    this.flight = null
+    const offset = this.camera.position.clone().sub(this.controls.target)
+    const by = offset.length() * 0.04
+    const right = new Vector3().setFromMatrixColumn(this.camera.matrix, 0).multiplyScalar(-x * by)
+    right.addScaledVector(new Vector3().setFromMatrixColumn(this.camera.matrix, 1), y * by)
+    this.camera.position.add(right)
+    this.controls.target.add(right)
     this.controls.update()
     this.invalidate()
   }

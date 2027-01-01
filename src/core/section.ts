@@ -3,7 +3,7 @@ import {
   MeshStandardMaterial, NotEqualStencilFunc, Object3D, Plane, PlaneGeometry, ReplaceStencilOp, Vector3, type WebGLRenderer,
 } from 'three'
 import { cutColour } from './materials'
-import { meshesOf, type EngineModel } from './model'
+import { meshesOf, type EngineModel, type EnginePart } from './model'
 
 export type CutAxis = 'x' | 'y' | 'z'
 export interface Cut {
@@ -112,6 +112,12 @@ export class Section {
     }
   }
 
+  /** Leaves out the cut faces of some parts, such as those shown as glass. */
+  hideFaces(hidden: ((part: EnginePart) => boolean) | null): void {
+    this.bare = new Set(hidden ? this.model.parts.filter(hidden).flatMap(meshesOf) : [])
+  }
+  private bare = new Set<Mesh>()
+
   /**
    * Call before drawing. Only solids that the plane goes through need counting,
    * and what lies completely on the removed side need not be drawn at all.
@@ -125,9 +131,11 @@ export class Section {
       const box = worldBox(mesh)
       const [low, high] = [box.min[cut.axis], box.max[cut.axis]]
       const crossed = low < cut.at && high > cut.at
-      for (const c of counters) c.visible = crossed
-      if (crossed) face.visible = true
-      else if (cut.side === 1 ? low >= cut.at : high <= cut.at) mesh.visible = false
+      const filled = crossed && !this.bare.has(mesh)
+      for (const c of counters) c.visible = filled
+      if (filled) face.visible = true
+      if (crossed) continue
+      if (cut.side === 1 ? low >= cut.at : high <= cut.at) mesh.visible = false
     }
   }
 

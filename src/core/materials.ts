@@ -1,4 +1,4 @@
-import { Color, DataTexture, LinearMipmapLinearFilter, MeshStandardMaterial, RepeatWrapping, LinearFilter } from 'three'
+import { Color, DataTexture, LinearMipmapLinearFilter, MeshStandardMaterial, RepeatWrapping, LinearFilter, ShaderMaterial } from 'three'
 
 /**
  * Surfaces. Every material has a raw look (cast, forged) and a machined look.
@@ -274,7 +274,36 @@ export function material(name: SurfaceName): MeshStandardMaterial {
   return result
 }
 
+let glass: ShaderMaterial | undefined
+
+/** See-through look for castings and covers: clear in the middle, brighter along the edges. */
+export function glassMaterial(): ShaderMaterial {
+  glass ??= new ShaderMaterial({
+    transparent: true, depthWrite: false, clipping: true,
+    vertexShader: `#include <clipping_planes_pars_vertex>
+      varying vec3 vN, vV;
+      void main() {
+        #include <beginnormal_vertex>
+        #include <defaultnormal_vertex>
+        #include <begin_vertex>
+        #include <project_vertex>
+        #include <clipping_planes_vertex>
+        vN = transformedNormal; vV = -mvPosition.xyz;
+      }`,
+    fragmentShader: `#include <clipping_planes_pars_fragment>
+      varying vec3 vN, vV;
+      void main() {
+        #include <clipping_planes_fragment>
+        float edge = pow(1.0 - abs(dot(normalize(vN), normalize(vV))), 2.2);
+        gl_FragColor = vec4(mix(vec3(0.33, 0.37, 0.41), vec3(0.72, 0.76, 0.8), edge), 0.035 + 0.3 * edge);
+      }`,
+  })
+  return glass
+}
+
 export function disposeMaterials(): void {
+  glass?.dispose()
+  glass = undefined
   for (const m of cache.values()) m.dispose()
   cache.clear()
   grain?.dispose()

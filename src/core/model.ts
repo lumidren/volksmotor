@@ -10,6 +10,8 @@ export interface EnginePart {
   more?: Mesh[]
   /** Meshes that cannot be seen while the engine is closed */
   hidden?: readonly Mesh[]
+  /** Stays solid when castings and covers turn to glass */
+  solid?: boolean
   surface: SurfaceName
   /** Parts with the same value share one colour and hatch on a cut face */
   cutGroup: string

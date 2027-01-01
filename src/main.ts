@@ -2,48 +2,129 @@ import '@fontsource/barlow/400.css'
 import '@fontsource/barlow/500.css'
 import '@fontsource/barlow/600.css'
 import './style.css'
-import { Box3 } from 'three'
+import type { BufferGeometry } from 'three'
 import { config } from './config'
-import { meshesOf } from './core/model'
-import { loadGeometry } from './core/pack'
-import geometryUrl from './engines/blf/generated/geometry.bin?url'
-import { facts } from './engines/blf/facts'
+import type { EngineView } from './core/engineView'
+import { describe, type PartInfo } from './engines/info'
+import { fact, text } from './engines/blf/facts'
+import { families, faults } from './engines/blf/parts'
+import { partIds } from './engines/blf/partIds'
 import { sources } from './engines/blf/sources'
+import fullUrl from './engines/blf/generated/geometry.bin?url'
+import lightUrl from './engines/blf/generated/geometry-light.bin?url'
+import { go, href, read } from './route'
 import { strings as t } from './strings.en'
+import { dataPage } from './ui/dataPage'
+import { details, type Library } from './ui/details'
 import { h } from './ui/dom'
-import { factList } from './ui/factList'
+import { partList } from './ui/partList'
 
-/** Facts that set the size of what is on screen. */
-const modelled = ['bore', 'bore-honed', 'stroke', 'displacement', 'compression', 'piston-diameter', 'crankpin-diameter', 'firing-order', 'block-material', 'main-cap-warning']
+const info = describe(partIds, families, t.sides)
+const library: Library = { info, fact, sources: new Map(sources.map((s) => [s.id, s])), faults }
+let view: EngineView | null = null
 
-document.title = `${config.siteName}, ${t.engineTitle}`
-const view = h('div', { class: 'view' })
-const controls = h('div', { class: 'controls' })
+// ------------------------------------------------------------ page
+const canvas = h('div', { class: 'view' })
 const loading = h('p', { class: 'loading', role: 'status' }, t.loading)
-view.append(loading)
+const label = h('div', { class: 'label', hidden: true })
+canvas.append(loading, label)
+const below = h('div', { class: 'below' })
+const panel = h('aside', { class: 'panel', id: 'details', hidden: true })
+const list = partList(info, (id) => view?.hint(id === null ? null : view.parts.get(id) ?? null))
+const listButton = h('button', { type: 'button', 'aria-controls': 'parts', onclick: () => showList(list.element.hidden === true) }, t.nav.parts)
+const engineLink = h('a', { class: 'button', href: href({ page: 'engine' }) }, t.nav.engine)
+const dataLink = h('a', { class: 'button', href: href({ page: 'data' }) }, t.nav.data)
+const wide = () => window.innerWidth > 900
 
-const panel = h('aside', { class: 'panel', id: 'measurements', 'aria-label': t.facts.title },
-  h('div', { class: 'panel-head' }, h('h2', {}, t.facts.title), h('button', { type: 'button', onclick: () => show(false) }, t.facts.hide)),
-  h('p', {}, t.facts.intro),
-  h('h3', {}, t.facts.documented),
-  factList(facts.filter((f) => modelled.includes(f.id)), sources),
-  h('h3', {}, t.facts.estimated),
-  factList(facts.filter((f) => f.trust === 'estimated'), sources),
-)
-const toggle = h('button', { type: 'button', 'aria-controls': 'measurements', onclick: () => show(panel.hidden !== false) }, t.facts.show)
-function show(open: boolean): void {
-  panel.hidden = !open
-  toggle.setAttribute('aria-expanded', String(open))
+function showList(open: boolean): void {
+  list.element.hidden = !open
+  listButton.setAttribute('aria-expanded', String(open))
+  if (open && !wide()) panel.hidden = true
+  view?.stage.resize()
 }
 
 document.querySelector('#app')!.append(
-  h('header', {}, h('div', {}, h('h1', {}, config.siteName), h('p', {}, t.engineTitle), h('p', { class: 'quiet' }, t.stage)), toggle),
-  h('main', {}, view, panel),
-  controls,
+  h('a', { class: 'skip', href: '#parts', onclick: (e: Event) => {
+    e.preventDefault()
+    showList(true)
+    list.search.focus()
+  } }, t.skip),
+  h('header', {}, h('div', {}, h('h1', {}, config.siteName), h('p', {}, t.engineTitle)), h('nav', { 'aria-label': config.siteName }, listButton, engineLink, dataLink)),
+  h('main', {}, list.element, canvas, panel),
+  below,
   h('footer', {}, t.footer),
 )
-show(window.innerWidth >= 1200)
 
+// ------------------------------------------------------------ routes
+let shownPart: string | null = null
+
+function partActions(part: PartInfo): HTMLElement {
+  const box = h('div', { class: 'actions' })
+  const message = h('div', { role: 'status' })
+  const draw = () => {
+    box.replaceChildren()
+    if (!view || !view.parts.has(part.id)) return
+    const v = view
+    const fixed = v.apart.carrierOf(part.id) === null
+    const off = v.isOff(part.id)
+    box.append(h('button', { type: 'button', onclick: () => v.select(v.parts.get(part.id)!) }, t.part.show))
+    if (!fixed) {
+      box.append(h('button', { type: 'button', onclick: () => {
+        message.replaceChildren()
+        if (off) v.putBack(part.id)
+        else {
+          const blockers = v.remove(part.id)
+          if (blockers.length > 0) message.append(h('p', {}, t.apart.blocked), h('ul', { class: 'links' }, ...blockers.map((b) => h('li', {}, h('a', { href: href({ page: 'part', id: b.id }) }, info.get(b.id)!.name)))))
+        }
+        draw()
+      } }, off ? t.apart.putBack : t.apart.remove))
+      if (off) box.append(h('p', { class: 'small quiet' }, t.apart.off))
+    }
+    box.append(h('p', { class: 'small quiet' }, t.apart.note))
+  }
+  draw()
+  redraw = draw
+  return h('div', {}, box, message)
+}
+let redraw: () => void = () => undefined
+
+function closePanel(): void {
+  go({ page: 'engine' })
+}
+
+function route(): void {
+  const r = read(location.hash)
+  const part = r.page === 'part' ? info.get(r.id) : undefined
+  shownPart = part?.id ?? null
+  redraw = () => undefined
+  document.title = part ? `${part.name}, ${config.siteName}` : r.page === 'data' ? `${t.data.title}, ${config.siteName}` : `${config.siteName}, ${t.engineTitle}`
+  for (const [a, on] of [[engineLink, r.page !== 'data'], [dataLink, r.page === 'data']] as const) {
+    if (on) a.setAttribute('aria-current', 'page')
+    else a.removeAttribute('aria-current')
+  }
+  const close = h('button', { type: 'button', class: 'close', onclick: closePanel }, t.nav.close)
+  panel.classList.toggle('big', r.page === 'data')
+  if (part) {
+    const page = details(part, library)
+    page.querySelector('h2')!.after(partActions(part))
+    panel.replaceChildren(close, page)
+  } else if (r.page === 'data') panel.replaceChildren(close, dataPage(library))
+  panel.hidden = !part && r.page !== 'data'
+  panel.scrollTop = 0
+  list.select(shownPart)
+  if (!panel.hidden && !wide()) showList(false)
+  view?.stage.resize()
+  view?.select(part ? view.parts.get(part.id) ?? null : null)
+  if (!panel.hidden && document.activeElement !== document.body && !panel.contains(document.activeElement)) (panel.querySelector('h2') as HTMLElement).focus({ preventScroll: true })
+}
+window.addEventListener('hashchange', route)
+window.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape' && !panel.hidden) closePanel()
+})
+showList(window.innerWidth >= 1200)
+route()
+
+// ------------------------------------------------------------ 3D view
 const canDraw = () => {
   try {
     return document.createElement('canvas').getContext('webgl2') !== null
@@ -51,42 +132,49 @@ const canDraw = () => {
     return false
   }
 }
+/** Middle of a range such as "630 to 730". */
+const middle = (range: string) => range.split(' to ').map(Number).reduce((a, b) => a + b, 0) / 2
 
 async function start(): Promise<void> {
   if (!canDraw()) {
     loading.textContent = t.noWebgl
-    show(true)
+    showList(true)
     return
   }
-  const [shapes, { assemble, floorY }, { Viewer }] = await Promise.all([
-    loadGeometry(geometryUrl),
-    import('./engines/blf/build'),
-    import('./ui/viewer'),
-  ])
-  const model = assemble(shapes as Parameters<typeof assemble>[0])
-  const range = new Box3()
-  for (const mesh of model.parts.flatMap(meshesOf)) range.expandByObject(mesh)
+  const small = window.matchMedia('(pointer: coarse)').matches || window.innerWidth < 760
+  const [pack, { mount }] = await Promise.all([import('./core/pack'), import('./engine3d')])
+  const shapes = await pack.loadGeometry(lightUrl)
+  // A clean copy, in case the picture has to go back to the light model
+  const light: Record<string, BufferGeometry> = {}
+  if (!small) for (const [name, g] of Object.entries(shapes)) light[name] = g.clone()
+  const shown = await mount({ host: canvas, below, shapes, small, idle: middle(text('idle-speed')), order: text('firing-order').split('-').map(Number) })
   loading.remove()
-  const viewer = new Viewer(view, controls, model, range, floorY)
+  view = shown
+  const named = (id: string) => info.get(id)?.name ?? ''
+  shown.onPick = (p) => go(p ? { page: 'part', id: p.id } : { page: 'engine' })
+  shown.onHover = (p, x, y) => {
+    label.hidden = p === null
+    if (!p) return
+    label.textContent = named(p.id)
+    const r = canvas.getBoundingClientRect()
+    label.style.transform = `translate(${Math.min(x - r.left + 14, r.width - label.offsetWidth - 8)}px, ${Math.max(4, y - r.top - 34)}px)`
+  }
+  const changed = shown.changed
+  shown.changed = () => {
+    changed()
+    redraw()
+  }
+  route()
   performance.mark('engine-ready')
-
-  if (import.meta.env.DEV) {
-    Object.assign(window, {
-      volksmotor: {
-        viewer,
-        model,
-        angle: (d: number) => viewer.setAngle(d),
-        view: (v: Parameters<typeof viewer.setView>[0]) => viewer.setView(v),
-        cut: (axis: 'x' | 'y' | 'z' | null, at = 0, side: 1 | -1 = 1) => viewer.setCut(axis === null ? null : { axis, at, side }),
-        draw: () => viewer.stage.renderNow(),
-        info: () => ({ ...viewer.stage.renderer.info.render, ready: performance.getEntriesByName('engine-ready')[0]?.startTime }),
-      },
-    })
+  // The full model comes when the page already works, and only where it can be drawn fast
+  if (!small) {
+    const full = await pack.loadGeometry(fullUrl)
+    shown.useDetail(shapes, full, light)
   }
 }
 start().catch((error: unknown) => {
   console.error(error)
-  if (!loading.isConnected) view.append(loading)
+  if (!loading.isConnected) canvas.append(loading)
   loading.textContent = t.failed
-  show(true)
+  showList(true)
 })
