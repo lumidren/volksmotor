@@ -1,6 +1,6 @@
 # Progress
 
-Phase 1 is finished and waits for approval of the look. Do not start phase 2 before that.
+Phase 2 is finished. The owner approved the look of phase 1 on 2027-01-01. Next is phase 3.
 
 ## Commands
 
@@ -17,6 +17,7 @@ In development, `window.volksmotor` sets the view for repeatable checks:
 
 - Phase 0: project setup, research, every fact sourced, estimated or marked not confirmed
 - Phase 1: studio, materials, block, crankshaft, main caps and shells, rods, pistons, pins, clips and rings
+- Phase 2: head, gasket, bolts, valves, springs, retainers, lifters, roller fingers, camshafts, camshaft housing, cam adjuster with its valve, chain, sprockets, rails, tensioner
 - Motion from one crank angle, with run, speed, scrubber and single-degree steps
 - Cutaway along X, Y and Z with a movable plane, both sides, filled faces
 - Measurements panel with trust labels and source links
@@ -25,7 +26,7 @@ In development, `window.volksmotor` sets the view for repeatable checks:
 
 Matches: coolant gallery and pump housing on the intake side at the pulley end, jacket open at the deck,
 bell-shaped crankcase with a sump flange, gearbox flange with lugs, gaps and braces, split rods, two-hollow piston
-crown, slipper piston skirts.
+crown, slipper piston skirts, tilted valves with roller fingers, chain run and rails, wide fourth vane in the adjuster.
 
 Does not match yet, or cannot be confirmed:
 
@@ -37,15 +38,15 @@ Does not match yet, or cannot be confirmed:
 ## Measured
 
 On the build machine: cloud Linux, 4 cores, no graphics card, software rendering. **Not measured on the target laptop.
-Not tested on a real phone.**
+Not tested on a real phone.** Values after phase 2.
 
 | Measure | Limit | Measured |
 |---|---|---|
-| Triangles drawn in one frame, including the shadow pass | 1,200,000 | 694,388 |
-| Draw calls, whole engine, including the shadow pass | 400 | 118 |
-| JavaScript, compressed | 350 KB | 193 KB |
-| Engine built and ready to draw, development build, one page open | 3 s | 2.7 s |
-| First view, production build, software rendering | 3 s | 6.8 s |
+| Triangles on screen, without the shadow pass | 1,200,000 | about 860,000 |
+| Draw calls, whole engine, with the shadow pass | 400 | 248 |
+| JavaScript, compressed | 350 KB | 156 KB |
+| Model file | none set | 4.8 MB |
+| Engine ready to draw | 3 s | 0.6 s from a local server |
 | Frame rate | 60 fps | Not measurable without a graphics card |
 
 Phone detail (350,000 triangles) is not built yet. It belongs to phase 7.
@@ -59,14 +60,13 @@ Each was broken once, seen to fail, and restored.
 | 2, clearance volume | Divided by the compression ratio instead of the ratio minus one | 2027-01-01 |
 | 5, firing order | Order changed to 1-2-4-3 | 2027-01-01 |
 | 11, trust and sources | Source removed from a trust A fact; a trust C torque added | 2027-01-01 |
-| 7, valve clearance | Not done. The valves do not exist yet | |
+| 7, valve clearance | Inlet lift moved 40 degrees earlier | 2027-01-01 |
 
 ## Next
 
-1. Owner approves the look, or says what to change
-2. Phase 2: head, valves, camshafts, timing chain and cam adjuster. Look at SSP 296 pages 8, 12, 16, 17, 25 and 32 first
-3. Shorten the build time of the block before more parts are added
+Phase 3: sump, oil pump, timing cover with oil filter, coolant pump and distribution housing, manifolds, fuel pump, rail,
+injectors, exhaust, EGR, ignition, sensors, alternator and belt. Look at SSP 296 pages 4, 6, 7, 9 to 11, 14, 15, 25, 29, 31 to 33 first.
 
 ## Known problems
 
-- Building the block takes more than half of the start-up time
+- A few hair-thin scratches can show on cut faces of the cylinder head
