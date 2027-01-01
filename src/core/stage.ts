@@ -1,7 +1,6 @@
 import {
-  ACESFilmicToneMapping, AmbientLight, BoxGeometry, BackSide, CanvasTexture, CircleGeometry, Color, DirectionalLight, Mesh, MeshBasicMaterial,
+  ACESFilmicToneMapping, AmbientLight, Box3, BoxGeometry, BackSide, CanvasTexture, CircleGeometry, Color, DirectionalLight, Mesh, MeshBasicMaterial,
   MeshStandardMaterial, MOUSE, PCFShadowMap, PerspectiveCamera, PlaneGeometry, PMREMGenerator, Scene, SRGBColorSpace, TOUCH, Vector3, WebGLRenderer,
-  type Box3,
 } from 'three'
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js'
 
