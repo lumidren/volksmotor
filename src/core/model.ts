@@ -8,6 +8,8 @@ export interface EnginePart {
   mesh: Mesh
   /** Further meshes of the same part, such as the second kind of chain link */
   more?: Mesh[]
+  /** Meshes that cannot be seen while the engine is closed */
+  hidden?: readonly Mesh[]
   surface: SurfaceName
   /** Parts with the same value share one colour and hatch on a cut face */
   cutGroup: string

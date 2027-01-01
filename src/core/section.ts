@@ -1,5 +1,5 @@
 import {
-  AlwaysStencilFunc, BackSide, DecrementWrapStencilOp, DoubleSide, FrontSide, IncrementWrapStencilOp, InstancedMesh, Mesh, MeshBasicMaterial,
+  AlwaysStencilFunc, BackSide, Box3, DecrementWrapStencilOp, DoubleSide, FrontSide, IncrementWrapStencilOp, InstancedMesh, Matrix4, Mesh, MeshBasicMaterial,
   MeshStandardMaterial, NotEqualStencilFunc, Object3D, Plane, PlaneGeometry, ReplaceStencilOp, Vector3, type WebGLRenderer,
 } from 'three'
 import { cutColour } from './materials'
@@ -25,7 +25,8 @@ export class Section {
   readonly plane = new Plane(new Vector3(0, 0, -1), 0)
   private readonly planes = [this.plane]
   private readonly faces = new Object3D()
-  private readonly counters: Mesh[] = []
+  /** For every mesh: its two counters and the cut face of its group */
+  private readonly members: { mesh: Mesh; counters: Mesh[]; face: Mesh }[] = []
   private readonly materials: MeshStandardMaterial[] = []
   private readonly owned: { dispose(): void }[] = []
   private cut: Cut | null = null
@@ -49,16 +50,6 @@ export class Section {
 
     groups.forEach((group, i) => {
       const members = model.parts.filter((p) => p.cutGroup === group)
-      for (const mesh of members.flatMap(meshesOf)) {
-        for (const m of [back, front]) {
-          const counter = copyOf(mesh, m)
-          counter.renderOrder = i + 0.1
-          counter.visible = false
-          counter.raycast = () => undefined
-          mesh.add(counter)
-          this.counters.push(counter)
-        }
-      }
       const fill = new MeshStandardMaterial({
         color: cutColour(members[0]!.surface), metalness: 0.1, roughness: 0.75, side: DoubleSide,
         stencilWrite: true, stencilRef: 0, stencilFunc: NotEqualStencilFunc,
@@ -71,6 +62,17 @@ export class Section {
       face.raycast = () => undefined
       face.onAfterRender = (renderer: WebGLRenderer) => renderer.clearStencil()
       this.faces.add(face)
+      for (const mesh of members.flatMap(meshesOf)) {
+        const counters = [back, front].map((m) => {
+          const counter = copyOf(mesh, m)
+          counter.renderOrder = i + 0.1
+          counter.visible = false
+          counter.raycast = () => undefined
+          mesh.add(counter)
+          return counter
+        })
+        this.members.push({ mesh, counters, face })
+      }
       this.owned.push(fill)
     })
     for (const mesh of model.parts.flatMap(meshesOf)) mesh.renderOrder = groups.length + 1
@@ -102,7 +104,7 @@ export class Section {
     }
     if (on === was) return
     this.faces.visible = on
-    for (const c of this.counters) c.visible = on
+    if (!on) for (const { counters } of this.members) for (const c of counters) c.visible = false
     for (const m of this.materials) {
       m.clippingPlanes = on ? this.planes : null
       m.clipShadows = true
@@ -110,16 +112,52 @@ export class Section {
     }
   }
 
+  /**
+   * Call before drawing. Only solids that the plane goes through need counting,
+   * and what lies completely on the removed side need not be drawn at all.
+   */
+  update(): void {
+    const { cut } = this
+    if (!cut) return
+    for (const face of this.faces.children) face.visible = false
+    for (const { mesh, counters, face } of this.members) {
+      if (!mesh.visible) continue
+      const box = worldBox(mesh)
+      const [low, high] = [box.min[cut.axis], box.max[cut.axis]]
+      const crossed = low < cut.at && high > cut.at
+      for (const c of counters) c.visible = crossed
+      if (crossed) face.visible = true
+      else if (cut.side === 1 ? low >= cut.at : high <= cut.at) mesh.visible = false
+    }
+  }
+
   dispose(): void {
     this.set(null)
     for (const o of this.owned) o.dispose()
-    for (const c of this.counters) c.removeFromParent()
+    for (const { counters } of this.members) for (const c of counters) c.removeFromParent()
     this.faces.removeFromParent()
   }
 
   get engine(): EngineModel {
     return this.model
   }
+}
+
+const own = new Matrix4()
+const one = new Box3()
+const whole = new Box3()
+
+/** Box around a mesh or all its copies, in world space. Valid until the next call. */
+export function worldBox(mesh: Mesh): Box3 {
+  mesh.updateWorldMatrix(true, false)
+  const box = mesh.geometry.boundingBox!
+  if (!(mesh instanceof InstancedMesh)) return whole.copy(box).applyMatrix4(mesh.matrixWorld)
+  whole.makeEmpty()
+  for (let i = 0; i < mesh.count; i++) {
+    mesh.getMatrixAt(i, own)
+    whole.union(one.copy(box).applyMatrix4(own))
+  }
+  return whole.applyMatrix4(mesh.matrixWorld)
 }
 
 /** Same shape in the same place, with another material. */

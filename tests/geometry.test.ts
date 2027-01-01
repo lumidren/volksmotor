@@ -1,9 +1,10 @@
 import type { BufferGeometry } from 'three'
 import { describe, expect, it } from 'vitest'
+import { meshesOf } from '../src/core/model'
 import { loadModel } from './model'
 
 const model = loadModel()
-const unique = [...new Map(model.parts.map((p) => [p.mesh.geometry, p.id.replace(/-\d$/, '')])).entries()]
+const unique = [...new Map(model.parts.flatMap((p) => meshesOf(p).map((m) => [m.geometry, p.id.replace(/-\d$/, '')] as const))).entries()]
 
 /**
  * In a closed solid the outward areas cancel out in every direction, and the

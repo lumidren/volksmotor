@@ -42,7 +42,7 @@ export class Viewer {
     floorY: number,
   ) {
     this.range = range
-    this.stage = new Stage(host, calm)
+    this.stage = new Stage(host, calm, window.matchMedia('(pointer: coarse)').matches)
     this.stage.scene.add(model.root)
     this.section = new Section(this.stage.scene, model)
     this.stage.frameEngine(range, floorY)

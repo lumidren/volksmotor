@@ -176,6 +176,14 @@ function noiseTexture(): DataTexture {
 }
 
 let grain: DataTexture | undefined
+let plain = false
+
+/** Switches the surface grain on or off for every material. */
+export function setGrain(on: boolean): void {
+  if (plain === !on) return
+  plain = !on
+  for (const m of cache.values()) m.needsUpdate = true
+}
 const cache = new Map<SurfaceName, MeshStandardMaterial>()
 
 export const cutColour = (name: SurfaceName): string => surfaces[name].cut
@@ -196,6 +204,7 @@ export function material(name: SurfaceName): MeshStandardMaterial {
   }
   result.onBeforeCompile = (shader) => {
     Object.assign(shader.uniforms, uniforms)
+    if (plain) shader.fragmentShader = `#define PLAIN\n${shader.fragmentShader}`
     shader.vertexShader = shader.vertexShader
       .replace('#include <common>', '#include <common>\nattribute float finish;\nvarying float vFinish;\nvarying vec3 vLocal;\nvarying vec3 vLocalNormal;')
       .replace('#include <begin_vertex>', '#include <begin_vertex>\nvFinish = finish;\nvLocal = position;\nvLocalNormal = normal;')
@@ -223,6 +232,12 @@ export function material(name: SurfaceName): MeshStandardMaterial {
       .replace(
         '#include <color_fragment>',
         `#include <color_fragment>
+        #ifdef PLAIN
+        float machined = min(vFinish, 1.0);
+        vec3 look = mix(lookRaw, lookMachined, machined);
+        diffuseColor.rgb = mix(colourRaw, colourMachined, machined);
+        float fine = 0.5, marks = 0.5;
+        #else
         vec3 side = pow(abs(normalize(vLocalNormal)), vec3(6.0));
         side /= side.x + side.y + side.z;
         // Two sizes of grain at odd angles, so no pattern repeats on large faces
@@ -241,17 +256,20 @@ export function material(name: SurfaceName): MeshStandardMaterial {
         vec3 rawSlope = small.yzw * askew + large.yzw * 0.7;
         vec3 toolSlope = tool.yzw * stretch / 0.085;
         vec3 look = mix(lookRaw, lookMachined, machined);
-        diffuseColor.rgb = mix(colourRaw * (0.86 + 0.28 * broad), colourMachined * (0.95 + 0.1 * marks), machined);`,
+        diffuseColor.rgb = mix(colourRaw * (0.86 + 0.28 * broad), colourMachined * (0.95 + 0.1 * marks), machined);
+        #endif`,
       )
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = clamp(look.y * mix(0.86 + 0.3 * fine, 0.8 + 0.4 * marks, machined), 0.05, 1.0);')
       .replace('#include <metalnessmap_fragment>', 'float metalnessFactor = look.x;')
       .replace(
         '#include <normal_fragment_maps>',
         `#include <normal_fragment_maps>
-        normal = bumped(normal, mix(rawSlope, toolSlope, machined) * look.z);`,
+        #ifndef PLAIN
+        normal = bumped(normal, mix(rawSlope, toolSlope, machined) * look.z);
+        #endif`,
       )
   }
-  result.customProgramCacheKey = () => 'surface'
+  result.customProgramCacheKey = () => (plain ? 'plain' : 'surface')
   cache.set(name, result)
   return result
 }

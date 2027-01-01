@@ -5,6 +5,9 @@ import {
 } from 'three'
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js'
 
+import { setGrain } from './materials'
+import { Governor, levels, type Level } from './quality'
+
 const BACKGROUND = '#0E0F11'
 
 export type ViewName = 'start' | 'front' | 'back' | 'intake' | 'exhaust' | 'top'
@@ -33,19 +36,28 @@ export class Stage {
   private readonly observer: ResizeObserver
   /** Called before every drawn frame. Return true to keep drawing. */
   onFrame: (seconds: number) => boolean = () => false
+  /** Called right before drawing, when everything is in its place */
+  beforeDraw: () => void = () => undefined
+  /** Called after drawing, for outlines on top */
+  afterDraw: () => void = () => undefined
+  onLevel: (level: Level) => void = () => undefined
+  readonly governor: Governor
+  private steady = false
 
   constructor(
     private readonly host: HTMLElement,
     private readonly calm: () => boolean,
+    small: boolean,
   ) {
+    this.governor = new Governor(small ? 2 : 0)
     this.renderer = new WebGLRenderer({ antialias: true, stencil: true, powerPreference: 'high-performance' })
     const r = this.renderer
-    r.setPixelRatio(Math.min(window.devicePixelRatio, 2))
     r.toneMapping = ACESFilmicToneMapping
     r.toneMappingExposure = 1.0
     r.outputColorSpace = SRGBColorSpace
     r.localClippingEnabled = true
     r.shadowMap.enabled = true
+    r.shadowMap.autoUpdate = false
     r.shadowMap.type = PCFShadowMap
     host.append(r.domElement)
 
@@ -79,6 +91,7 @@ export class Stage {
     c.addEventListener('change', () => this.invalidate())
     c.addEventListener('start', () => (this.flight = null))
 
+    this.applyLevel()
     this.observer = new ResizeObserver(() => this.resize())
     this.observer.observe(host)
     this.resize()
@@ -99,6 +112,7 @@ export class Stage {
     cam.far = size * 4
     cam.updateProjectionMatrix()
     this.scene.add(...floor(centre, floorY, box))
+    this.touchShadows()
     this.view('start', true)
   }
 
@@ -150,10 +164,31 @@ export class Stage {
     }
   }
 
+  /** Shadows are drawn again only when this was called. */
+  touchShadows(): void {
+    this.renderer.shadowMap.needsUpdate = true
+  }
+
   /** Draws right now, without waiting for the browser. */
   renderNow(): void {
     this.controls.update()
+    this.draw()
+  }
+
+  private draw(): void {
+    this.beforeDraw()
     this.renderer.render(this.scene, this.camera)
+    this.afterDraw()
+  }
+
+  get level(): Level {
+    return levels[this.governor.level]!
+  }
+
+  private applyLevel(): void {
+    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, this.level.pixels))
+    setGrain(this.level.grain)
+    this.onLevel(this.level)
   }
 
   private readonly tick = (now: number): void => {
@@ -178,11 +213,14 @@ export class Stage {
     }
     if (this.onFrame(seconds)) this.wanted = true
     this.controls.update()
-    this.renderer.render(this.scene, this.camera)
+    // Only frames that follow each other directly say something about speed
+    if (this.steady && this.governor.frame(seconds)) this.applyLevel()
+    this.steady = this.wanted
+    this.draw()
     if (this.wanted && this.frame === 0) this.frame = requestAnimationFrame(this.tick)
   }
 
-  private resize(): void {
+  resize(): void {
     const { clientWidth: w, clientHeight: h } = this.host
     if (w === 0 || h === 0) return
     this.renderer.setSize(w, h)

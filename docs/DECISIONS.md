@@ -44,3 +44,8 @@
 | 2027-01-01 | Oil pump: six lobes inside seven, chain 54 links, sprockets 18 and 27. Speed ratio estimated | The lobes are counted in VW's drawing; the sprockets are measured from it | SSP 296 drawings 013 to 015 |
 | 2027-01-01 | Shapes that are estimated in phase 3: all sizes of the outside parts, the sender G28, alternator bracket, oil cooler inside, EGR inside, hot air regulator, pipe routes | The drawings have no scale and show one side | SSP 296 pages 4 to 17, 25, 29 to 33 |
 | 2027-01-01 | The collision test uses the exact model, the other tests use the shipped one | Simplifying may move a surface by 0.05 mm, bearing gaps are 0.03 mm | |
+| 2027-01-01 | Owner's message: smoke, fire, sound, a start button, the engine bay as first view, every single pin in the take-apart view, stable 60 fps as the first goal | These replace the rules on particles, the studio as first view and sound. Sound still starts only after a click | Owner |
+| 2027-01-01 | Cutting and joining now use the library manifold-3d (Apache-2.0), in the build only | It keeps every solid closed, and the model has about 40% fewer triangles with the same shape | https://github.com/elalish/manifold |
+| 2027-01-01 | Conrod big end 72.4 mm wide with M7 bolts | VW documents both M7 and M8. With M8 the big end of the model did not fit through the bore | `vw-pistons` |
+| 2027-01-01 | Taking a part off also takes what it carries. Order and directions are for viewing | A test pushes every part along its way off and finds what is in the way | |
+| 2027-01-01 | The site starts with a light model and exchanges it for the full one. Detail goes down by itself when frames are late | 60 frames per second come before detail | Owner |
