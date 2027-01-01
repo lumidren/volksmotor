@@ -1,7 +1,8 @@
-import { BufferAttribute, BufferGeometry, Matrix4, ShapeUtils, Vector2, Vector3 } from 'three'
+import { BufferAttribute, BufferGeometry, DoubleSide, Matrix4, Ray, ShapeUtils, Vector2, Vector3 } from 'three'
 import { toCreasedNormals } from 'three/addons/utils/BufferGeometryUtils.js'
 import { Brush, Evaluator, SUBTRACTION } from 'three-bvh-csg'
-import { area, nest, shrink, type Point, type Region } from './outline'
+import { MeshBVH } from 'three-mesh-bvh'
+import { area, nest, shrink, type Point, type Region } from './outline.ts'
 
 /**
  * Closed solids with two surface finishes. `finish` is stored per vertex:
@@ -90,6 +91,8 @@ export interface ExtrudeOptions {
   chamferStart?: number
   chamferEnd?: number
   finish?: Finish
+  /** Splits the walls along the axis. Long thin triangles do not cut cleanly. */
+  steps?: number
 }
 
 /** Faces that could not be filled correctly. Tests expect this to stay empty. */
@@ -101,7 +104,7 @@ export function extrude(
   axis: Axis,
   from: number,
   to: number,
-  { chamferStart = 0, chamferEnd = 0, finish = 0 }: ExtrudeOptions = {},
+  { chamferStart = 0, chamferEnd = 0, finish = 0, steps = 1 }: ExtrudeOptions = {},
 ): BufferGeometry {
   const out: number[] = []
   const put = place[axis]
@@ -117,9 +120,13 @@ export function extrude(
     for (let i = 0; i < loop.length; i++) {
       const p = loop[i]!
       const q = loop[(i + 1) % loop.length]!
-      const a = put(...p, low)
-      const c = put(...q, high)
-      out.push(...a, ...put(...q, low), ...c, ...a, ...c, ...put(...p, high))
+      for (let s = 0; s < steps; s++) {
+        const from = low + ((high - low) * s) / steps
+        const to = low + ((high - low) * (s + 1)) / steps
+        const a = put(...p, from)
+        const c = put(...q, to)
+        out.push(...a, ...put(...q, from), ...c, ...a, ...c, ...put(...p, to))
+      }
     }
   }
   /** Fills areas with triangles. The height may differ from corner to corner. */
@@ -176,7 +183,8 @@ export function revolve(profile: readonly Point[], axis: Axis, options: RevolveO
   const full = sweep > Math.PI * 2 - 1e-6
   const turn = full ? segments : segments + 1
   const grid: Vector3[][] = Array.from({ length: turn }, (_, s) => {
-    const a = start + (sweep * s) / segments
+    // A full turn starts at an odd angle, so that no edge lies exactly on a main axis
+    const a = start + (full ? 0.0137 : 0) + (sweep * s) / segments
     return profile.map(([r, h], i) => {
       // For axis x, angle 0 points up (+y) and grows towards +z
       const p =
@@ -244,12 +252,67 @@ export function tube(axis: Axis, inner: number, outer: number, from: number, to:
   return revolve(profile, axis, { segments, finish })
 }
 
+/** Round bar or pipe along a path, closed at both ends. The radius may change along the way. */
+export function sweep(path: readonly Vector3[], radius: number | ((t: number) => number), segments = 24, finish: Finish = 0): BufferGeometry {
+  const n = path.length
+  const rings: Vector3[][] = []
+  const normal = new Vector3()
+  for (let i = 0; i < n; i++) {
+    const tangent = path[Math.min(i + 1, n - 1)]!.clone().sub(path[Math.max(i - 1, 0)]!).normalize()
+    if (i === 0) normal.set(Math.abs(tangent.x) > 0.8 ? 0 : 1, Math.abs(tangent.x) > 0.8 ? 1 : 0, 0)
+    // Carry the same side along the path, so the surface does not twist
+    normal.addScaledVector(tangent, -normal.dot(tangent)).normalize()
+    const side = tangent.clone().cross(normal)
+    const r = typeof radius === 'number' ? radius : radius(i / (n - 1))
+    rings.push(
+      Array.from({ length: segments }, (_, k) => {
+        const a = (k / segments) * Math.PI * 2
+        return path[i]!.clone().addScaledVector(normal, r * Math.cos(a)).addScaledVector(side, r * Math.sin(a))
+      }),
+    )
+  }
+  const out: number[] = []
+  const tri = (a: Vector3, b: Vector3, c: Vector3) => out.push(a.x, a.y, a.z, b.x, b.y, b.z, c.x, c.y, c.z)
+  for (let i = 0; i < n - 1; i++) {
+    for (let k = 0; k < segments; k++) {
+      const m = (k + 1) % segments
+      const [a, b, c, d] = [rings[i]![k]!, rings[i]![m]!, rings[i + 1]![m]!, rings[i + 1]![k]!]
+      tri(a, b, c)
+      tri(a, c, d)
+    }
+  }
+  for (let k = 0; k < segments; k++) {
+    const m = (k + 1) % segments
+    tri(path[0]!, rings[0]![m]!, rings[0]![k]!)
+    tri(path[n - 1]!, rings[n - 1]![k]!, rings[n - 1]![m]!)
+  }
+  return solidFromTriangles(out, finish)
+}
+
+/** Coil spring standing on y = 0. */
+export function spring(radius: number, wire: number, coils: number, height: number, segments = 10): BufferGeometry {
+  const steps = Math.round(coils * 26)
+  const rise = height - wire
+  const path = Array.from({ length: steps + 1 }, (_, i) => {
+    const turns = (i / steps) * coils
+    // Closed end coils, open ones between them
+    const t = Math.min(1, Math.max(0, (turns - 0.8) / (coils - 1.6)))
+    const ends = wire * 0.8
+    const y = wire / 2 + Math.min(turns, 0.8) * (ends / 0.8) * 0.9 + t * (rise - ends * 1.8) + Math.max(0, turns - coils + 0.8) * (ends / 0.8) * 0.9
+    return new Vector3(radius * Math.cos(turns * Math.PI * 2), y, radius * Math.sin(turns * Math.PI * 2))
+  })
+  return sweep(path, wire / 2, segments, 0.5)
+}
+
 /** Moved copy of a solid. */
 export function moved(geometry: BufferGeometry, x = 0, y = 0, z = 0, turn?: Matrix4): BufferGeometry {
   const copy = geometry.clone()
   if (turn) copy.applyMatrix4(turn)
   return copy.translate(x, y, z)
 }
+
+/** First corner of every solid inside a geometry. */
+export const solidsOf = (g: BufferGeometry): number[] => (g.userData['solids'] as number[] | undefined) ?? [0]
 
 /** Puts solids of one part into one geometry. */
 export function combine(parts: readonly BufferGeometry[]): BufferGeometry {
@@ -265,6 +328,14 @@ export function combine(parts: readonly BufferGeometry[]): BufferGeometry {
     }
     merged.setAttribute(name, new BufferAttribute(data, size))
   }
+  // Remember where each solid starts, so that they can be simplified one at a time
+  const starts: number[] = []
+  let corner = 0
+  for (const g of parts) {
+    for (const s of solidsOf(g)) starts.push(corner + s)
+    corner += g.getAttribute('position').count
+  }
+  merged.userData['solids'] = starts
   merged.computeBoundingBox()
   merged.computeBoundingSphere()
   return merged
@@ -274,11 +345,45 @@ const evaluator = new Evaluator()
 evaluator.attributes = ['position', 'normal', 'finish']
 evaluator.useGroups = false
 
+/** Joins tools that do not touch each other, so they can be cut in one go. */
+function batches(tools: readonly BufferGeometry[]): BufferGeometry[] {
+  const groups: BufferGeometry[][] = []
+  for (const t of tools) {
+    const room = t.boundingBox!.clone().expandByScalar(0.01)
+    const free = groups.find((g) => g.every((o) => !o.boundingBox!.intersectsBox(room)))
+    if (free) free.push(t)
+    else groups.push([t])
+  }
+  return groups.map((g) => (g.length === 1 ? g[0]! : combine(g)))
+}
+
+/** Tells whether a point lies clearly inside one of the tools. Cutting sometimes leaves a splinter there. */
+function insideOf(tools: readonly BufferGeometry[]): (p: Vector3) => boolean {
+  const trees = tools.map((t) => ({ box: t.boundingBox!, tree: new MeshBVH(t.clone()) }))
+  const ray = new Ray(new Vector3(), new Vector3(0.5773, 0.5211, 0.6285).normalize())
+  const nearest = { point: new Vector3(), distance: 0, faceIndex: 0 }
+  return (p) =>
+    trees.some(({ box, tree }) => {
+      if (!box.containsPoint(p)) return false
+      ray.origin.copy(p)
+      const hit = tree.raycastFirst(ray, DoubleSide)
+      if (!hit?.face || hit.face.normal.dot(ray.direction) <= 0) return false
+      tree.closestPointToPoint(p, nearest)
+      return nearest.distance > 0.02
+    })
+}
+
 /** Cuts holes that run in another direction than the solid was extruded in. */
-export function drill(base: BufferGeometry, ...tools: BufferGeometry[]): BufferGeometry {
+export function drill(base: BufferGeometry, ...all: BufferGeometry[]): BufferGeometry {
+  base.computeBoundingBox()
+  const tools = all.filter((t) => {
+    t.computeBoundingBox()
+    return t.boundingBox!.intersectsBox(base.boundingBox!)
+  })
+  if (tools.length === 0) return base
   let result = new Brush(base)
   result.updateMatrixWorld()
-  for (const t of tools) {
+  for (const t of batches(tools)) {
     const tool = new Brush(t)
     tool.updateMatrixWorld()
     result = evaluator.evaluate(result, tool, SUBTRACTION)
@@ -291,12 +396,17 @@ export function drill(base: BufferGeometry, ...tools: BufferGeometry[]): BufferG
   const normal = clean.getAttribute('normal').array
   const finish = clean.getAttribute('finish').array
   const out = { position: [] as number[], normal: [] as number[], finish: [] as number[] }
-  const [a, b, c] = [new Vector3(), new Vector3(), new Vector3()]
+  const [a, b, c, centre] = [new Vector3(), new Vector3(), new Vector3(), new Vector3()]
+  const leftover = insideOf(tools)
   for (let i = 0; i < used; i += 3) {
     a.fromArray(position, i * 3)
     b.fromArray(position, i * 3 + 3).sub(a)
     c.fromArray(position, i * 3 + 6).sub(a)
     if (b.cross(c).length() < 1e-7) continue
+    const corner = (k: number) => c.fromArray(position, (i + k) * 3)
+    centre.copy(corner(0)).add(corner(1)).add(corner(2)).divideScalar(3)
+    if (leftover(centre)) continue
+    if ([0, 1, 2].some((k) => leftover(centre.copy(corner(k)).add(corner((k + 1) % 3)).divideScalar(2)))) continue
     for (let k = i; k < i + 3; k++) {
       // Normals along a cut edge are interpolated and need their length back
       c.fromArray(normal, k * 3).normalize()

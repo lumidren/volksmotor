@@ -3,9 +3,12 @@ import { existsSync, mkdirSync, readdirSync, readFileSync, statSync, writeFileSy
 import { dirname, join } from 'node:path'
 import { gzipSync } from 'node:zlib'
 import { runnerImport, type Plugin } from 'vite'
+import { simplify } from './simplify.ts'
 
 /** Everything the shape of an engine depends on. */
-const inputs = ['src/core/geometry', 'src/core/kinematics.ts', 'src/core/pack.ts', 'src/engines/blf/facts.ts', 'src/engines/blf/build']
+const inputs = ['src/core/geometry', 'src/core/kinematics.ts', 'src/core/pack.ts', 'src/engines/blf/facts.ts', 'src/engines/blf/build', 'scripts/simplify.ts']
+/** Largest change to a surface, in millimetres */
+const ERROR = 0.03
 const output = 'src/engines/blf/generated/geometry.bin'
 
 const filesIn = (path: string): string[] =>
@@ -28,7 +31,11 @@ export async function bake(): Promise<void> {
   const load = async <T>(file: string) => (await runnerImport<T>(file, { configFile: false, logLevel: 'error' })).module
   const { buildShapes } = await load<Shapes>('./src/engines/blf/build/shapes.ts')
   const { pack } = await load<Pack>('./src/core/pack.ts')
-  const packed = gzipSync(pack(buildShapes()), { level: 9 })
+  const shapes = Object.entries(buildShapes())
+  const count = (list: [string, { getAttribute(name: string): { count: number } }][]) => list.reduce((sum, [, g]) => sum + g.getAttribute('position').count / 3, 0)
+  const light = await Promise.all(shapes.map(async ([name, g]): Promise<[string, typeof g]> => [name, await simplify(g, ERROR)]))
+  console.log(`Different shapes: ${count(shapes)} triangles, ${count(light)} after simplifying`)
+  const packed = gzipSync(pack(Object.fromEntries(light)), { level: 9 })
   mkdirSync(dirname(output), { recursive: true })
   writeFileSync(output, packed)
   writeFileSync(mark, now)
