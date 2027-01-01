@@ -2,7 +2,7 @@
 
 **Every modern VW engine, part by part, in 3D.**
 
-Status: planning. There is no working site yet.
+Status: in development. The bottom end of the first engine (block, crankshaft, rods and pistons) can be viewed, run and cut open. The rest is not built yet.
 
 ## The idea
 
