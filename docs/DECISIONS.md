@@ -49,3 +49,11 @@
 | 2027-01-01 | Conrod big end 72.4 mm wide with M7 bolts | VW documents both M7 and M8. With M8 the big end of the model did not fit through the bore | `vw-pistons` |
 | 2027-01-01 | Taking a part off also takes what it carries. Order and directions are for viewing | A test pushes every part along its way off and finds what is in the way | |
 | 2027-01-01 | The site starts with a light model and exchanges it for the full one. Detail goes down by itself when frames are late | 60 frames per second come before detail | Owner |
+| 2027-01-01 | Flows run along the same lines the ducts are cut along. A test checks that they stay out of the metal | It found four mistakes in the metal: open ports, a blocked recirculation hole, blocked oil drains, a narrow timing cover. All were repaired | |
+| 2027-01-01 | Most oil drillings are shown as dotted lines without a passage | No drawing shows their way, and made-up drillings would look like facts. The rule that every flow stays in a modelled passage is not met for them | |
+| 2027-01-01 | The coolant first takes its way to the radiator when thermostat one opens, and around the cylinders when thermostat two opens | SSP 296 pages 12 and 13 | `ssp296` |
+| 2027-01-01 | The engine bay is a plain one without measurements. Exhaust side to the front, pulley end on the right side of the car | The owner wants to see the engine as it sits in the car. The page says that the bay is not measured | Owner |
+| 2027-01-01 | High-pressure line 18 Nm, with a note that another VW page gives 30 and 25 Nm | The page about the pump names both nuts clearly. The overview is a list of numbers on a drawing | `vw-pump-blf`, `vw-intake-blf` |
+| 2027-01-01 | Torques that VW shows only as numbers on a drawing without a name are left out | It is not clear which bolt they belong to | |
+| 2027-01-01 | Power and torque are two charts, not one with two scales | Two scales in one chart make lines cross where nothing crosses | |
+| 2027-01-01 | Idle speed of the animation is the middle of VW's range. Starting, flare and fading speed are made up | They only shape the animation and the sound | `vw-injection-data` |

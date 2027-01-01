@@ -1,6 +1,7 @@
 # Progress
 
-Phase 3 is finished. The owner approved the look of phase 1 on 2027-01-01. Next is phase 4.
+All phases are finished. Work stops here until the owner decides about publishing. Nothing is on `main`, there is no
+pull request, and GitHub Pages is off.
 
 ## Commands
 
@@ -10,8 +11,8 @@ Phase 3 is finished. The owner approved the look of phase 1 on 2027-01-01. Next 
 | `npm run dev` | Start the site for development |
 | `npm run check` | Types, lint, tests, build, size limits, private-file and outside-request checks |
 
-In development, `window.volksmotor` sets the view for repeatable checks:
-`angle(40)`, `view('front')`, `cut('z', 0, -1)`, `cut(null)`, `draw()`, `info()`.
+In development, `window.volksmotor` helps with repeatable checks: `view` (see `src/core/engineView.ts`), `model`,
+`angle(40)`, `cut('z', 0, -1)`, `cut(null)`, `draw()`, `info()`.
 
 ## Done
 
@@ -19,9 +20,22 @@ In development, `window.volksmotor` sets the view for repeatable checks:
 - Phase 1: studio, materials, block, crankshaft, main caps and shells, rods, pistons, pins, clips and rings
 - Phase 2: head, gasket, bolts, valves, springs, retainers, lifters, roller fingers, camshafts, camshaft housing, cam adjuster with its valve, chain, sprockets, rails, tensioner
 - Phase 3: flywheel, sump, oil pump, timing cover with filter, pulleys, belt, alternator, coolant pump and distribution housing with both thermostats, oil cooler, hoses, intake, throttle, engine cover, fuel pump, rail, injectors, exhaust, EGR, ignition, sensors
-- Motion from one crank angle, with run, speed, scrubber and single-degree steps
-- Cutaway along X, Y and Z with a movable plane, both sides, filled faces
-- Measurements panel with trust labels and source links
+- Phase 4: part list, search, links, hover, selection, keyboard, take-apart slider, remove with blockers, put back, reset
+- Phase 5: start and stop, strokes, x-ray, cut while running, five flows, coolant temperature, oil control ring
+- Phase 6: a page for every part, engine data with curves, cars, comparison and workshop data
+- Phase 7: phone layout, light model, automatic detail, work without WebGL, final measurements
+- Asked for by the owner on 2027-01-01: engine bay as first view, start button, sound, fire, spark, fuel spray, smoke,
+  take-apart down to every loose piece, 60 frames per second as the first goal
+
+## Where things are
+
+| Path | What |
+|---|---|
+| `src/core/` | Knows nothing about a certain engine: stage, motion, cut, take-apart, fire, smoke, flows, sound |
+| `src/engines/blf/` | This engine: facts, sources, part texts, removal order, flows, engine bay |
+| `src/engines/blf/build/` | The shapes. `routes.ts` holds the middle line of every duct; metal and flows share it |
+| `src/ui/` | Panels and controls. All text is in `src/strings.en.ts` |
+| `scripts/` | Builds the model in several sizes, and the check command |
 
 ## Compared with the drawings
 
@@ -33,24 +47,30 @@ Does not match yet, or cannot be confirmed:
 
 - The gallery on the intake side steps down in two levels. In drawing 055 it slopes.
 - Ribs and bosses are in plausible places, not in the real ones.
-- The pump inlet passage below the pump housing in drawing 055 is missing. It belongs to the coolant parts in phase 3.
+- The pump inlet passage below the pump housing in drawing 055 is missing.
 - The flywheel-end outline follows drawing N13-0839 only roughly.
 
 ## Measured
 
 On the build machine: cloud Linux, 4 cores, no graphics card, software rendering. **Not measured on the target laptop.
-Not tested on a real phone.** Values after phase 3.
+Not tested on a real phone. The sound was checked by its frequencies, not by ear.**
 
 | Measure | Limit | Measured |
 |---|---|---|
-| Triangles on screen, without the shadow pass | 1,200,000 | 1,188,937 |
-| Draw calls, whole engine, with the shadow pass | 400 | 384 |
-| JavaScript, compressed | 350 KB | 156 KB |
-| Model file | none set | 8.0 MB |
-| Engine ready to draw | 3 s | 0.8 s from a local server |
-| Frame rate | 60 fps | Not measurable without a graphics card |
+| Triangles, full model, in the car / alone / x-ray | 1,200,000 | 579,574 / 579,640 / 1,108,252 |
+| Triangles sent to the card with a cut | none set | 2,074,636, because cut solids are counted twice more without shading |
+| Triangles, phone, in the car / alone | 350,000 | 318,481 / 353,659 |
+| Triangles, phone, x-ray or apart | 350,000 | about 560,000. **Not met** |
+| Draw calls, whole engine / x-ray | 400 | 97 / 303 |
+| Draw calls with a cut | none set | 473 |
+| JavaScript, compressed, everything | 350 KB | 235 KB |
+| Model files | none set | light 3.0 MB, loads first; full 6.1 MB, loads afterwards on computers |
+| Engine ready to use | 3 s | 3.1 to 3.4 s with software rendering, development server |
+| Script time for one frame | 16.7 ms for everything | 1.3 to 5.7 ms |
+| Frame rate | 60 fps | Not measurable without a graphics card. The page shows its own value while the engine runs |
 
-Phone detail (350,000 triangles) is not built yet. It belongs to phase 7.
+How 60 frames per second are protected: hidden parts are not drawn, shadows are drawn only when something moves apart,
+only parts that the cut goes through are clipped, and detail goes down step by step when frames are late.
 
 ## Tests broken on purpose
 
@@ -70,8 +90,11 @@ workers). `MODEL_SIZES=1 npm run build` also lists the largest shapes. The resul
 
 ## Next
 
-Phase 4: hover, select, part list, search, links to parts, explode, remove and put back.
+The owner decides: publish on GitHub Pages, merge to `main`, or change something first. Good next checks are the frame
+rate on a real laptop, a real phone, and the sound by ear.
 
 ## Known problems
 
-- A few hair-thin scratches can show on cut faces of the cylinder head
+- Phones draw about 560,000 triangles in x-ray and when everything is apart. The limit was 350,000.
+- Most oil drillings are not in the metal. Their way is drawn as dots and labelled as estimated.
+- The search for parts that block each other tests one of every repeated part, not all copies.
