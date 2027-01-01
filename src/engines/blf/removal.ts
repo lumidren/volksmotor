@@ -148,7 +148,7 @@ const steps: [id: string, towards: Removal['towards'], on: string, needs?: strin
   ['intake-valve-#', down, head, ['intake-retainer-#', 'cylinder-head']],
   ['head-bolts', up, head, ['camshaft-housing']],
   ['cylinder-head', up, block, ['head-bolts', 'camshaft-housing', 'timing-cover', 'coolant-pipe', 'oil-cooler-pipes']],
-  ['head-gasket', up, block, ['cylinder-head']],
+  ['head-gasket', down, head, ['cylinder-head']],
   // Flywheel end
   ['flywheel-bolts', gearbox, block],
   ['flywheel', gearbox, block, ['flywheel-bolts']],
@@ -189,6 +189,9 @@ const steps: [id: string, towards: Removal['towards'], on: string, needs?: strin
   ['main-shells-#', down, block, ['crankshaft']],
 ]
 
+/** Assemblies that are set down beside the block in the end, so that everything fits on a screen. */
+const aside: Record<string, readonly [number, number, number]> = { [head]: [1250, 0, 0], 'piston-#': [-1250, 0, 0] }
+
 /** The oil pump hangs under cylinder 1 only. */
 const alsoNeeds: Record<string, string[]> = { 'main-cap-bolts-1': ['oil-pump-housing'], 'rod-bolts-1': ['oil-pump-housing'] }
 
@@ -201,6 +204,6 @@ const numbers = (id: string): string[] => {
 export const removal: readonly Step[] = steps.flatMap(([id, towards, on, needs = []]) =>
   (id.includes('#') ? numbers(id) : ['']).map((n): Step => {
     const own = (s: string) => s.replace('#', n)
-    return { id: own(id), towards, on: own(on), needs: [...needs.map(own), ...(alsoNeeds[own(id)] ?? [])] }
+    return { id: own(id), towards, on: own(on), ...(id in aside ? { aside: aside[id]! } : {}), needs: [...needs.map(own), ...(alsoNeeds[own(id)] ?? [])] }
   }),
 )
