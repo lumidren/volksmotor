@@ -1,0 +1,21 @@
+import type { Mesh, Object3D } from 'three'
+import type { SurfaceName } from './materials'
+
+/** What every engine hands to the viewer. Nothing in `core` knows which engine it is. */
+export interface EnginePart {
+  /** Stable id, such as piston-1 */
+  id: string
+  mesh: Mesh
+  surface: SurfaceName
+  /** Parts with the same value share one colour and hatch on a cut face */
+  cutGroup: string
+}
+
+export interface EngineModel {
+  root: Object3D
+  parts: EnginePart[]
+  /** Objects that belong to the studio and not to the engine */
+  props: Object3D[]
+  /** Moves every part to a crank angle from 0 to 720 degrees. */
+  pose(crankDegrees: number): void
+}

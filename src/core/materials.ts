@@ -1,0 +1,209 @@
+import { Color, DataTexture, LinearMipmapLinearFilter, MeshStandardMaterial, RepeatWrapping, LinearFilter } from 'three'
+
+/**
+ * Surfaces. Every material has a raw look (cast, forged) and a machined look.
+ * The `finish` attribute of the geometry picks between them, so one casting
+ * shows both. All grain comes from one noise texture made here in code.
+ */
+interface Look {
+  colour: string
+  metal: number
+  rough: number
+  /** Height of the surface grain */
+  grain: number
+}
+export interface Surface {
+  raw: Look
+  machined: Look
+  /** Colour of a cut face */
+  cut: string
+}
+
+const surfaces = {
+  castAluminium: {
+    raw: { colour: '#a3a7aa', metal: 0.62, rough: 0.5, grain: 1.0 },
+    machined: { colour: '#bcc0c3', metal: 0.96, rough: 0.36, grain: 0.35 },
+    cut: '#b9bec3',
+  },
+  pistonAluminium: {
+    raw: { colour: '#b4b2ad', metal: 0.8, rough: 0.52, grain: 0.6 },
+    machined: { colour: '#d6d5d1', metal: 0.95, rough: 0.3, grain: 0.3 },
+    cut: '#d8d3c6',
+  },
+  forgedSteel: {
+    raw: { colour: '#5d5c5b', metal: 0.85, rough: 0.55, grain: 0.75 },
+    machined: { colour: '#e3e5e8', metal: 1, rough: 0.12, grain: 0.05 },
+    cut: '#7d858e',
+  },
+  rodSteel: {
+    raw: { colour: '#77736e', metal: 0.88, rough: 0.48, grain: 0.7 },
+    machined: { colour: '#d4d6d8', metal: 1, rough: 0.22, grain: 0.1 },
+    cut: '#8f8a82',
+  },
+  castIron: {
+    raw: { colour: '#6a6b6c', metal: 0.7, rough: 0.66, grain: 0.95 },
+    machined: { colour: '#b6b9bb', metal: 0.95, rough: 0.3, grain: 0.16 },
+    cut: '#696e73',
+  },
+  polishedSteel: {
+    raw: { colour: '#c4c7ca', metal: 1, rough: 0.25, grain: 0.1 },
+    machined: { colour: '#e6e8ea', metal: 1, rough: 0.14, grain: 0.04 },
+    cut: '#9ba3ab',
+  },
+  boltSteel: {
+    raw: { colour: '#4a4b4d', metal: 0.85, rough: 0.42, grain: 0.2 },
+    machined: { colour: '#55565a', metal: 0.9, rough: 0.36, grain: 0.12 },
+    cut: '#5f656c',
+  },
+  bearingMetal: {
+    raw: { colour: '#b5a58c', metal: 0.9, rough: 0.4, grain: 0.1 },
+    machined: { colour: '#cfc6b4', metal: 0.95, rough: 0.24, grain: 0.06 },
+    cut: '#c9a063',
+  },
+  stand: {
+    raw: { colour: '#1b1d20', metal: 0, rough: 0.8, grain: 0.15 },
+    machined: { colour: '#1b1d20', metal: 0, rough: 0.8, grain: 0.15 },
+    cut: '#1b1d20',
+  },
+} satisfies Record<string, Surface>
+
+export type SurfaceName = keyof typeof surfaces
+
+/** Small seeded generator, so the grain is the same on every visit. */
+function random(seed: number) {
+  let s = seed
+  return () => {
+    s = (s + 0x6d2b79f5) | 0
+    let t = Math.imul(s ^ (s >>> 15), 1 | s)
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296
+  }
+}
+
+function noiseTexture(): DataTexture {
+  const size = 256
+  const values = new Float32Array(size * size)
+  const next = random(7)
+  for (const [cells, weight] of [[16, 0.3], [32, 0.28], [64, 0.24], [128, 0.18]] as const) {
+    const lattice = Float32Array.from({ length: cells * cells }, next)
+    for (let y = 0; y < size; y++) {
+      for (let x = 0; x < size; x++) {
+        const u = (x / size) * cells
+        const v = (y / size) * cells
+        const i = Math.floor(u)
+        const j = Math.floor(v)
+        const fu = (u - i) ** 2 * (3 - 2 * (u - i))
+        const fv = (v - j) ** 2 * (3 - 2 * (v - j))
+        const at = (a: number, b: number) => lattice[(b % cells) * cells + (a % cells)]!
+        const low = at(i, j) * (1 - fu) + at(i + 1, j) * fu
+        const high = at(i, j + 1) * (1 - fu) + at(i + 1, j + 1) * fu
+        values[y * size + x]! += (low * (1 - fv) + high * fv) * weight
+      }
+    }
+  }
+  // Red holds the height, green and blue hold its slope, so bumps stay smooth at any distance
+  const data = new Uint8Array(size * size * 4)
+  const at = (x: number, y: number) => values[((y + size) % size) * size + ((x + size) % size)]!
+  for (let y = 0; y < size; y++) {
+    for (let x = 0; x < size; x++) {
+      const slope = (d: number) => Math.round(Math.min(1, Math.max(0, 0.5 + d * 4)) * 255)
+      data.set([Math.round(at(x, y) * 255), slope(at(x + 1, y) - at(x - 1, y)), slope(at(x, y + 1) - at(x, y - 1)), 255], (y * size + x) * 4)
+    }
+  }
+  const texture = new DataTexture(data, size, size)
+  texture.wrapS = texture.wrapT = RepeatWrapping
+  texture.magFilter = LinearFilter
+  texture.minFilter = LinearMipmapLinearFilter
+  texture.generateMipmaps = true
+  texture.anisotropy = 4
+  texture.needsUpdate = true
+  return texture
+}
+
+let grain: DataTexture | undefined
+const cache = new Map<SurfaceName, MeshStandardMaterial>()
+
+export const cutColour = (name: SurfaceName): string => surfaces[name].cut
+
+export function material(name: SurfaceName): MeshStandardMaterial {
+  const known = cache.get(name)
+  if (known) return known
+  grain ??= noiseTexture()
+  const { raw, machined } = surfaces[name]
+  const result = new MeshStandardMaterial({ color: '#ffffff', metalness: 1, roughness: 1 })
+  result.name = name
+  const uniforms = {
+    grainMap: { value: grain },
+    colourRaw: { value: new Color(raw.colour) },
+    colourMachined: { value: new Color(machined.colour) },
+    lookRaw: { value: [raw.metal, raw.rough, raw.grain * 0.15] },
+    lookMachined: { value: [machined.metal, machined.rough, machined.grain * 0.4] },
+  }
+  result.onBeforeCompile = (shader) => {
+    Object.assign(shader.uniforms, uniforms)
+    shader.vertexShader = shader.vertexShader
+      .replace('#include <common>', '#include <common>\nattribute float finish;\nvarying float vFinish;\nvarying vec3 vLocal;\nvarying vec3 vLocalNormal;')
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvFinish = finish;\nvLocal = position;\nvLocalNormal = normal;')
+    shader.fragmentShader = shader.fragmentShader
+      .replace(
+        '#include <common>',
+        `#include <common>
+        uniform sampler2D grainMap;
+        uniform vec3 colourRaw, colourMachined, lookRaw, lookMachined;
+        varying float vFinish;
+        varying vec3 vLocal, vLocalNormal;
+        uniform mat3 normalMatrix;
+        // Height in x, slope along the three axes in yzw
+        vec4 across(vec3 p, vec3 w) {
+          vec3 a = texture2D(grainMap, p.yz).rgb, b = texture2D(grainMap, p.zx).rgb, c = texture2D(grainMap, p.xy).rgb;
+          a.yz -= 0.5; b.yz -= 0.5; c.yz -= 0.5;
+          return vec4(a.x * w.x + b.x * w.y + c.x * w.z, b.z * w.y + c.y * w.z, a.y * w.x + c.z * w.z, a.z * w.x + b.y * w.y);
+        }
+        const mat3 askew = mat3(0.36, 0.48, -0.8, -0.8, 0.6, 0.0, 0.48, 0.64, 0.6);
+        vec3 bumped(vec3 n, vec3 slope) {
+          vec3 g = normalMatrix * slope;
+          return normalize(n - (g - dot(g, n) * n));
+        }`,
+      )
+      .replace(
+        '#include <color_fragment>',
+        `#include <color_fragment>
+        vec3 side = pow(abs(normalize(vLocalNormal)), vec3(6.0));
+        side /= side.x + side.y + side.z;
+        // Two sizes of grain at odd angles, so no pattern repeats on large faces
+        vec3 turned = askew * vLocal;
+        vec3 turnedSide = pow(abs(askew * normalize(vLocalNormal)), vec3(4.0));
+        turnedSide /= turnedSide.x + turnedSide.y + turnedSide.z;
+        vec4 small = across(turned * 0.0231, turnedSide);
+        vec4 large = across(vLocal * 0.0093 + 0.21, side);
+        float fine = mix(small.x, large.x, 0.4);
+        float broad = across(turned * 0.0017 + 0.37, turnedSide).x;
+        // Tool marks: the same grain, stretched along one direction
+        float machined = min(vFinish, 1.0);
+        vec3 stretch = vFinish > 1.5 ? vec3(0.0035, 0.085, 0.0035) : vec3(0.0035, 0.085, 0.085);
+        vec4 tool = across(vLocal * stretch, side);
+        float marks = tool.x;
+        vec3 rawSlope = small.yzw * askew + large.yzw * 0.7;
+        vec3 toolSlope = tool.yzw * stretch / 0.085;
+        vec3 look = mix(lookRaw, lookMachined, machined);
+        diffuseColor.rgb = mix(colourRaw * (0.86 + 0.28 * broad), colourMachined * (0.95 + 0.1 * marks), machined);`,
+      )
+      .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = clamp(look.y * mix(0.86 + 0.3 * fine, 0.8 + 0.4 * marks, machined), 0.05, 1.0);')
+      .replace('#include <metalnessmap_fragment>', 'float metalnessFactor = look.x;')
+      .replace(
+        '#include <normal_fragment_maps>',
+        `#include <normal_fragment_maps>
+        normal = bumped(normal, mix(rawSlope, toolSlope, machined) * look.z);`,
+      )
+  }
+  result.customProgramCacheKey = () => 'surface'
+  cache.set(name, result)
+  return result
+}
+
+export function disposeMaterials(): void {
+  for (const m of cache.values()) m.dispose()
+  cache.clear()
+  grain?.dispose()
+  grain = undefined
+}

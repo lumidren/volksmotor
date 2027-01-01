@@ -1,0 +1,280 @@
+import {
+  ACESFilmicToneMapping, AmbientLight, BoxGeometry, BackSide, CanvasTexture, CircleGeometry, Color, DirectionalLight, Mesh, MeshBasicMaterial,
+  MeshStandardMaterial, MOUSE, PCFShadowMap, PerspectiveCamera, PlaneGeometry, PMREMGenerator, Scene, SRGBColorSpace, TOUCH, Vector3, WebGLRenderer,
+  type Box3,
+} from 'three'
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js'
+
+const BACKGROUND = '#0E0F11'
+
+export type ViewName = 'start' | 'front' | 'back' | 'intake' | 'exhaust' | 'top'
+
+/** Direction from the engine towards the camera. Front is the pulley end. */
+const directions: Record<ViewName, Vector3> = {
+  start: new Vector3(-0.72, 0.42, -0.86),
+  front: new Vector3(-1, 0.06, 0),
+  back: new Vector3(1, 0.06, 0),
+  intake: new Vector3(0, 0.06, -1),
+  exhaust: new Vector3(0, 0.06, 1),
+  top: new Vector3(0, 1, -0.0015),
+}
+
+export class Stage {
+  readonly renderer: WebGLRenderer
+  readonly scene = new Scene()
+  readonly camera = new PerspectiveCamera(26, 1, 20, 6000)
+  readonly controls: OrbitControls
+  private readonly key: DirectionalLight
+  private box: Box3 | null = null
+  private flight: { from: Vector3; to: Vector3; targetFrom: Vector3; targetTo: Vector3; start: number } | null = null
+  private wanted = true
+  private frame = 0
+  private last = 0
+  private readonly observer: ResizeObserver
+  /** Called before every drawn frame. Return true to keep drawing. */
+  onFrame: (seconds: number) => boolean = () => false
+
+  constructor(
+    private readonly host: HTMLElement,
+    private readonly calm: () => boolean,
+  ) {
+    this.renderer = new WebGLRenderer({ antialias: true, stencil: true, powerPreference: 'high-performance' })
+    const r = this.renderer
+    r.setPixelRatio(Math.min(window.devicePixelRatio, 2))
+    r.toneMapping = ACESFilmicToneMapping
+    r.toneMappingExposure = 1.0
+    r.outputColorSpace = SRGBColorSpace
+    r.localClippingEnabled = true
+    r.shadowMap.enabled = true
+    r.shadowMap.type = PCFShadowMap
+    host.append(r.domElement)
+
+    this.scene.background = new Color(BACKGROUND)
+    this.scene.environment = studio(r)
+    this.scene.environmentIntensity = 0.78
+
+    // Key from the front left, a cool rim from behind, and a little fill
+    this.key = new DirectionalLight('#fff3e4', 1.9)
+    this.key.castShadow = true
+    this.key.shadow.mapSize.set(2048, 2048)
+    this.key.shadow.radius = 5
+    this.key.shadow.bias = -0.0004
+    this.key.shadow.normalBias = 0.6
+    const rim = new DirectionalLight('#eef3fa', 1.9)
+    rim.position.set(600, 420, 700)
+    const fill = new DirectionalLight('#ffffff', 0.7)
+    fill.position.set(700, 120, -500)
+    this.scene.add(this.key, this.key.target, rim, fill, new AmbientLight('#ffffff', 0.12))
+
+    this.controls = new OrbitControls(this.camera, r.domElement)
+    const c = this.controls
+    c.enableDamping = true
+    c.dampingFactor = 0.12
+    c.minDistance = 120
+    c.maxDistance = 2600
+    c.maxPolarAngle = Math.PI
+    c.zoomToCursor = true
+    c.mouseButtons = { LEFT: MOUSE.ROTATE, MIDDLE: MOUSE.DOLLY, RIGHT: MOUSE.PAN }
+    c.touches = { ONE: TOUCH.ROTATE, TWO: TOUCH.DOLLY_PAN }
+    c.addEventListener('change', () => this.invalidate())
+    c.addEventListener('start', () => (this.flight = null))
+
+    this.observer = new ResizeObserver(() => this.resize())
+    this.observer.observe(host)
+    this.resize()
+    this.frame = requestAnimationFrame(this.tick)
+  }
+
+  /** Puts the floor and lights around the engine and frames it. */
+  frameEngine(box: Box3, floorY: number): void {
+    this.box = box
+    const centre = box.getCenter(new Vector3())
+    const size = box.getSize(new Vector3()).length()
+    this.key.position.copy(centre).add(new Vector3(-0.62, 1.05, -0.78).multiplyScalar(size * 1.6))
+    this.key.target.position.copy(centre)
+    const cam = this.key.shadow.camera
+    cam.left = cam.bottom = -size * 0.62
+    cam.right = cam.top = size * 0.62
+    cam.near = size * 0.5
+    cam.far = size * 4
+    cam.updateProjectionMatrix()
+    this.scene.add(...floor(centre, floorY, box))
+    this.view('start', true)
+  }
+
+  view(name: ViewName, instantly = false): void {
+    if (!this.box) return
+    const target = this.box.getCenter(new Vector3())
+    const direction = directions[name].clone().normalize()
+    // Far enough back that every corner of the engine fits
+    const right = new Vector3().crossVectors(new Vector3(0, 1, 0), direction).normalize()
+    const up = new Vector3().crossVectors(direction, right)
+    const half = Math.tan((this.camera.fov * Math.PI) / 360) * 0.94
+    let distance = 0
+    for (let i = 0; i < 8; i++) {
+      const corner = new Vector3(i & 1 ? this.box.max.x : this.box.min.x, i & 2 ? this.box.max.y : this.box.min.y, i & 4 ? this.box.max.z : this.box.min.z).sub(target)
+      const near = corner.dot(direction)
+      distance = Math.max(distance, near + Math.abs(corner.dot(up)) / half, near + Math.abs(corner.dot(right)) / (half * this.camera.aspect))
+    }
+    const to = target.clone().addScaledVector(direction, distance)
+    if (instantly || this.calm()) {
+      this.flight = null
+      this.camera.position.copy(to)
+      this.controls.target.copy(target)
+      this.controls.update()
+    } else {
+      this.flight = { from: this.camera.position.clone(), to, targetFrom: this.controls.target.clone(), targetTo: target, start: performance.now() }
+    }
+    this.invalidate()
+  }
+
+  /** Turns, moves closer or further with the keyboard. */
+  nudge(turn: number, tilt: number, zoom: number): void {
+    this.flight = null
+    const offset = this.camera.position.clone().sub(this.controls.target)
+    const length = offset.length() * zoom
+    let around = Math.atan2(offset.x, offset.z) + turn
+    const down = Math.min(Math.PI - 0.02, Math.max(0.02, Math.acos(offset.y / offset.length()) + tilt))
+    if (!Number.isFinite(around)) around = 0
+    offset.set(Math.sin(down) * Math.sin(around), Math.cos(down), Math.sin(down) * Math.cos(around))
+    this.camera.position.copy(this.controls.target).addScaledVector(offset, Math.min(this.controls.maxDistance, Math.max(this.controls.minDistance, length)))
+    this.controls.update()
+    this.invalidate()
+  }
+
+  invalidate(): void {
+    this.wanted = true
+    if (this.frame === 0) {
+      this.last = performance.now()
+      this.frame = requestAnimationFrame(this.tick)
+    }
+  }
+
+  /** Draws right now, without waiting for the browser. */
+  renderNow(): void {
+    this.controls.update()
+    this.renderer.render(this.scene, this.camera)
+  }
+
+  private readonly tick = (now: number): void => {
+    this.frame = 0
+    const seconds = Math.max(0, now - this.last) / 1000
+    this.last = now
+    this.wanted = false
+    if (this.flight) {
+      const f = this.flight
+      const t = Math.min(1, (now - f.start) / 650)
+      const e = t < 0.5 ? 4 * t ** 3 : 1 - (-2 * t + 2) ** 3 / 2
+      this.controls.target.lerpVectors(f.targetFrom, f.targetTo, e)
+      // Swing around the engine at a steady distance instead of flying through it
+      const a = f.from.clone().sub(f.targetFrom)
+      const b = f.to.clone().sub(f.targetTo)
+      const length = a.length() + (b.length() - a.length()) * e
+      const mid = a.normalize().lerp(b.normalize(), e)
+      if (mid.lengthSq() < 0.05) mid.y += 0.5
+      this.camera.position.copy(this.controls.target).addScaledVector(mid.normalize(), length)
+      if (t >= 1) this.flight = null
+      this.wanted = true
+    }
+    if (this.onFrame(seconds)) this.wanted = true
+    this.controls.update()
+    this.renderer.render(this.scene, this.camera)
+    if (this.wanted && this.frame === 0) this.frame = requestAnimationFrame(this.tick)
+  }
+
+  private resize(): void {
+    const { clientWidth: w, clientHeight: h } = this.host
+    if (w === 0 || h === 0) return
+    this.renderer.setSize(w, h)
+    this.camera.aspect = w / h
+    this.camera.updateProjectionMatrix()
+    this.invalidate()
+  }
+
+  dispose(): void {
+    cancelAnimationFrame(this.frame)
+    this.observer.disconnect()
+    this.controls.dispose()
+    this.scene.environment?.dispose()
+    this.scene.traverse((o) => {
+      if (o instanceof Mesh) (o.geometry as { dispose(): void }).dispose()
+    })
+    this.renderer.dispose()
+    this.renderer.domElement.remove()
+  }
+}
+
+/** Light reflected by metal: a dark room with soft boxes, built in code. */
+function studio(renderer: WebGLRenderer) {
+  const room = new Scene()
+  const cube = new BoxGeometry(1, 1, 1)
+  const walls = new Mesh(cube, new MeshBasicMaterial({ color: '#16181b', side: BackSide }))
+  walls.scale.setScalar(20)
+  room.add(walls)
+  const light = (x: number, y: number, z: number, sx: number, sy: number, sz: number, strength: number, colour = '#ffffff') => {
+    const m = new MeshBasicMaterial({ color: new Color(colour).multiplyScalar(strength) })
+    const mesh = new Mesh(cube, m)
+    mesh.position.set(x, y, z)
+    mesh.scale.set(sx, sy, sz)
+    room.add(mesh)
+  }
+  light(-2, 9, -3, 6, 0.2, 2.2, 5)
+  light(3, 9, 4, 5, 0.2, 1.4, 4)
+  light(-9, 3, -4, 0.2, 6, 5, 7, '#fff1e0')
+  light(-3, 2, -9, 5, 5, 0.2, 4)
+  light(9, 3, 3, 0.2, 7, 3, 8, '#eaf0ff')
+  light(3, 4, 9, 7, 1.4, 0.2, 9, '#f2f5ff')
+  light(-7, 1, 8, 1.2, 7, 0.2, 5)
+  light(0, -9, 0, 16, 0.2, 16, 0.12)
+  const generator = new PMREMGenerator(renderer)
+  const target = generator.fromScene(room, 0.03)
+  generator.dispose()
+  cube.dispose()
+  return target.texture
+}
+
+/** A floor that fades into the background, and a soft shadow under the engine. */
+function floor(centre: Vector3, y: number, box: Box3): Mesh[] {
+  const paint = (size: number, draw: (g: CanvasRenderingContext2D) => void) => {
+    const canvas = document.createElement('canvas')
+    canvas.width = canvas.height = size
+    draw(canvas.getContext('2d')!)
+    return new CanvasTexture(canvas)
+  }
+  const fade = paint(512, (g) => {
+    const shade = g.createRadialGradient(256, 256, 0, 256, 256, 256)
+    for (const [at, v] of [[0, 255], [0.3, 205], [0.55, 105], [0.8, 26], [1, 0]] as const) shade.addColorStop(at, `rgb(${v},${v},${v})`)
+    g.fillStyle = shade
+    g.fillRect(0, 0, 512, 512)
+  })
+  const ground = new Mesh(
+    new CircleGeometry(1500, 64),
+    new MeshStandardMaterial({ color: '#17181a', roughness: 0.85, metalness: 0, alphaMap: fade, transparent: true, depthWrite: false, dithering: true }),
+  )
+  ground.rotation.x = -Math.PI / 2
+  ground.position.set(centre.x, y, centre.z)
+  ground.receiveShadow = true
+  ground.renderOrder = -2
+
+  const size = box.getSize(new Vector3())
+  // Distance to a rounded box, squared off softly: dark under the engine, gone well before its edge
+  const blot = paint(128, (g) => {
+    const image = g.createImageData(128, 128)
+    for (let i = 0; i < 128 * 128; i++) {
+      const dx = Math.max(0, Math.abs((i % 128) - 63.5) - 20) / 40
+      const dy = Math.max(0, Math.abs(Math.floor(i / 128) - 63.5) - 20) / 40
+      const v = Math.max(0, 1 - Math.hypot(dx, dy))
+      image.data.set([0, 255 * v * v * (3 - 2 * v), 0, 255], i * 4)
+    }
+    g.putImageData(image, 0, 0)
+  })
+  const shadow = new Mesh(
+    new PlaneGeometry(1, 1),
+    new MeshBasicMaterial({ color: '#000000', alphaMap: blot, transparent: true, opacity: 0.85, depthWrite: false }),
+  )
+  shadow.scale.set(size.x * 2, size.z * 2.1, 1)
+  shadow.rotation.x = -Math.PI / 2
+  shadow.position.set(centre.x, y + 0.4, centre.z)
+  shadow.renderOrder = -1
+  return [ground, shadow]
+}
