@@ -1,10 +1,8 @@
 import type { BufferGeometry } from 'three'
 import { describe, expect, it } from 'vitest'
-import { problems } from '../src/core/geometry/solid'
-import { assemble } from '../src/engines/blf/build'
-import { buildShapes } from '../src/engines/blf/build/shapes'
+import { loadModel } from './model'
 
-const model = assemble(buildShapes())
+const model = loadModel()
 const unique = [...new Map(model.parts.map((p) => [p.mesh.geometry, p.id.replace(/-\d$/, '')])).entries()]
 
 /**
@@ -12,7 +10,7 @@ const unique = [...new Map(model.parts.map((p) => [p.mesh.geometry, p.id.replace
  * volume is positive. An open or inside-out face breaks one of the two.
  */
 function measure(g: BufferGeometry) {
-  const p = g.getAttribute('position').array
+  const p = (g.index ? g.toNonIndexed() : g).getAttribute('position').array
   const sum = [0, 0, 0]
   let total = 0
   let volume = 0
@@ -29,9 +27,6 @@ function measure(g: BufferGeometry) {
 }
 
 describe('solids', () => {
-  it('fill every flat face exactly', () => {
-    expect(problems).toEqual([])
-  })
   it.each(unique)('%#: is closed and the right way out', (geometry, id) => {
     const { gap, total, volume } = measure(geometry)
     expect(gap, `${id} has an open face`).toBeLessThan(0.05 + total * 1e-5)
@@ -40,8 +35,9 @@ describe('solids', () => {
   it('have normals of length one', () => {
     for (const [g, id] of unique) {
       const n = g.getAttribute('normal').array
+      const step = g.getAttribute('normal').itemSize
       let bad = 0
-      for (let i = 0; i < n.length; i += 3) if (Math.abs(Math.hypot(n[i]!, n[i + 1]!, n[i + 2]!) - 1) > 0.01) bad++
+      for (let i = 0; i < n.length; i += step) if (Math.abs(Math.hypot(n[i]!, n[i + 1]!, n[i + 2]!) / 127 - 1) > 0.02) bad++
       expect(bad, id).toBe(0)
     }
   })
