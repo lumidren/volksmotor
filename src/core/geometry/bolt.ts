@@ -1,6 +1,6 @@
 import { BufferGeometry } from 'three'
 import { type Point } from './outline'
-import { combine, extrude, revolve } from './solid'
+import { combine, drill, extrude, revolve, rod } from './solid'
 
 export interface BoltSize {
   /** Thread diameter */
@@ -13,10 +13,12 @@ export interface BoltSize {
   flange: number
   /** 6 for hex, 12 for a double hex head */
   points?: 6 | 12
+  /** Diameter of a drilling in the middle of the head */
+  drilling?: number
 }
 
 /** Flange bolt along +y: the head sits below 0, the thread runs up to `length`. */
-export function bolt({ thread, length, head, headHeight, flange, points = 6 }: BoltSize): BufferGeometry {
+export function bolt({ thread, length, head, headHeight, flange, points = 6, drilling = 0 }: BoltSize): BufferGeometry {
   const r = thread / 2
   const collar = Math.max(1.4, headHeight * 0.28)
   const corner = head / 2 / Math.cos(Math.PI / 6)
@@ -32,8 +34,9 @@ export function bolt({ thread, length, head, headHeight, flange, points = 6 }: B
           return [p, [inner * Math.cos(a), inner * Math.sin(a)]]
         })
       : outline
+  const top = extrude([{ outer: star, holes: [] }], 'y', -headHeight, -collar + 0.1, { chamferStart: 0.7, finish: 1 })
   return combine([
-    extrude([{ outer: star, holes: [] }], 'y', -headHeight, -collar + 0.1, { chamferStart: 0.7, finish: 1 }),
+    drilling > 0 ? drill(top, rod('y', drilling / 2, -headHeight - 5, -collar - 1, 0, 1, 28)) : top,
     revolve(
       [
         [0, -collar], [flange / 2 - 0.6, -collar], [flange / 2, -collar + 0.6], [flange / 2, 0],

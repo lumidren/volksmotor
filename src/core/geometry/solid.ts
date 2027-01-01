@@ -290,7 +290,7 @@ export function sweep(path: readonly Vector3[], radius: number | ((t: number) =>
 }
 
 /** Coil spring standing on y = 0. */
-export function spring(radius: number, wire: number, coils: number, height: number, segments = 10): BufferGeometry {
+export function spring(radius: number, wire: number, coils: number, height: number, segments = 8): BufferGeometry {
   const steps = Math.round(coils * 26)
   const rise = height - wire
   const path = Array.from({ length: steps + 1 }, (_, i) => {
