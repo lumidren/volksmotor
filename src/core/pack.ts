@@ -11,6 +11,8 @@ interface Entry {
   name: string
   vertices: number
   indices: number
+  /** First index of every loose piece, for sets of bolts and pins */
+  pieces?: number[]
   min: number[]
   size: number[]
 }
@@ -22,12 +24,14 @@ export interface Loose {
   name: string
   /** Positions, normals and finish of every corner, three corners per triangle */
   arrays: readonly [Float32Array, Float32Array, Float32Array]
+  /** First corner of every loose piece */
+  pieces?: readonly number[]
 }
 
 export function packArrays(shapes: readonly Loose[]): Uint8Array<ArrayBuffer> {
   const entries: Entry[] = []
   const blocks: Uint8Array[] = []
-  for (const { name, arrays: [p, n, f] } of shapes) {
+  for (const { name, arrays: [p, n, f], pieces } of shapes) {
     const low = [Infinity, Infinity, Infinity]
     const high = [-Infinity, -Infinity, -Infinity]
     for (let i = 0; i < p.length; i++) {
@@ -62,7 +66,7 @@ export function packArrays(shapes: readonly Loose[]): Uint8Array<ArrayBuffer> {
       }
       index[i] = at
     }
-    entries.push({ name, vertices: used, indices: count, min: low, size })
+    entries.push({ name, vertices: used, indices: count, ...(pieces && pieces.length > 1 ? { pieces: [...pieces] } : {}), min: low, size })
     for (const part of [position.subarray(0, used * 3), rest.subarray(0, used * 4), index]) {
       const bytes = new Uint8Array(align(part.byteLength))
       bytes.set(new Uint8Array(part.buffer, part.byteOffset, part.byteLength))
@@ -87,7 +91,7 @@ export function unpack(buffer: ArrayBuffer): Record<string, BufferGeometry> {
   const entries = JSON.parse(new TextDecoder().decode(new Uint8Array(buffer, 4, length))) as Entry[]
   let at = 4 + align(length)
   const result: Record<string, BufferGeometry> = {}
-  for (const { name, vertices, indices, min, size } of entries) {
+  for (const { name, vertices, indices, pieces, min, size } of entries) {
     const packed = new Uint16Array(buffer, at, vertices * 3)
     at += align(packed.byteLength)
     const rest = new Int8Array(buffer, at, vertices * 4)
@@ -109,11 +113,25 @@ export function unpack(buffer: ArrayBuffer): Record<string, BufferGeometry> {
     g.setAttribute('normal', new BufferAttribute(normal, 4, true))
     g.setAttribute('finish', new BufferAttribute(finish, 1))
     g.setIndex(new BufferAttribute(index, 1))
+    if (pieces) g.userData['pieces'] = pieces
     g.computeBoundingBox()
     g.computeBoundingSphere()
     result[name] = g
   }
   return result
+}
+
+/** Puts other detail into shapes that are already on screen. Everything that uses them keeps working. */
+export function exchange(shown: Record<string, BufferGeometry>, next: Record<string, BufferGeometry>): void {
+  for (const [name, g] of Object.entries(shown)) {
+    const from = next[name]!
+    g.dispose()
+    for (const key of Object.keys(from.attributes)) g.setAttribute(key, from.getAttribute(key))
+    g.setIndex(from.getIndex())
+    g.userData['pieces'] = from.userData['pieces'] as number[] | undefined
+    g.boundingBox = from.boundingBox
+    g.boundingSphere = from.boundingSphere
+  }
 }
 
 /** Downloads packed geometry and unpacks it. */

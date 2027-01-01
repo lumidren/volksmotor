@@ -1,7 +1,6 @@
-import { BufferAttribute, BufferGeometry, DoubleSide, Matrix4, Ray, ShapeUtils, Vector2, Vector3 } from 'three'
+import { BufferAttribute, BufferGeometry, Matrix4, ShapeUtils, Vector2, Vector3 } from 'three'
 import { toCreasedNormals } from 'three/addons/utils/BufferGeometryUtils.js'
-import { Brush, Evaluator, SUBTRACTION } from 'three-bvh-csg'
-import { MeshBVH } from 'three-mesh-bvh'
+import { subtract, triangulate, unite } from './boolean.ts'
 import { area, nest, shrink, type Point, type Region } from './outline.ts'
 
 /**
@@ -133,13 +132,12 @@ export function extrude(
   const fill = (areas: readonly Region[], height: (loop: Point[]) => number, flip: boolean) => {
     for (const r of areas) {
       const loops = [r.outer, ...r.holes]
-      const flat = loops.map((l) => l.map(([u, v]) => new Vector2(u, v)))
       const corners = loops.flatMap((l) => l.map(([u, v]) => put(u, v, height(l))))
-      const all = flat.flat()
-      const faces = ShapeUtils.triangulateShape(flat[0]!, flat.slice(1)) as [number, number, number][]
+      const all = loops.flat()
+      const faces = triangulate(loops)
       // A face that does not cover exactly its outline would leave a hole in the solid
       const wanted = loops.reduce((sum, l) => sum + area(l), 0)
-      const covered = faces.reduce((sum, [a, b, c]) => sum + Math.abs(ShapeUtils.area([all[a]!, all[b]!, all[c]!])), 0)
+      const covered = faces.reduce((sum, [a, b, c]) => sum + Math.abs(area([all[a]!, all[b]!, all[c]!])), 0)
       if (Math.abs(covered - wanted) > Math.max(0.3, wanted * 1e-4)) {
         problems.push(`${axis} ${from.toFixed(1)} to ${to.toFixed(1)}: face covers ${covered.toFixed(1)} of ${wanted.toFixed(1)} mm²`)
       }
@@ -336,41 +334,35 @@ export function combine(parts: readonly BufferGeometry[]): BufferGeometry {
     corner += g.getAttribute('position').count
   }
   merged.userData['solids'] = starts
+  // A set keeps its pieces apart: every bolt, clip or pin can be moved on its own
+  if (parts.some((g) => g.userData['pieces'])) {
+    const pieces: number[] = []
+    let solid = 0
+    for (const g of parts) {
+      for (const p of (g.userData['pieces'] as number[] | undefined) ?? [0]) pieces.push(solid + p)
+      solid += solidsOf(g).length
+    }
+    merged.userData['pieces'] = pieces
+  }
   merged.computeBoundingBox()
   merged.computeBoundingSphere()
   return merged
 }
 
-const evaluator = new Evaluator()
-evaluator.attributes = ['position', 'normal', 'finish']
-evaluator.useGroups = false
-
-/** Joins tools that do not touch each other, so they can be cut in one go. */
-function batches(tools: readonly BufferGeometry[]): BufferGeometry[] {
-  const groups: BufferGeometry[][] = []
-  for (const t of tools) {
-    const room = t.boundingBox!.clone().expandByScalar(0.01)
-    const free = groups.find((g) => g.every((o) => !o.boundingBox!.intersectsBox(room)))
-    if (free) free.push(t)
-    else groups.push([t])
-  }
-  return groups.map((g) => (g.length === 1 ? g[0]! : combine(g)))
-}
-
-/** Tells whether a point lies clearly inside one of the tools. Cutting sometimes leaves a splinter there. */
-function insideOf(tools: readonly BufferGeometry[]): (p: Vector3) => boolean {
-  const trees = tools.map((t) => ({ box: t.boundingBox!, tree: new MeshBVH(t.clone()) }))
-  const ray = new Ray(new Vector3(), new Vector3(0.5773, 0.5211, 0.6285).normalize())
-  const nearest = { point: new Vector3(), distance: 0, faceIndex: 0 }
-  return (p) =>
-    trees.some(({ box, tree }) => {
-      if (!box.containsPoint(p)) return false
-      ray.origin.copy(p)
-      const hit = tree.raycastFirst(ray, DoubleSide)
-      if (!hit?.face || hit.face.normal.dot(ray.direction) <= 0) return false
-      tree.closestPointToPoint(p, nearest)
-      return nearest.distance > 0.02
-    })
+/** Like `combine`, for loose pieces that share one part, such as a set of bolts. */
+export function set(parts: readonly BufferGeometry[]): BufferGeometry {
+  const merged = combine(parts.map((g) => {
+    const copy = g.clone()
+    copy.userData = { ...g.userData, pieces: undefined }
+    return copy
+  }))
+  let solid = 0
+  merged.userData['pieces'] = parts.map((g) => {
+    const first = solid
+    solid += solidsOf(g).length
+    return first
+  })
+  return merged
 }
 
 /** Cuts holes that run in another direction than the solid was extruded in. */
@@ -381,45 +373,11 @@ export function drill(base: BufferGeometry, ...all: BufferGeometry[]): BufferGeo
     return t.boundingBox!.intersectsBox(base.boundingBox!)
   })
   if (tools.length === 0) return base
-  let result = new Brush(base)
-  result.updateMatrixWorld()
-  for (const t of batches(tools)) {
-    const tool = new Brush(t)
-    tool.updateMatrixWorld()
-    result = evaluator.evaluate(result, tool, SUBTRACTION)
-  }
-  const g = result.geometry
-  const clean = g.index ? g.toNonIndexed() : g
-  const corners = clean.getAttribute('position').count
-  const used = Math.min(corners, clean.drawRange.count)
-  const position = clean.getAttribute('position').array
-  const normal = clean.getAttribute('normal').array
-  const finish = clean.getAttribute('finish').array
-  const out = { position: [] as number[], normal: [] as number[], finish: [] as number[] }
-  const [a, b, c, centre] = [new Vector3(), new Vector3(), new Vector3(), new Vector3()]
-  const leftover = insideOf(tools)
-  for (let i = 0; i < used; i += 3) {
-    a.fromArray(position, i * 3)
-    b.fromArray(position, i * 3 + 3).sub(a)
-    c.fromArray(position, i * 3 + 6).sub(a)
-    if (b.cross(c).length() < 1e-7) continue
-    const corner = (k: number) => c.fromArray(position, (i + k) * 3)
-    centre.copy(corner(0)).add(corner(1)).add(corner(2)).divideScalar(3)
-    if (leftover(centre)) continue
-    if ([0, 1, 2].some((k) => leftover(centre.copy(corner(k)).add(corner((k + 1) % 3)).divideScalar(2)))) continue
-    for (let k = i; k < i + 3; k++) {
-      // Normals along a cut edge are interpolated and need their length back
-      c.fromArray(normal, k * 3).normalize()
-      out.position.push(position[k * 3]!, position[k * 3 + 1]!, position[k * 3 + 2]!)
-      out.normal.push(c.x, c.y, c.z)
-      out.finish.push(finish[k]!)
-    }
-  }
-  const geometry = new BufferGeometry()
-  geometry.setAttribute('position', new BufferAttribute(new Float32Array(out.position), 3))
-  geometry.setAttribute('normal', new BufferAttribute(new Float32Array(out.normal), 3))
-  geometry.setAttribute('finish', new BufferAttribute(new Float32Array(out.finish), 1))
-  return geometry
+  const left = subtract(base, tools)
+  return left.length === 1 ? left[0]! : combine(left)
 }
+
+/** Joins overlapping solids into a single one. */
+export const weld = (parts: readonly BufferGeometry[]): BufferGeometry => unite(parts)
 
 export const triangleCount = (g: BufferGeometry): number => (g.index?.count ?? g.getAttribute('position').count) / 3

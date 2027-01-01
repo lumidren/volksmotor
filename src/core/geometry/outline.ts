@@ -153,7 +153,14 @@ function simplify(points: Point[], tolerance: number): Point[] {
       stack.push([a, at], [at, b])
     }
   }
-  return points.filter((_, i) => keep[i] === 1)
+  const kept = points.filter((_, i) => keep[i] === 1)
+  // The two points the loop was split at may lie in the middle of a straight line, where they would leave a seam
+  return kept.filter((p, i) => {
+    const a = kept[(i + kept.length - 1) % kept.length]!
+    const b = kept[(i + 1) % kept.length]!
+    const length = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1
+    return Math.abs((p[0] - a[0]) * (b[1] - a[1]) - (p[1] - a[1]) * (b[0] - a[0])) / length > 1e-4
+  })
 }
 
 export const area = (loop: readonly Point[]): number => {
