@@ -42,3 +42,9 @@ export const layout = {
 
 export const mainBore = layout.mainRadius + layout.oilGap + layout.shell
 export const bigEndBore = layout.crankpinRadius + layout.oilGap + layout.shell
+
+/** Direction of each crank throw at crank angle 0: cylinders 1 and 4 up, 2 and 3 down. */
+export const throwSign = (cylinder: number) => (cylinder === 1 || cylinder === 4 ? 1 : -1)
+
+/** Height of the studio floor. The crank needs room because the sump is not modelled yet. */
+export const floorY = -112

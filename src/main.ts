@@ -4,6 +4,8 @@ import '@fontsource/barlow/600.css'
 import './style.css'
 import { Box3 } from 'three'
 import { config } from './config'
+import { loadGeometry } from './core/pack'
+import geometryUrl from './engines/blf/generated/geometry.bin?url'
 import { facts } from './engines/blf/facts'
 import { sources } from './engines/blf/sources'
 import { strings as t } from './strings.en'
@@ -55,10 +57,12 @@ async function start(): Promise<void> {
     show(true)
     return
   }
-  // Let the page appear before the engine is built
-  await new Promise((done) => requestAnimationFrame(() => setTimeout(done)))
-  const [{ buildBlf, floorY }, { Viewer }] = await Promise.all([import('./engines/blf/build'), import('./ui/viewer')])
-  const model = buildBlf()
+  const [shapes, { assemble, floorY }, { Viewer }] = await Promise.all([
+    loadGeometry(geometryUrl),
+    import('./engines/blf/build'),
+    import('./ui/viewer'),
+  ])
+  const model = assemble(shapes as Parameters<typeof assemble>[0])
   const range = new Box3()
   for (const { mesh } of model.parts) range.expandByObject(mesh)
   loading.remove()
@@ -79,4 +83,9 @@ async function start(): Promise<void> {
     })
   }
 }
-void start()
+start().catch((error: unknown) => {
+  console.error(error)
+  if (!loading.isConnected) view.append(loading)
+  loading.textContent = t.failed
+  show(true)
+})

@@ -3,7 +3,8 @@ export const strings = {
   engineTitle: '1.6 FSI, engine code BLF',
   stage: 'Bottom end: block, crankshaft, rods and pistons',
   canvasLabel: '3D model of the engine. Arrow keys turn it, plus and minus zoom, 0 resets the view.',
-  loading: 'Building the engine',
+  loading: 'Loading the engine',
+  failed: 'The 3D model did not load. Reload the page to try again. The measurements still work.',
   noWebgl: 'This browser cannot show the 3D model. The measurements below still work.',
   views: {
     title: 'View',

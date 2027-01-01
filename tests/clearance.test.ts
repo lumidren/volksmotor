@@ -1,7 +1,8 @@
 import { Matrix4, Box3, type Mesh } from 'three'
 import { MeshBVH } from 'three-mesh-bvh'
 import { expect, it } from 'vitest'
-import { buildBlf } from '../src/engines/blf/build'
+import { assemble } from '../src/engines/blf/build'
+import { buildShapes } from '../src/engines/blf/build/shapes'
 
 /**
  * Parts that are pressed or screwed together and share a surface on purpose.
@@ -10,7 +11,7 @@ import { buildBlf } from '../src/engines/blf/build'
 const fits: readonly (readonly [RegExp, RegExp])[] = []
 
 it('no two parts pass through each other at any crank angle', { timeout: 60000 }, () => {
-  const model = buildBlf()
+  const model = assemble(buildShapes())
   const trees = new Map(model.parts.map((p) => [p.mesh.geometry, new MeshBVH(p.mesh.geometry)]))
   // Parts of one body never move against each other, so they are compared once
   const body = (id: string) => {

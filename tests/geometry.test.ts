@@ -1,9 +1,10 @@
 import type { BufferGeometry } from 'three'
 import { describe, expect, it } from 'vitest'
 import { problems } from '../src/core/geometry/solid'
-import { buildBlf } from '../src/engines/blf/build'
+import { assemble } from '../src/engines/blf/build'
+import { buildShapes } from '../src/engines/blf/build/shapes'
 
-const model = buildBlf()
+const model = assemble(buildShapes())
 const unique = [...new Map(model.parts.map((p) => [p.mesh.geometry, p.id.replace(/-\d$/, '')])).entries()]
 
 /**

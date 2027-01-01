@@ -2,14 +2,11 @@ import { BufferGeometry } from 'three'
 import { blend, circle, circleLoop, cut, halfPlane, overlap, trace, type Point } from '../../../core/geometry/outline'
 import { combine, drill, extrude, moved, revolve, rod } from '../../../core/geometry/solid'
 import { dim } from '../facts'
-import { layout as L } from './layout'
+import { layout as L, throwSign } from './layout'
 
 const mainHalf = dim('main-journal-width') / 2
 const pinHalf = dim('crankpin-width') / 2
 const plan = [-120, 120, -120, 120] as const
-
-/** Direction of each crank throw at crank angle 0: cylinders 1 and 4 up, 2 and 3 down. */
-export const throwSign = (cylinder: number) => (cylinder === 1 || cylinder === 4 ? 1 : -1)
 
 /** Journal with small fillets where it meets the webs. */
 function journal(radius: number, from: number, to: number): BufferGeometry {
