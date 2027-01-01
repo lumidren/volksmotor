@@ -54,7 +54,7 @@ console.log('ok  no PDF or private reference file')
 
 // Nothing may be loaded from another server. Source links are only followed when clicked.
 const allowed = [/^https?:\/\/www\.w3\.org\//]
-const known = readFileSync('src/engines/blf/sources.ts', 'utf8').match(/https?:\/\/[^'"`\s]+/g) ?? []
+const known = filesIn('src/engines').filter((f) => f.endsWith('sources.ts')).flatMap((f) => readFileSync(f, 'utf8').match(/https?:\/\/[^'"`\s]+/g) ?? [])
 for (const f of built.filter((x) => /\.(js|css|html)$/.test(x))) {
   let text = readFileSync(f, 'utf8')
   if (f.endsWith('.js')) for (const link of known) text = text.replaceAll(link, '')

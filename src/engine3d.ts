@@ -1,83 +1,97 @@
-import { Box3, Vector3, type BufferGeometry } from 'three'
+import type { BufferGeometry } from 'three'
+import { Bay } from './core/bay'
 import { EngineView } from './core/engineView'
 import { Fire } from './core/fire'
-import { Bay } from './core/bay'
 import { Flows } from './core/flows'
 import { Smoke } from './core/smoke'
 import { Sound } from './core/sound'
-import { buildBay } from './engines/blf/bay'
-import { assemble, floorY } from './engines/blf/build'
-import { chambers, crownAt, exhaustOutlet } from './engines/blf/effects'
-import { fact } from './engines/blf/facts'
-import { opening, runs } from './engines/blf/flows'
-import { removal } from './engines/blf/removal'
-import type { Shapes } from './engines/blf/build/shapes'
+import type { EngineKit } from './engines/kit'
 import { strings as t } from './strings.en'
 import { controls } from './ui/controls'
 import { h } from './ui/dom'
 import { flowControls } from './ui/flowControls'
+import { icon } from './ui/icons'
 
 export interface Setup {
+  kit: EngineKit
   host: HTMLElement
   below: HTMLElement
   shapes: Record<string, BufferGeometry>
   small: boolean
-  idle: number
-  order: readonly number[]
 }
 
 /** Builds the 3D view with its controls. Loaded only where WebGL works. */
-export async function mount({ host, below, shapes, small, idle, order }: Setup): Promise<EngineView> {
-  const view = new EngineView(host, assemble(shapes as Shapes), removal, idle, floorY, small)
-  const sound = new Sound()
-  const flows = new Flows(view.stage.scene, runs, opening)
-  view.extras.push(flows)
-  const place = [true, false].map((car) => h('button', { type: 'button', onclick: () => view.setPlace(car) }, car ? t.place.car : t.place.alone))
-  const flowBar = flowControls(view, flows, fact)
-  const bar = controls(view, sound, order, flowBar.element, h('div', { class: 'group' }, h('span', { class: 'quiet' }, t.place.title), ...place, h('p', { class: 'small quiet' }, t.place.note)), () => {
-    place.forEach((b, i) => b.setAttribute('aria-pressed', String((i === 0) === view.inCar)))
-    flowBar.update()
-  })
+export async function mount({ kit, host, below, shapes, small }: Setup): Promise<EngineView> {
+  const m = await kit.mechanics()
+  const view = new EngineView(host, m.assemble(shapes), m.removal, kit.idle, m.floorY, small)
+  const { stage } = view
+  const sound = new Sound(kit.order)
+  const flows = new Flows(stage.scene, m.runs, m.opening)
+  const bar = controls(view, sound, kit.order, kit.maxRpm, flowControls(view, flows, m.flows))
   below.append(bar.element)
-  const canvas = view.stage.renderer.domElement
+  host.append(corner(view))
+  const canvas = stage.renderer.domElement
   canvas.tabIndex = 0
   canvas.setAttribute('role', 'application')
   canvas.setAttribute('aria-label', t.canvasLabel)
   canvas.addEventListener('keydown', (e) => key(view, e))
-  view.extras.push({
-    update: (v) => {
-      sound.follow(v.drive, v.paused)
-      if (v.drive.state === 'off') sound.rest()
-      return false
+  const bay = new Bay(stage.scene, m.buildBay())
+  view.extras.push(
+    flows,
+    {
+      update: (v) => {
+        sound.follow(v.drive, v.paused)
+        if (v.drive.state === 'off') sound.rest()
+        return false
+      },
+      dispose: () => sound.dispose(),
     },
-  })
-  view.extras.push(new Fire(view.stage.scene, chambers, order, crownAt), new Smoke(view.stage.scene, exhaustOutlet.at, exhaustOutlet.towards, order))
-  const bay = new Bay(view.stage.scene, buildBay())
+    new Fire(stage.scene, m.chambers, kit.order, (c, d) => m.crownAt(c, d)),
+    new Smoke(stage.scene, m.exhaustOutlet.at, m.exhaustOutlet.towards, kit.order),
+    bay,
+  )
   view.smokeVisible = false
-  view.stage.setFloorVisible(false)
-  view.stage.setLight(true)
-  view.stage.surroundings = new Box3(new Vector3(-520, 60, -560), new Vector3(640, 700, 430))
-  view.stage.view('bay', true)
-  view.stage.touchShadows()
-  view.extras.push(bay)
   view.bay = bay
   view.inCar = true
-  view.stage.controls.maxPolarAngle = 1.5
+  stage.setFloorVisible(false)
+  stage.setLight(true)
+  stage.surroundings = m.surroundings
+  stage.controls.maxPolarAngle = 1.5
   bar.update()
+  stage.resize()
+  stage.view('bay', true)
+  stage.touchShadows()
   // Shaders are prepared before the first picture, so nothing stutters later
-  await view.stage.renderer.compileAsync(view.stage.scene, view.stage.camera)
+  await stage.renderer.compileAsync(stage.scene, stage.camera)
   if (import.meta.env.DEV) {
     Object.assign(window, {
       volksmotor: {
         view, model: view.model,
         angle: (d: number) => view.setAngle(d),
         cut: (axis: 'x' | 'y' | 'z' | null, at = 0, side: 1 | -1 = 1) => view.setCut(axis === null ? null : { axis, at, side }),
-        draw: () => view.stage.renderNow(),
-        info: () => ({ ...view.stage.renderer.info.render, ready: performance.getEntriesByName('engine-ready')[0]?.startTime }),
+        draw: () => stage.renderNow(),
+        info: () => ({ ...stage.renderer.info.render, ready: performance.getEntriesByName('engine-ready')[0]?.startTime }),
       },
     })
   }
   return view
+}
+
+/** Buttons in the corner of the picture: directions to look from, and the full screen. */
+function corner(view: EngineView): HTMLElement {
+  const sides = (['start', 'front', 'back', 'intake', 'exhaust', 'top'] as const).map((name) => h('button', { type: 'button', onclick: () => {
+    view.setView(name)
+    box.open = false
+  } }, t.views[name]))
+  const box = h('details', { class: 'pop' }, h('summary', {}, icon('view'), h('span', {}, t.views.title)), h('div', { class: 'pop-list' }, ...sides))
+  const root = h('div', { class: 'corner' }, box)
+  if (document.fullscreenEnabled) {
+    root.append(h('button', { type: 'button', class: 'plain-icon', 'aria-label': t.run.full, title: t.run.full, onclick: () => {
+      void (document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen())
+    } }, icon('full')))
+  }
+  view.extras.push({ update: () => false, dispose: () => root.remove() })
+  return root
 }
 
 function key(view: EngineView, e: KeyboardEvent): void {

@@ -16,7 +16,7 @@ export const loadShapes = (light = false) => unpack(buffer(gunzipSync(readFileSy
 
 /** The engine as it was built, before its triangles were reduced. */
 export function loadExactModel() {
-  const file = readFileSync(exactModel)
+  const file = readFileSync(exactModel('blf'))
   const all = new Float32Array(buffer(file), 16384)
   let at = 0
   const shapes = (JSON.parse(file.subarray(0, 16384).toString()) as [string, number][]).map(([name, size]) => {

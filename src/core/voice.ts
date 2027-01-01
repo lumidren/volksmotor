@@ -13,10 +13,10 @@ export interface VoiceState {
   starter: boolean
 }
 
-/** Crank angle at which cylinders 1 to 4 fire */
-const FIRES = [0, 540, 180, 360]
 /** No two cylinders are quite alike. This gives the idle its beat. */
-const EVEN = [1, 0.9, 1.06, 0.95]
+const EVEN = [1, 0.9, 1.06, 0.95, 1.03, 0.92]
+/** Length of the pipes from the cylinders to the joint, in metres */
+const RUNNERS = [0.36, 0.33, 0.35, 0.4, 0.34, 0.38]
 /** How loud each resonance of the block is */
 const BODY = [1.5, 1.1, 0.8, 0.5]
 const TAU = Math.PI * 2
@@ -85,11 +85,15 @@ export class Voice {
   private whine = 0
   private seed = 1
   /** Strength of each cylinder's present pulse. It changes a little from one firing to the next. */
-  private readonly power = [1, 1, 1, 1]
-  private readonly last = [0, 0, 0, 0]
+  private readonly power: number[]
+  private readonly last: number[]
+  /** Crank angle at which each cylinder fires */
+  private readonly fires: readonly number[]
   private tick = 0
   private knock = 0
   private readonly runners: Pipe[]
+  /** Degrees between two firings */
+  private readonly beat: number
   private readonly pipe: Pipe
   private readonly box: Pipe
   private readonly muffler: Filter
@@ -102,8 +106,16 @@ export class Voice {
   private readonly injectors: Filter
   private readonly hiss: Filter
 
-  constructor(private readonly rate: number) {
-    this.runners = [0.36, 0.33, 0.35, 0.4].map((m) => new Pipe(rate, m, -0.55, 0.55))
+  constructor(
+    private readonly rate: number,
+    /** Cylinders in the order in which they fire */
+    order: readonly number[] = [1, 3, 4, 2],
+  ) {
+    this.fires = order.map((_, i) => (order.indexOf(i + 1) * 720) / order.length)
+    this.beat = 720 / order.length
+    this.power = order.map(() => 1)
+    this.last = order.map(() => 0)
+    this.runners = RUNNERS.slice(0, order.length).map((m) => new Pipe(rate, m, -0.55, 0.55))
     this.pipe = new Pipe(rate, 2.3, -0.5, 0.35)
     this.box = new Pipe(rate, 0.62, 0.32, 0.3)
     this.muffler = new Filter('low', rate, 700, 0.8)
@@ -143,7 +155,7 @@ export class Voice {
       this.fire += ((state.firing ? 1 : 0) - this.fire) * ease * 0.5
       this.starter += ((state.starter ? 1 : 0) - this.starter) * ease
       // The starter slows down against every compression
-      const drag = 1 - 0.35 * this.starter * Math.cos((this.phase / 180) * TAU)
+      const drag = 1 - 0.35 * this.starter * Math.cos((this.phase / this.beat) * TAU)
       const step = (this.rpm * 6 * drag) / this.rate
       const before = this.phase
       this.phase = (this.phase + step) % 720
@@ -151,8 +163,8 @@ export class Voice {
 
       let exhaust = 0
       let suction = 0
-      for (let c = 0; c < 4; c++) {
-        const own = (this.phase - FIRES[c]! + 720) % 720
+      for (let c = 0; c < this.fires.length; c++) {
+        const own = (this.phase - this.fires[c]! + 720) % 720
         if (own < this.last[c]!) {
           // A new cycle: no two burns are equal, least of all at idle
           this.power[c] = EVEN[c]! * (1 + this.noise() * (0.16 - 0.1 * speed))
@@ -173,10 +185,11 @@ export class Voice {
         const draw = own - 355
         if (draw > 0 && draw < 230) suction += Math.sin((draw / 230) * Math.PI)
       }
-      // Valves close with a light tick, sixteen times in a full cycle
-      if (Math.floor(this.phase / 45) !== Math.floor(before / 45)) this.tick += 0.28 + 0.2 * (this.noise() + 1)
+      // Valves close with a light tick, four times for each cylinder in a full cycle
+      const tap = this.beat / 4
+      if (Math.floor(this.phase / tap) !== Math.floor(before / tap)) this.tick += 0.28 + 0.2 * (this.noise() + 1)
       // Each injector clicks shortly after its inlet valve opens
-      const click = Math.floor((this.phase + 300) / 180) !== Math.floor((before + 300) / 180) ? 1 : 0
+      const click = Math.floor((this.phase + 300) / this.beat) !== Math.floor((before + 300) / this.beat) ? 1 : 0
       this.knock *= 1 - 1 / (this.rate * 0.0022)
       this.tick *= 1 - 1 / (this.rate * 0.0011)
 
@@ -193,7 +206,7 @@ export class Voice {
       const wind = this.hiss.run(air) * 0.018 * speed * speed
       // Starter: the pinion on the flywheel teeth, and the motor behind it
       const teeth = (this.phase / 360) * 129
-      const motor = this.starter * (0.11 * (((teeth % 1) + 1) % 1 - 0.5) + 0.05 * Math.sin(teeth * TAU * 0.5) + 0.05 * air * (1 + Math.cos((this.phase / 180) * TAU)))
+      const motor = this.starter * (0.11 * (((teeth % 1) + 1) % 1 - 0.5) + 0.05 * Math.sin(teeth * TAU * 0.5) + 0.05 * air * (1 + Math.cos((this.phase / this.beat) * TAU)))
 
       const middle = body * 0.5 + gear * 0.42 + chain + wind + motor * 0.8 + inlet * 0.7
       const gain = Math.min(1, this.rpm / 60)

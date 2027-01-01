@@ -1,13 +1,6 @@
-import type { Fact, Source } from '../engines/types'
+import { amount, type Fact, type Source } from '../engines/types'
 import { strings as t } from '../strings.en'
 import { h } from './dom'
-
-/** A value with its unit, or the words "Not confirmed". */
-export function amount(f: Fact): string {
-  if (f.value === null) return t.facts.unconfirmed
-  if (f.unit === undefined) return String(f.value)
-  return f.unit.startsWith(':') || /^°(?!C)/.test(f.unit) ? `${f.value}${f.unit}` : `${f.value} ${f.unit}`
-}
 
 /** The only place where the interface prints a number about the engine. */
 export function factRow(fact: Fact, sources: ReadonlyMap<string, Source>): HTMLElement {

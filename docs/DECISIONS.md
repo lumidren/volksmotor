@@ -60,3 +60,7 @@
 | 2027-01-01 | The owner said yes to copying `build` to `main` and publishing with GitHub Pages, and switched Pages on | Testing on a phone and a laptop | Owner |
 | 2027-01-01 | X-ray, a cut, the take-apart slider and removing a part take the engine out of the car. "In the car" closes it again | Around an open engine the bay only hides things, and the camera stood too far away | |
 | 2027-01-01 | Steps of detail that change nothing on a screen are left out, and three steps without effect are needed before detail comes back | On screens with normal pixels the first steps did nothing, so the control gave up too early | |
+| 2027-01-01 | The owner asked for more engines: R32, R36, BWA and CCZ. This replaces the rule of one engine | Each engine has its own folder with facts, sources, parts, model and flows. The menu lists an engine only when it is finished | Owner |
+| 2027-01-01 | R32 means the Golf 5 version with code BUB, R36 the Passat version with code BWS | The owner named the cars, not the codes. The Golf 4 R32 has another engine code | |
+| 2027-01-01 | One row of buttons for the ways of looking: in the car, engine, x-ray, cut, take apart, flows. Only the controls of the chosen one are shown | Before, five tabs hid what was switched on, and several could be on at once | Owner |
+| 2027-01-01 | Strokes, crank angle, cam advance and volume are behind one button | Most visitors start the engine and look. They do not need eight controls at once | |

@@ -91,6 +91,14 @@ Each was broken once, seen to fail, and restored.
 `npm run dev`, `npm run build` and the tests build the model when a fact or a builder has changed (about 20 s, four
 workers). `MODEL_SIZES=1 npm run build` also lists the largest shapes. The result is not in the repository.
 
+## Several engines
+
+Each engine is one folder in `src/engines`. Its `kit.ts` is all that the site knows about it, and `src/engines/index.ts`
+lists the finished ones for the menu. The engine before is removed from memory when another one is chosen. This was not
+tested yet with two real engines, because only the BLF is finished.
+
+Next engines: BWA, CCZ, R32 (BUB), R36 (BWS).
+
 ## Next
 
 Good next checks are the frame

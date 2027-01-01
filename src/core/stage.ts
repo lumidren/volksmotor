@@ -318,6 +318,7 @@ export class Stage {
       if (o instanceof Mesh) (o.geometry as { dispose(): void }).dispose()
     })
     this.renderer.dispose()
+    this.renderer.forceContextLoss()
     this.renderer.domElement.remove()
   }
 }

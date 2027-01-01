@@ -23,6 +23,13 @@ export interface Source {
   publisher: string
 }
 
+/** A value with its unit, or the words "Not confirmed". */
+export function amount(f: Fact): string {
+  if (f.value === null) return 'Not confirmed'
+  if (f.unit === undefined) return String(f.value)
+  return f.unit.startsWith(':') || /^°(?!C)/.test(f.unit) ? `${f.value}${f.unit}` : `${f.value} ${f.unit}`
+}
+
 /** Returns every broken rule, in plain English. An empty list means the facts are sound. */
 export function factProblems(facts: readonly Fact[], sources: readonly Source[]): string[] {
   const problems: string[] = []
