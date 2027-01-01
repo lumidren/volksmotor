@@ -192,6 +192,9 @@ export function assemble(shapes: Shapes): EngineModel {
   // Parts that lie inside the closed engine
   const inner = /^(piston|pin-clips|ring|rod|crankshaft$|crank-sprocket|crank-pulley-bush|main-|head-bolts|(intake|exhaust)-(valve|retainer|spring|lifter|follower)|(inlet|exhaust)-camshaft$|exhaust-sprocket|cam-adjuster-(housing|cover|rotor|bolt)|tensioning-rail|guide-rail|rail-pins|chain-tensioner|timing-chain|oil-pump|oil-filter$|air-filter|hot-air|sensor-g299|thermostat-\d|catalyst-core|egr-valve-plunger|throttle-plate|intake-flaps|spark-plug|fuel-pump-(tappet|plunger|spring|inlet|outlet))/
   for (const p of parts) if (inner.test(p.id)) p.hidden = [p.mesh, ...(p.more ?? [])]
+  const solid = /^(flywheel|crank-pulley|belt|alternator-rotor|coolant-pump-(pulley|impeller)|injector|spark-plug|fuel-(rail|line)|sensor-g(28|40|61|62)|cam-adjuster-valve|oil-filter-cap)/
+  const glass = /^(oil-pump-(housing|cover|bolts)|main-cap-bolts|head-bolts|catalyst-core|air-filter|hot-air|sensor-g299)/
+  for (const p of parts) p.solid = solid.test(p.id) || (inner.test(p.id) && !glass.test(p.id))
   // Moving parts inside cast no shadow, so a running engine needs no new shadows
   for (const m of parts.flatMap((p) => p.hidden ?? [])) m.castShadow = false
 

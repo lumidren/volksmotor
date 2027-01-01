@@ -62,6 +62,9 @@ const documented: Fact[] = [
   { id: 'torque-flywheel', label: 'Flywheel bolts', value: '60 Nm + 90°', ...vw('vw-flywheel-end', 'New bolts.') },
   { id: 'compression-pressure', label: 'Compression pressure, new', value: '10 to 15', unit: 'bar', ...vw('vw-compression', 'Wear limit 7 bar. Largest difference between cylinders 3 bar.') },
 
+  { id: 'torque-g28', label: 'Engine speed sender G28', value: '5 Nm', ...vw('vw-g28') },
+  { id: 'ring-sticking-distance', label: 'Piston rings often stick after', value: '100 000', unit: 'km', ...from('C', ['BLF'], ['mymotorlist-blf'], 'Reported by a database.') },
+
   // Head and valve gear
   { id: 'valve-gear', label: 'Valve operation', value: 'Roller rocker fingers with hydraulic clearance compensation', ...vw('vw-head-overview') },
   { id: 'pump-follower', label: 'Fuel pump follower', value: 'Bucket tappet', ...vw('vw-pump-blf') },
@@ -93,11 +96,16 @@ const documented: Fact[] = [
   { id: 'oil-pressure', label: 'Regulated oil pressure', value: 3.5, unit: 'bar', ...ssp('About 3.5 bar across most of the speed range.') },
   { id: 'oil-pressure-min', label: 'Oil pressure at 2000 rpm and 80 °C, at least', value: 2.0, unit: 'bar', ...vw('vw-oil-pressure', 'It must not exceed 7.0 bar at higher speed.') },
   { id: 'torque-drain-plug', label: 'Oil drain plug', value: '30 Nm', ...vw('vw-oil-parts', 'New plug with its seal.') },
+  { id: 'torque-sump', label: 'Sump bolts', value: '13 Nm', ...vw('vw-sump', 'Tighten all bolts lightly first. VW also gives a waiting time for the sealant.') },
+  { id: 'filter-bypass-pressure', label: 'Oil filter bypass valve opens at', value: 2.5, unit: 'bar', ...vw('vw-oil-parts') },
+  { id: 'oil-pump-saving', label: 'Less power to drive the oil pump, up to', value: 30, unit: '%', ...ssp() },
   { id: 'torque-filter-cap', label: 'Oil filter cap', value: '25 Nm', ...vw('vw-oil-parts') },
   { id: 'torque-oil-pump-sprocket', label: 'Oil pump sprocket bolt', value: '20 Nm + 90°', ...vw('vw-chain', 'New bolt.') },
 
   // Coolant
   { id: 'coolant-capacity', label: 'Coolant mixture, VW’s table', value: 5.6, unit: 'L', ...vw('vw-coolant', 'The amount varies with the equipment of the car.') },
+  { id: 'torque-coolant-pump', label: 'Coolant pump bolts', value: '9 Nm', ...vw('vw-coolant-pump') },
+  { id: 'torque-coolant-pulley', label: 'Coolant pump pulley bolts', value: '20 Nm', ...vw('vw-coolant-pump') },
   { id: 'thermostat-1', label: 'Thermostat 1 (head), control range', value: '87 to 102', unit: '°C', ...vw('vw-cooling-parts') },
   { id: 'thermostat-2', label: 'Thermostat 2 (block), control range', value: '103 to 120', unit: '°C', ...vw('vw-cooling-parts', 'The 2003 training document says it opens at 105 °C.') },
   { id: 'thermostat-1-opens', label: 'Thermostat 1 (head) opens at', value: 87, unit: '°C', ...ssp() },
@@ -108,12 +116,27 @@ const documented: Fact[] = [
   { id: 'fuel-pressure-low-start', label: 'Low-pressure fuel, hot and cold starts', value: 5, unit: 'bar', ...ssp() },
   { id: 'fuel-pressure-high', label: 'High-pressure fuel', value: '50 to 100', unit: 'bar', ...ssp() },
   { id: 'fuel-relief-pressure', label: 'Pressure limiting valve opens at', value: 120, unit: 'bar', ...ssp() },
+  { id: 'torque-fuel-pump', label: 'High-pressure fuel pump bolts', value: '10 Nm', ...vw('vw-pump-blf', 'Tighten all three evenly.') },
+  { id: 'torque-fuel-line', label: 'High-pressure fuel line, union nuts', value: '18 Nm', ...vw('vw-pump-blf', 'VW’s page on the pump gives 18 Nm for both nuts. Its overview of the intake manifold gives 30 and 25 Nm. Check the current manual.') },
+  { id: 'torque-g247', label: 'Fuel pressure sender G247', value: '20 Nm', ...vw('vw-intake-blf') },
   { id: 'fuel-sender-low', label: 'Low-pressure fuel sender G410', value: 'Dropped from model year 2006', ...from('A', ['BLF', 'BLP'], ['vw-intake-blf']) },
+
+  // Cars
+  { id: 'car-golf-5', label: 'Golf 5', value: '2004 to 2007', ...from('C', ['BLF'], ['mymotorlist-blf', 'wikipedia'], 'Sources differ by a year or two.') },
+  { id: 'car-golf-plus', label: 'Golf Plus', value: '2005 to 2009', ...from('C', ['BLF'], ['vw-exhaust-blf'], 'VW’s manual names this car with the BLF but gives no years. The years are not confirmed by VW.') },
+  { id: 'car-jetta-5', label: 'Jetta 5', value: '2005 to 2008', ...from('C', ['BLF'], ['mymotorlist-blf', 'auto-abc', 'wikipedia'], 'Sources differ by a year or two.') },
+  { id: 'car-passat-b6', label: 'Passat B6', value: '2005 to 2010', ...from('C', ['BLF'], ['mymotorlist-blf', 'wikipedia'], 'One database ends the list in 2008.') },
+  { id: 'car-touran', label: 'Touran', value: '2004 to 2006', ...from('C', ['BLF'], ['mymotorlist-blf', 'wikipedia'], 'Sources differ by a year or two.') },
+  { id: 'car-eos', label: 'Eos', value: '2006 to 2008', ...from('C', ['BLF'], ['wikipedia'], 'The source names the car but not the years. The years are not confirmed.') },
+  { id: 'car-audi-a3', label: 'Audi A3, second generation', value: '2004 to 2007', ...from('C', ['BLF'], ['mymotorlist-blf', 'wikipedia'], 'Sources differ by a year or two.') },
+  { id: 'car-octavia-2', label: 'Skoda Octavia 2', value: '2004 to 2008', ...from('C', ['BLF'], ['mymotorlist-blf', 'wikipedia'], 'Sources differ by a year or two.') },
 
   // Ignition and exhaust
   { id: 'plug-part-number', label: 'Spark plug, VW part number', value: '101 000 068 AA', ...vw('vw-spark', 'Check the current number with a dealer before ordering.') },
   { id: 'plug-gap', label: 'Spark plug gap', value: '1.2 to 1.5', unit: 'mm', ...vw('vw-spark') },
   { id: 'torque-spark-plug', label: 'Spark plugs', value: '25 Nm', ...from('A', family, ['vw-spark', 'vw-ignition'], 'VW’s compression test page says 30 Nm. Two of its ignition pages say 25 Nm.') },
+  { id: 'torque-g61', label: 'Knock sensor G61', value: '20 Nm', ...vw('vw-ignition', 'The value influences how the sensor works.') },
+  { id: 'torque-g39', label: 'Lambda probe G39', value: '50 Nm', ...vw('vw-exhaust-blf', 'Grease the thread only. No grease may get into the slots of the probe.') },
   { id: 'plug-interval', label: 'Spark plug interval', ...unknown('VW refers to the service booklet.') },
   { id: 'exhaust-temp-sender-blf', label: 'Exhaust temperature sender G235, BLF', value: 'Not fitted', ...from('A', ['BLF'], ['vw-exhaust-blf']) },
   { id: 'nox-sender-blf', label: 'NOx sender, BLF', value: 'Not fitted; a second lambda probe G130 is used', ...from('A', ['BLF'], ['vw-exhaust-blf']) },
