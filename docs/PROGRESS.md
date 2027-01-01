@@ -1,6 +1,6 @@
 # Progress
 
-Phase 2 is finished. The owner approved the look of phase 1 on 2027-01-01. Next is phase 3.
+Phase 3 is finished. The owner approved the look of phase 1 on 2027-01-01. Next is phase 4.
 
 ## Commands
 
@@ -18,6 +18,7 @@ In development, `window.volksmotor` sets the view for repeatable checks:
 - Phase 0: project setup, research, every fact sourced, estimated or marked not confirmed
 - Phase 1: studio, materials, block, crankshaft, main caps and shells, rods, pistons, pins, clips and rings
 - Phase 2: head, gasket, bolts, valves, springs, retainers, lifters, roller fingers, camshafts, camshaft housing, cam adjuster with its valve, chain, sprockets, rails, tensioner
+- Phase 3: flywheel, sump, oil pump, timing cover with filter, pulleys, belt, alternator, coolant pump and distribution housing with both thermostats, oil cooler, hoses, intake, throttle, engine cover, fuel pump, rail, injectors, exhaust, EGR, ignition, sensors
 - Motion from one crank angle, with run, speed, scrubber and single-degree steps
 - Cutaway along X, Y and Z with a movable plane, both sides, filled faces
 - Measurements panel with trust labels and source links
@@ -38,15 +39,15 @@ Does not match yet, or cannot be confirmed:
 ## Measured
 
 On the build machine: cloud Linux, 4 cores, no graphics card, software rendering. **Not measured on the target laptop.
-Not tested on a real phone.** Values after phase 2.
+Not tested on a real phone.** Values after phase 3.
 
 | Measure | Limit | Measured |
 |---|---|---|
-| Triangles on screen, without the shadow pass | 1,200,000 | about 860,000 |
-| Draw calls, whole engine, with the shadow pass | 400 | 248 |
+| Triangles on screen, without the shadow pass | 1,200,000 | 1,188,937 |
+| Draw calls, whole engine, with the shadow pass | 400 | 384 |
 | JavaScript, compressed | 350 KB | 156 KB |
-| Model file | none set | 4.8 MB |
-| Engine ready to draw | 3 s | 0.6 s from a local server |
+| Model file | none set | 8.0 MB |
+| Engine ready to draw | 3 s | 0.8 s from a local server |
 | Frame rate | 60 fps | Not measurable without a graphics card |
 
 Phone detail (350,000 triangles) is not built yet. It belongs to phase 7.
@@ -62,10 +63,14 @@ Each was broken once, seen to fail, and restored.
 | 11, trust and sources | Source removed from a trust A fact; a trust C torque added | 2027-01-01 |
 | 7, valve clearance | Inlet lift moved 40 degrees earlier | 2027-01-01 |
 
+## How the model is built
+
+`npm run dev`, `npm run build` and the tests build the model when a fact or a builder has changed (about 20 s, four
+workers). `MODEL_SIZES=1 npm run build` also lists the largest shapes. The result is not in the repository.
+
 ## Next
 
-Phase 3: sump, oil pump, timing cover with oil filter, coolant pump and distribution housing, manifolds, fuel pump, rail,
-injectors, exhaust, EGR, ignition, sensors, alternator and belt. Look at SSP 296 pages 4, 6, 7, 9 to 11, 14, 15, 25, 29, 31 to 33 first.
+Phase 4: hover, select, part list, search, links to parts, explode, remove and put back.
 
 ## Known problems
 

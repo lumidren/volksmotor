@@ -35,3 +35,12 @@
 | 2027-01-01 | The piston crown has a raised ridge with two hollows. Its height is calculated so that the chamber holds 36.3 cc | VW's sketch shows the ridge; the volume follows from 12:1 | SSP 296 drawing 029 |
 | 2027-01-01 | Valve lift, opening time, valve angle and cam size are estimates | No source found. The valve angle was checked against the sketch and the spark plug, and the cams fit through their bearings | SSP 296 pages 17, 25 |
 | 2027-01-01 | Shapes that are estimated in phase 2: head coolant passages, port curves, bolt positions, camshaft housing ribs and ears, rails, tensioner body, adjuster inside, finger and lifter details | The drawings show them from one side or in outline only | SSP 296 pages 8, 16, 17, 25; workshop manual drawings N15-0650, N15-0685 |
+| 2027-01-01 | Coolant parts, EGR, intake, exhaust and belt drive follow VW's workshop drawings, which name the BLF | They show this engine and not only the BAG | N19-0415, N19-0457, N26-0533, N26-10090, N24-10363, N24-1579, N13-0827 |
+| 2027-01-01 | The belt is routed for a car without air conditioning | The list of parts has no air conditioning compressor, and VW has a drawing of this routing | N13-0827 |
+| 2027-01-01 | Only the starter catalyst is modelled, as "catalyst". The second one sits under the floor of the car | VW shows two in a row | `vw-exhaust-blf` |
+| 2027-01-01 | Sender G410 is modelled, although VW dropped it from model year 2006 | The list of parts asks for it. Its page will say so | `vw-intake-blf` |
+| 2027-01-01 | The engine cover has a plain panel without the VW badge | Brand rule | |
+| 2027-01-01 | Hoses are modelled only between parts of the engine. Connections to radiator, heater and tank end as open spigots | Those parts belong to the car | N19-0457 |
+| 2027-01-01 | Oil pump: six lobes inside seven, chain 54 links, sprockets 18 and 27. Speed ratio estimated | The lobes are counted in VW's drawing; the sprockets are measured from it | SSP 296 drawings 013 to 015 |
+| 2027-01-01 | Shapes that are estimated in phase 3: all sizes of the outside parts, the sender G28, alternator bracket, oil cooler inside, EGR inside, hot air regulator, pipe routes | The drawings have no scale and show one side | SSP 296 pages 4 to 17, 25, 29 to 33 |
+| 2027-01-01 | The collision test uses the exact model, the other tests use the shipped one | Simplifying may move a surface by 0.05 mm, bearing gaps are 0.03 mm | |
