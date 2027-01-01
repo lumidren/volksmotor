@@ -1,7 +1,7 @@
 # Progress
 
-All phases are finished. Work stops here until the owner decides about publishing. Nothing is on `main`, there is no
-pull request, and GitHub Pages is off.
+All phases are finished. On 2027-01-01 the owner said yes to copying `build` to `main` and publishing with GitHub Pages.
+Every push to `main` runs all checks and then publishes (`.github/workflows/pages.yml`). Work continues on `build`.
 
 ## Commands
 
@@ -90,7 +90,7 @@ workers). `MODEL_SIZES=1 npm run build` also lists the largest shapes. The resul
 
 ## Next
 
-The owner decides: publish on GitHub Pages, merge to `main`, or change something first. Good next checks are the frame
+Good next checks are the frame
 rate on a real laptop, a real phone, and the sound by ear.
 
 ## Known problems

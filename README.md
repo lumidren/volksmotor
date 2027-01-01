@@ -2,7 +2,7 @@
 
 **Every modern VW engine, part by part, in 3D.**
 
-Status: the first engine is complete and can be used on a local computer. It is not published as a website yet.
+Status: the first engine is complete. Website: https://lumidren.github.io/volksmotor/
 The speed has not been measured on a computer with a graphics card, and nothing has been tested on a real phone.
 
 ![The engine in the car](docs/shots/phase-7-in-the-car.jpg)
