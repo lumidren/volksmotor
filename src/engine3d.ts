@@ -33,8 +33,10 @@ export async function mount({ host, below, shapes, small, idle, order }: Setup):
   const flows = new Flows(view.stage.scene, runs, opening)
   view.extras.push(flows)
   const place = [true, false].map((car) => h('button', { type: 'button', onclick: () => view.setPlace(car) }, car ? t.place.car : t.place.alone))
-  const bar = controls(view, sound, order, flowControls(view, flows, fact), h('div', { class: 'group' }, h('span', { class: 'quiet' }, t.place.title), ...place, h('p', { class: 'small quiet' }, t.place.note)), () => {
-    place.forEach((b, i) => b.setAttribute('aria-pressed', String((i === 0) === (view.bay?.on ?? false))))
+  const flowBar = flowControls(view, flows, fact)
+  const bar = controls(view, sound, order, flowBar.element, h('div', { class: 'group' }, h('span', { class: 'quiet' }, t.place.title), ...place, h('p', { class: 'small quiet' }, t.place.note)), () => {
+    place.forEach((b, i) => b.setAttribute('aria-pressed', String((i === 0) === view.inCar)))
+    flowBar.update()
   })
   below.append(bar.element)
   const canvas = view.stage.renderer.domElement
@@ -59,6 +61,8 @@ export async function mount({ host, below, shapes, small, idle, order }: Setup):
   view.stage.touchShadows()
   view.extras.push(bay)
   view.bay = bay
+  view.inCar = true
+  view.stage.controls.maxPolarAngle = 1.5
   bar.update()
   // Shaders are prepared before the first picture, so nothing stutters later
   await view.stage.renderer.compileAsync(view.stage.scene, view.stage.camera)
@@ -88,7 +92,7 @@ function key(view: EngineView, e: KeyboardEvent): void {
     '+': () => stage.nudge(0, 0, 0.9),
     '=': () => stage.nudge(0, 0, 0.9),
     '-': () => stage.nudge(0, 0, 1.1),
-    '0': () => stage.view('start'),
+    '0': () => view.setView(view.inCar ? 'bay' : 'start'),
     ' ': () => (view.drive.turning ? view.setPaused(!view.paused) : undefined),
   }
   const action = act[e.key]

@@ -103,12 +103,18 @@ export class Flows implements Extra {
     if (on) this.on.add(flow)
     else this.on.delete(flow)
     // Nothing of a flow can be seen from outside
-    if (on && view.section.current === null && view.apart.closed) view.setGlass(true)
+    if (on && view.apartAmount > 0) view.setApart(0)
+    if (on && view.section.current === null) view.setGlass(true)
     view.stage.invalidate()
   }
 
   update(view: EngineView, seconds: number): boolean {
-    const show = this.on.size > 0 && view.apart.closed && view.engineOpen
+    if (this.on.size > 0 && !view.engineOpen) {
+      // Someone closed the engine, so the flows end as well
+      this.on.clear()
+      view.changed()
+    }
+    const show = this.on.size > 0 && view.apart.amount === 0
     for (const [flow, mesh] of this.meshes) mesh.visible = show && this.on.has(flow)
     if (!show) return false
     const dt = view.paused ? 0 : Math.min(seconds, 0.05)

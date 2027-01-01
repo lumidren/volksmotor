@@ -35,6 +35,8 @@ export class Sound {
     if (typeof AudioWorkletNode === 'undefined') return
     const context = new AudioContext({ latencyHint: 'interactive' })
     this.context = context
+    // Some phones only start it when it is asked for during the touch itself
+    void context.resume()
     context.audioWorklet.addModule(workletUrl).then(() => {
       this.node = new AudioWorkletNode(context, 'engine-voice', { numberOfInputs: 0, outputChannelCount: [2] })
       this.gain = context.createGain()

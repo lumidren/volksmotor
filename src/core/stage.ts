@@ -5,7 +5,7 @@ import {
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js'
 
 import { setGrain } from './materials'
-import { Governor, levels, type Level } from './quality'
+import { Governor, levelsFor, type Level } from './quality'
 
 const BACKGROUND = '#0E0F11'
 
@@ -31,7 +31,7 @@ export class Stage {
   private readonly key: DirectionalLight
   /** What the views show */
   private boxes: readonly Box3[] = []
-  private flight: { from: Vector3; to: Vector3; targetFrom: Vector3; targetTo: Vector3; start: number } | null = null
+  private flight: { from: Vector3; to: Vector3; targetFrom: Vector3; targetTo: Vector3; start: number; direction: Vector3 } | null = null
   private wanted = true
   private frame = 0
   private last = 0
@@ -44,6 +44,7 @@ export class Stage {
   afterDraw: () => void = () => undefined
   onLevel: (level: Level) => void = () => undefined
   readonly governor: Governor
+  private readonly levels: readonly Level[]
   private steady = false
 
   constructor(
@@ -51,7 +52,8 @@ export class Stage {
     private readonly calm: () => boolean,
     small: boolean,
   ) {
-    this.governor = new Governor(small ? 2 : 0)
+    this.levels = levelsFor(window.devicePixelRatio, small)
+    this.governor = new Governor(0, this.levels.length - 1)
     this.renderer = new WebGLRenderer({ antialias: true, stencil: true, powerPreference: 'high-performance' })
     const r = this.renderer
     r.toneMapping = ACESFilmicToneMapping
@@ -154,11 +156,11 @@ export class Stage {
     this.flyTo(directions[name].clone().normalize(), name === 'bay' && this.surroundings ? [this.surroundings] : this.boxes, 1, instantly)
   }
 
-  /** Keeps the direction and shows all of a box, such as the engine while it comes apart. */
-  follow(boxes: readonly Box3[]): void {
+  /** Shows all of the boxes, such as the engine while it comes apart. Keeps the direction, or takes that of a view. */
+  follow(boxes: readonly Box3[], from?: ViewName): void {
     this.boxes = boxes
     this.controls.maxDistance = Math.max(6000, boxes.reduce((all, b) => all.union(b), new Box3()).getSize(new Vector3()).length() * 3)
-    this.flyTo(this.direction(), boxes, 1)
+    this.flyTo(from ? directions[from].clone().normalize() : this.direction(), boxes, 1)
   }
 
   /** Moves towards one part, without turning the picture. */
@@ -170,7 +172,9 @@ export class Stage {
     this.flyTo(this.direction(), [box], 1.35)
   }
 
+  /** Direction towards the camera. On the way somewhere: the one in which it will arrive. */
   private direction(): Vector3 {
+    if (this.flight) return this.flight.direction.clone()
     return this.camera.position.clone().sub(this.controls.target).normalize()
   }
 
@@ -198,7 +202,7 @@ export class Stage {
       this.controls.target.copy(target)
       this.controls.update()
     } else {
-      this.flight = { from: this.camera.position.clone(), to, targetFrom: this.controls.target.clone(), targetTo: target, start: performance.now() }
+      this.flight = { from: this.camera.position.clone(), to, targetFrom: this.controls.target.clone(), targetTo: target, start: performance.now(), direction }
     }
     this.invalidate()
   }
@@ -256,7 +260,7 @@ export class Stage {
   }
 
   get level(): Level {
-    return levels[this.governor.level]!
+    return this.levels[this.governor.level]!
   }
 
   private applyLevel(): void {
@@ -297,6 +301,8 @@ export class Stage {
   resize(): void {
     const { clientWidth: w, clientHeight: h } = this.host
     if (w === 0 || h === 0) return
+    // The pixel density changes when someone zooms the page
+    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, this.level.pixels))
     this.renderer.setSize(w, h)
     this.camera.aspect = w / h
     this.camera.updateProjectionMatrix()

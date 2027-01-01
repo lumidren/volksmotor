@@ -50,10 +50,11 @@ export function flowControls(view: EngineView, flows: Flows, fact: (id: string) 
   }
   update()
   const group = (...c: (Node | string)[]) => h('div', { class: 'group' }, ...c)
-  return h('div', { class: 'stack' },
+  const element = h('div', { class: 'stack' },
     group(...buttons.values(), h('button', { type: 'button', onclick: every(true) }, t.flows.all), h('button', { type: 'button', onclick: every(false) }, t.flows.none)),
     h('div', { class: 'bar' }, group(h('span', { class: 'quiet' }, t.flows.coolant), ...coolant), group(h('span', { class: 'quiet' }, t.flows.oil), ...oil)),
     text,
     h('p', { class: 'small quiet' }, `${t.flows.note} ${t.flows.dotted}`),
   )
+  return { element, update }
 }

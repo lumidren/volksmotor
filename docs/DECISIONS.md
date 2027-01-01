@@ -57,3 +57,6 @@
 | 2027-01-01 | Torques that VW shows only as numbers on a drawing without a name are left out | It is not clear which bolt they belong to | |
 | 2027-01-01 | Power and torque are two charts, not one with two scales | Two scales in one chart make lines cross where nothing crosses | |
 | 2027-01-01 | Idle speed of the animation is the middle of VW's range. Starting, flare and fading speed are made up | They only shape the animation and the sound | `vw-injection-data` |
+| 2027-01-01 | The owner said yes to copying `build` to `main` and publishing with GitHub Pages, and switched Pages on | Testing on a phone and a laptop | Owner |
+| 2027-01-01 | X-ray, a cut, the take-apart slider and removing a part take the engine out of the car. "In the car" closes it again | Around an open engine the bay only hides things, and the camera stood too far away | |
+| 2027-01-01 | Steps of detail that change nothing on a screen are left out, and three steps without effect are needed before detail comes back | On screens with normal pixels the first steps did nothing, so the control gave up too early | |

@@ -5,6 +5,8 @@ import type { EngineView, Extra } from './engineView'
 export class Bay implements Extra {
   private shown = 1
   private wanted = 1
+  /** What stands around the engine. It hides the engine from a click */
+  readonly meshes: readonly Mesh[]
   private readonly materials: Material[]
   private readonly rest = new Map<Material, number>()
 
@@ -12,23 +14,17 @@ export class Bay implements Extra {
     root: Object3D,
     private readonly group: Group,
   ) {
-    const all = new Set<Material>()
+    const meshes: Mesh[] = []
     group.traverse((o) => {
-      if (!(o instanceof Mesh)) return
-      all.add(o.material as Material)
-      o.raycast = () => undefined
+      if (o instanceof Mesh) meshes.push(o)
     })
-    this.materials = [...all]
+    this.meshes = meshes
+    this.materials = [...new Set(meshes.map((m) => m.material as Material))]
     for (const m of this.materials) this.rest.set(m, m.transparent ? m.opacity : 1)
     root.add(group)
   }
 
-  get on(): boolean {
-    return this.wanted === 1
-  }
-
-  show(on: boolean, view: EngineView): void {
-    if (this.on === on) return
+  private show(on: boolean, view: EngineView): void {
     this.wanted = on ? 1 : 0
     view.smokeVisible = !on
     view.stage.setFloorVisible(!on)
@@ -37,8 +33,8 @@ export class Bay implements Extra {
   }
 
   update(view: EngineView, seconds: number): boolean {
-    // Anything that opens the engine takes it out of the car
-    if (this.on && view.engineOpen) this.show(false, view)
+    const on = view.inCar && !view.engineOpen
+    if (on !== (this.wanted === 1)) this.show(on, view)
     if (this.shown === this.wanted) return false
     const step = Math.min(seconds, 0.05) * 2.6
     this.shown = this.wanted > this.shown ? Math.min(1, this.shown + step) : Math.max(0, this.shown - step)

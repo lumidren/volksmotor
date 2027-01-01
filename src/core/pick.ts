@@ -1,4 +1,4 @@
-import { DoubleSide, InstancedMesh, Matrix4, Ray, Raycaster, Vector2, type PerspectiveCamera } from 'three'
+import { DoubleSide, InstancedMesh, Matrix4, Ray, Raycaster, Vector2, type BufferGeometry, type Mesh, type PerspectiveCamera } from 'three'
 import { MeshBVH } from 'three-mesh-bvh'
 import type { Cut } from './section'
 import { meshesOf, type EngineModel, type EnginePart } from './model'
@@ -8,8 +8,16 @@ const local = new Ray()
 const inverse = new Matrix4()
 const own = new Matrix4()
 
-/** Finds the part under a point of the picture. Points run from -1 to 1. */
-export function pick(x: number, y: number, camera: PerspectiveCamera, model: EngineModel, cut: Cut | null, glass: (part: EnginePart) => boolean): EnginePart | null {
+/** Search tree of a shape. It is built when it is first needed. */
+export const treeOf = (g: BufferGeometry): MeshBVH => (g.boundsTree ??= new MeshBVH(g, { indirect: true })) as MeshBVH
+
+/**
+ * Finds the part under a point of the picture. Points run from -1 to 1.
+ * Nothing is found behind the things `around` the engine, such as a battery.
+ */
+export function pick(
+  x: number, y: number, camera: PerspectiveCamera, model: EngineModel, cut: Cut | null, glass: (part: EnginePart) => boolean, around: readonly Mesh[] = [],
+): EnginePart | null {
   caster.setFromCamera(new Vector2(x, y), camera)
   const { ray } = caster
   // The plane takes away one end of the ray
@@ -39,9 +47,7 @@ export function pick(x: number, y: number, camera: PerspectiveCamera, model: Eng
         }
         local.copy(ray).applyMatrix4(inverse.invert())
         if (!local.intersectsBox(g.boundingBox!)) continue
-        // Search trees are built when a shape is first needed
-        const tree = (g.boundsTree ??= new MeshBVH(g, { indirect: true })) as MeshBVH
-        const hit = tree.raycastFirst(local, DoubleSide, near, Math.min(far, into.d))
+        const hit = treeOf(g).raycastFirst(local, DoubleSide, near, Math.min(far, into.d))
         if (hit && hit.distance < into.d) {
           into.d = hit.distance
           into.part = part
@@ -49,5 +55,10 @@ export function pick(x: number, y: number, camera: PerspectiveCamera, model: Eng
       }
     }
   }
-  return best.solid.part ?? best.glass.part
+  const found = best.solid.part ? best.solid : best.glass
+  for (const mesh of around) {
+    local.copy(ray).applyMatrix4(inverse.copy(mesh.matrixWorld).invert())
+    if (treeOf(mesh.geometry).raycastFirst(local, DoubleSide, near, found.d)) return null
+  }
+  return found.part
 }

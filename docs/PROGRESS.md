@@ -1,7 +1,8 @@
 # Progress
 
 All phases are finished. On 2027-01-01 the owner said yes to copying `build` to `main` and publishing with GitHub Pages.
-Every push to `main` runs all checks and then publishes (`.github/workflows/pages.yml`). Work continues on `build`.
+The site is live: https://lumidren.github.io/volksmotor/. Every push to `main` runs all checks and then publishes
+(`.github/workflows/pages.yml`). Work continues on `build`.
 
 ## Commands
 
@@ -71,6 +72,8 @@ Not tested on a real phone. The sound was checked by its frequencies, not by ear
 
 How 60 frames per second are protected: hidden parts are not drawn, shadows are drawn only when something moves apart,
 only parts that the cut goes through are clipped, and detail goes down step by step when frames are late.
+Phones start with 1.5 drawn pixels for each screen pixel and the light model. The search for parts under a finger is
+prepared while nothing moves.
 
 ## Tests broken on purpose
 

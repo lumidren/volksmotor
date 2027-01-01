@@ -8,7 +8,7 @@ import { displayStep, wrap } from './kinematics'
 import { glassMaterial } from './materials'
 import { meshesOf, type EngineModel, type EnginePart, type EngineState } from './model'
 import { exchange } from './pack'
-import { pick } from './pick'
+import { pick, treeOf } from './pick'
 import type { Level } from './quality'
 import { Section, worldBox, type Cut, type CutAxis } from './section'
 import { Stage, type ViewName } from './stage'
@@ -40,6 +40,8 @@ export class EngineView {
   glass = false
   /** The car around the engine, if there is one */
   bay: Bay | null = null
+  /** The engine sits in the car. Opening it in any way takes it out */
+  inCar = false
   /** Shows the burning also while the crankshaft is turned by hand */
   burnByHand = true
   /** The end of the exhaust is in view and not hidden in a car */
@@ -89,6 +91,7 @@ export class EngineView {
     this.stage.beforeDraw = () => this.place()
     this.stage.afterDraw = () => this.outline.draw(this.stage.renderer, this.stage.scene, this.stage.camera)
     this.listen()
+    this.growTrees()
   }
 
   // ------------------------------------------------------------ motion
@@ -208,7 +211,10 @@ export class EngineView {
   setApart(amount: number): void {
     const before = this.wantedApart
     this.wantedApart = Math.min(1, Math.max(0, amount))
-    if ((before === 0) !== (this.wantedApart === 0) || this.wantedApart > 0) this.stage.follow(this.wantedApart === 0 ? [this.range] : this.apart.boxesAt(this.wantedApart))
+    const left = this.wantedApart > 0 && this.leaveCar()
+    if ((before === 0) !== (this.wantedApart === 0) || this.wantedApart > 0) {
+      this.stage.follow(this.wantedApart === 0 ? [this.range] : this.apart.boxesAt(this.wantedApart), left ? 'start' : undefined)
+    }
     this.stage.invalidate()
     this.changed()
   }
@@ -222,6 +228,7 @@ export class EngineView {
       this.stage.invalidate()
       return blockers
     }
+    this.leaveCar()
     for (const n of this.apart.carried(id)) if (!this.apart.off.has(n)) this.fly(n, 1)
     this.history.push(id)
     this.changed()
@@ -253,16 +260,21 @@ export class EngineView {
     this.stage.invalidate()
   }
 
-  /** Everything back in place, closed and seen from the start position. */
-  reset(): void {
+  /** Puts every part back, also those that were taken off one by one. */
+  private putTogether(): void {
     for (const id of [...this.apart.off.keys()]) this.fly(id, 0)
     this.history.length = 0
     this.wantedApart = 0
+    this.stage.follow([this.range])
+  }
+
+  /** Everything back in place, closed and seen from the start position. */
+  reset(): void {
+    this.putTogether()
     this.setCut(null)
     this.setGlass(false)
     this.select(null)
-    this.stage.view('start')
-    this.changed()
+    this.setView('start')
   }
 
   // ------------------------------------------------------------ looking inside
@@ -271,6 +283,7 @@ export class EngineView {
     this.glassBySelection = on && bySelection
     if (this.glass === on) return
     this.glass = on
+    if (on && this.leaveCar() && !bySelection) this.stage.view('start')
     this.section.usePlain()
     for (const p of this.model.parts) {
       if (p.solid) continue
@@ -303,6 +316,7 @@ export class EngineView {
     }
     const was = this.section.current !== null
     this.section.set(cut)
+    if (cut && this.leaveCar()) this.stage.view('start')
     if (was !== (cut !== null)) {
       const planes: Plane[] | null = cut ? [this.section.plane] : null
       this.outline.planes = planes
@@ -314,15 +328,31 @@ export class EngineView {
     this.changed()
   }
 
+  /** Takes the engine out of the car, because it is being opened. Returns whether it was in there. */
+  private leaveCar(): boolean {
+    if (!this.inCar) return false
+    this.inCar = false
+    this.stage.controls.maxPolarAngle = Math.PI
+    return true
+  }
+
   /** Shows the engine in the car or alone on the studio floor. */
   setPlace(inCar: boolean): void {
-    this.bay?.show(inCar && !this.engineOpen, this)
-    this.stage.view(inCar ? 'bay' : 'start')
+    if (!inCar) return this.setView('start')
+    // Only a closed engine fits into the car
+    this.setGlass(false)
+    this.setCut(null)
+    this.putTogether()
+    this.inCar = true
+    // Nobody looks at a car from under the road
+    this.stage.controls.maxPolarAngle = 1.5
+    this.stage.view('bay')
     this.changed()
   }
 
   setView(name: ViewName): void {
-    if (name !== 'bay') this.bay?.show(false, this)
+    if (name === 'bay') return this.setPlace(true)
+    this.leaveCar()
     this.stage.view(name)
     this.changed()
   }
@@ -356,8 +386,23 @@ export class EngineView {
     const r = this.stage.renderer.domElement.getBoundingClientRect()
     const x = ((clientX - r.left) / r.width) * 2 - 1
     const y = 1 - ((clientY - r.top) / r.height) * 2
-    return pick(x, y, this.stage.camera, this.model, this.section.current, (p) => this.glass && !p.solid)
+    return pick(x, y, this.stage.camera, this.model, this.section.current, (p) => this.glass && !p.solid, this.inCar ? this.bay?.meshes : undefined)
   }
+
+  /** Prepares the search for parts while nothing moves, so that the first touch does not stutter. */
+  private growTrees(): void {
+    clearTimeout(this.growing)
+    const next = () => {
+      const shapes = [...this.model.parts.flatMap(meshesOf), ...(this.bay?.meshes ?? [])].map((m) => m.geometry)
+      const bare = shapes.find((g) => !g.boundsTree)
+      if (!bare) return
+      const busy = this.drive.turning || this.apart.amount !== this.wantedApart || this.flights.size > 0
+      if (!busy) treeOf(bare)
+      this.growing = window.setTimeout(next, busy ? 700 : 30)
+    }
+    this.growing = window.setTimeout(next, 900)
+  }
+  private growing = 0
 
   /** Called when the part under the pointer changes, with the place of the pointer */
   onHover: (part: EnginePart | null, x: number, y: number) => void = () => undefined
@@ -422,6 +467,7 @@ export class EngineView {
     this.apart.layout()
     this.movedParts()
     this.stage.governor.clear()
+    this.growTrees()
     this.stage.invalidate()
   }
 
@@ -431,6 +477,7 @@ export class EngineView {
   }
 
   dispose(): void {
+    clearTimeout(this.growing)
     this.outline.dispose()
     this.section.dispose()
     this.stage.dispose()

@@ -8,7 +8,7 @@ export interface Level {
   full: boolean
 }
 
-export const levels: readonly Level[] = [
+const steps: readonly Level[] = [
   { pixels: 2, grain: true, full: true },
   { pixels: 1.5, grain: true, full: true },
   { pixels: 1.25, grain: true, full: false },
@@ -18,61 +18,84 @@ export const levels: readonly Level[] = [
   { pixels: 0.65, grain: false, full: false },
 ]
 
-const WINDOW = 40
+/** The steps that make a difference on this screen. Small devices never get the full model. */
+export function levelsFor(pixelRatio: number, small: boolean): Level[] {
+  const all = small ? steps.slice(1).map((l) => ({ ...l, full: false })) : [...steps]
+  const look = (l: Level) => [Math.min(pixelRatio, l.pixels), l.grain, l.full].join()
+  return all.filter((l, i) => i === 0 || look(l) !== look(all[i - 1]!))
+}
+
+/** A window ends after this many frames, or after this time when frames are slow */
+const FRAMES = 40
+const SECONDS = 1.2
+const FEWEST = 6
 /** A little over one frame at 60 per second */
 const LATE = 1 / 56
+/** So slow that one step at a time would take too long */
+const VERY_LATE = 1 / 30
 
 /**
  * Keeps the picture at 60 frames per second by giving up detail. It looks at
- * the middle value of 40 frames, so one slow frame changes nothing, and it
- * needs two slow windows in a row. If a step down does not help, the limit is
- * not the drawing (a 50 Hz screen, for example) and the step is taken back.
+ * the middle value of a window of frames, so one slow frame changes nothing,
+ * and it needs two slow windows in a row. If three steps down do not help, the
+ * limit is not the drawing (a 50 Hz screen or a phone that saves its battery,
+ * for example) and the detail comes back.
  */
 export class Governor {
   private readonly times: number[] = []
+  private total = 0
   private slow = 0
   private before = 0
+  private failed = 0
+  /** Level before the steps that have not helped so far */
+  private good: number
   private stopped = false
   /** Frames per second over the last window, or null before there is one */
   fps: number | null = null
 
   constructor(
     public level: number,
-    private readonly last = levels.length - 1,
-  ) {}
+    private readonly last: number,
+  ) {
+    this.good = level
+  }
 
   /** Takes the time of one frame. Returns true if the level has changed. */
   frame(seconds: number): boolean {
-    // A pause in drawing is not a slow frame
-    if (seconds > 0.25) return false
+    // Nobody drew for a while, for example because the page was in the background
+    if (seconds > 1) return false
     this.times.push(seconds)
-    if (this.times.length < WINDOW) return false
-    const middle = [...this.times].sort((a, b) => a - b)[WINDOW >> 1]!
-    this.fps = WINDOW / this.times.reduce((a, b) => a + b, 0)
+    this.total += seconds
+    const n = this.times.length
+    if (n < FRAMES && (n < FEWEST || this.total < SECONDS)) return false
+    const middle = [...this.times].sort((a, b) => a - b)[n >> 1]!
+    this.fps = n / this.total
     this.times.length = 0
+    this.total = 0
     if (this.stopped) return false
     if (this.before > 0) {
       const helped = middle < this.before * 0.93
       this.before = 0
-      if (!helped && middle > LATE && this.level > 0 && ++this.failed >= 2) {
+      if (helped || middle <= LATE) this.failed = 0
+      else if (++this.failed >= 3) {
         this.stopped = true
-        this.level = Math.max(0, this.level - 2)
+        this.level = this.good
         return true
       }
-      if (helped) this.failed = 0
     }
     this.slow = middle > LATE ? this.slow + 1 : 0
     if (this.slow < 2 || this.level >= this.last) return false
     this.slow = 0
     this.before = middle
-    this.level++
+    if (this.failed === 0) this.good = this.level
+    this.level = Math.min(this.last, this.level + (middle > VERY_LATE ? 2 : 1))
     return true
   }
-  private failed = 0
 
   /** Forgets the frames so far, for example after a pause or while something loads. */
   clear(): void {
     this.times.length = 0
+    this.total = 0
     this.slow = 0
   }
 }

@@ -137,6 +137,7 @@ footer { background: var(--panel); color: var(--quiet); font-size: 13px; padding
   .tabs button { padding: 0 6px; }
   .rows p { white-space: normal; }
   .rows .bar { max-height: 30vh; overflow-y: auto; }
+  .group.off { display: none; }
   .reading.wide { min-width: 0; }
   input[type='range'] { width: 120px; }
   .slider.long input { width: calc(100vw - 130px); }
