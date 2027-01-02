@@ -87,4 +87,12 @@
 | 2027-01-02 | R32: the animation moves only the inlet adjuster | The text of the part says so |  |
 | 2027-01-02 | R32: no secondary air system, no crankcase ventilation hose, no second water pump, no air conditioning compressor | No drawing of their places was found, or they belong to the car. The engine data names the secondary air system, and the reported faults name the second pump |  |
 | 2027-01-02 | R32: no power curve | No source shows one for the BUB |  |
+| 2027-01-02 | R36: 350 Nm and 11.4 to 1 | A magazine test and a data page about the car agree on 350 Nm, a data page and a database on 11.4. One database says 400 Nm, and VW's document gives 12 to 1 for the version with less power | `goauto-r36`, `km77-r36`, `mymotorlist-bws` |
+| 2027-01-02 | R36: what VW's document 823603 says is labelled "V6 FSI", not BWS | It describes the 3.6 with 206 kW and names no engine codes | `ssp823603` |
+| 2027-01-02 | R36: journals, valve lengths and height of the head are taken over from the R32 and labelled BUB | No page about the 3.6 that could be opened gives them | `vw-crank-bub`, `vw-valves-bub`, `vw-valve-gear-bub` |
+| 2027-01-02 | R36: the cam chain has 98 links, two more than on the R32 | It also runs past the wheel of the fuel pump. Numbers of teeth and places are measured from VW's drawing, which has no scale | `ssp823603`, page 26 |
+| 2027-01-02 | R36: the lower injectors stand at 12 degrees and the upper ones at 24 degrees | VW says which cylinders are fed from below and above the intake flange. The angles are chosen so that they reach the chambers and pass the ports | `ssp823603`, page 18 |
+| 2027-01-02 | R36: three oil drains instead of one central duct, a smaller oil tank, no oil separator in the cover | Simplifications. The texts of the parts say so | `ssp823603` |
+| 2027-01-02 | R36: no power curve | VW's graph is for the version with 206 kW | `ssp823603`, page 3 |
+| 2027-01-02 | The flange of the crankshaft on both VR6 engines fits through its seal, and the head has water under the long ports | Found by the tests for taking apart and for the flows, and changed in the model |  |
 | 2027-01-02 | Texts that only explain how a part works may be used for several engines. A text that rests on a document may not | So nothing that VW wrote about one engine is shown for another |  |

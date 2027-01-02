@@ -103,20 +103,21 @@ BLF and BWA, three times each way: the number of shapes and textures in memory i
 | 2.0 TFSI BWA | Finished on branch `build`, not live |
 | 2.0 TSI CCZA and CCZB | Finished on branch `build`, not live |
 | R32, 3.2 VR6 BUB | Finished on branch `build`, not live |
-| R36, code BWS | Being built on the same VR6 parts |
+| R36, 3.6 VR6 FSI BWS | Finished on branch `build`, not live |
 
 The BWA assembled takes 209 draw calls, in x-ray 408. The CCZ takes 198 assembled, with 1,070,000 triangles. Its first drawing in x-ray takes more, because of the shadow.
-Checked in a browser without a graphics card, so the frame rate says nothing.
+The two VR6 engines take 182 and 195 draw calls assembled, with at most 963,000 triangles. In x-ray they take up to 483 draw calls and 1,670,000 triangles, which is
+above the limit of 1,200,000 that is met everywhere else. Checked in a browser without a graphics card, so the frame rate says nothing.
 
 ## Measurements for the two VR6 engines
 
-The R32 is built from these. Everything is in millimetres, as [z, y] from the middle of the crankshaft or above the deck.
+Both are built from these. Everything is in millimetres, as [z, y] from the middle of the crankshaft or above the deck.
 
 - R32, code BUB: VW's Golf 5 manual names it (3189 cc, 84.0 x 95.9, angle 15 degrees, 10.85 to 1, 184 kW at 6300, 320 Nm at 2500 to
   3000, order 1-5-3-6-2-4, main journals 59.958 to 59.978, conrod journals 53.958 to 53.978, head at least 139.9 high).
   https://workshop-manuals.com/volkswagen/golf-mk5/power_unit/6-cylinder_injection_engine/
 - R36, code BWS: no page of VW names it. Self-study program 823603 describes the 3.6 with 89 x 96.4, 10.6 degrees and an offset of 22.
-  Databases disagree about its torque (350 or 400 Nm) and compression (11.4 or 12).
+  Two pages about the Passat R36 give 220 kW at 6600, 350 Nm at 2400 to 5300 and 11.4 to 1.
   https://www.vaglinks.com/Docs/SSP/VWUSA.COM_SSP_823603_3.2L-3.6L_VR6_FSI_Engine.pdf
 - Cylinders: both rows stand outwards from the crankshaft by the offset and lean outwards by half the angle. The deck is flat and level, so
   the crowns of the pistons are slanted. Cylinders 2, 4 and 6 stand on the intake side, 1, 3 and 5 on the exhaust side.
@@ -137,6 +138,7 @@ rate on a real laptop, a real phone, and the sound by ear.
 
 ## Known problems
 
+- Both VR6 engines draw more triangles in x-ray than planned, see above. The picture lowers its detail by itself when it gets slow.
 - Phones draw about 560,000 triangles in x-ray and when everything is apart. The limit was 350,000.
 - Most oil drillings are not in the metal. Their way is drawn as dots and labelled as estimated.
 - The search for parts that block each other tests one of every repeated part, not all copies.

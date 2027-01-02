@@ -1,12 +1,11 @@
 import { Assembly } from '../../../core/assembly'
 import type { EngineModel } from '../../../core/model'
-import { phase } from '../../fours/phase'
 import { tappetHeight } from '../../fours/valvetrain'
 import { addVrCore } from '../../vr6/core'
 import { addVrOuter } from '../../vr6/outer'
 import { dim } from '../facts'
 import { layout as L } from './layout'
-import { airways, chains, pumpBase, pumpCam, pumpLean, pumpPlace, pumpShaft, rotors, shaftAt } from './places'
+import { airways, chains, pumpBase, pumpCam, pumpPlace, pumpShaft, pumpTurn, pumpWheelAt, rotors, shaftAt } from './places'
 import type { Shapes } from './shapes'
 import { thermostatPlace, thermostatWay } from '../../vr6/thermostat'
 
@@ -29,7 +28,7 @@ export function assemble(shapes: Shapes): EngineModel {
   add('oil-pump-valve-plug', shapes.oilValvePlug, 'boltSteel', 'bolts')
   add('oil-pump-pickup', shapes.pickup, 'gasketSteel', 'covers', A.root, false)
   // ---------------------------------------------------------- fuel
-  for (const c of L.cylinders) add(`injector-${c}`, L.rowOf(c) > 0 ? shapes.injectorNear : shapes.injectorFar, 'polishedSteel', 'injectors').position.x = L.cylinderX(c)
+  for (const c of L.cylinders) add(`injector-${c}`, L.rowOf(c) > 0 ? shapes.injectorNear : shapes.injectorFar, 'polishedSteel', 'injectors', A.root, false).position.x = L.cylinderX(c)
   add('fuel-rail-near', shapes.railNear, 'castAluminium', 'fuel-rail')
   add('fuel-rail-far', shapes.railFar, 'castAluminium', 'fuel-rail')
   add('fuel-rail-valve', shapes.railRelief, 'polishedSteel', 'small-parts')
@@ -52,8 +51,6 @@ export function assemble(shapes: Shapes): EngineModel {
   add('sensor-g410', shapes.g410, 'blackPlastic', 'plastic', pump)
   const wheel = A.group(0, pumpShaft[1], pumpShaft[0])
   add('fuel-pump-sprocket', shapes.fuelPumpWheel, 'chainSteel', 'sprockets', wheel, false)
-  const teeth = chains.pump!.teeth
-  const wheelStart = phase(chains.cams.path, chains.cams.count, chains.pitch, pumpShaft, chains.radius.pump, teeth)
   const roomOf = (height: number) => pumpBase - 7 - (height + 6.4)
   const fullRoom = roomOf(pumpCam.base)
 
@@ -62,10 +59,9 @@ export function assemble(shapes: Shapes): EngineModel {
     core.move(degrees, advance)
     outer.move(degrees, degrees + turns * 720, { thermostats, throttle, flaps })
     ring.rotation.x = (degrees * RAD * chains.ratio * rotors.lobes) / (rotors.lobes + 1)
-    // The chain touches this wheel from outside, so it turns the other way round
-    const turn = wheelStart - (degrees + turns * 720) * RAD * 0.5 * (chains.teeth.cam / teeth)
-    wheel.rotation.x = turn
-    const height = tappetHeight(pumpCam, pumpLean - turn)
+    const whole = degrees + turns * 720
+    wheel.rotation.x = pumpWheelAt(whole)
+    const height = tappetHeight(pumpCam, pumpTurn(whole))
     tappet.position.y = height
     springAt.position.y = height + 6.4
     spring.scale.y = roomOf(height) / fullRoom

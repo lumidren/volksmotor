@@ -1,6 +1,7 @@
 import { Matrix4, Vector3 } from 'three'
 import type { Point } from '../../../core/geometry/outline'
 import type { Spot } from '../../../core/geometry/pipe'
+import { phase } from '../../fours/phase'
 import { vrAirways } from '../../vr6/air'
 import { vrChains } from '../../vr6/places'
 import { dim } from '../facts'
@@ -32,6 +33,10 @@ export const pumpX = 208
 export const pumpBase = 104
 export const pumpPlace = new Matrix4().makeTranslation(pumpX, pumpShaft[1], pumpShaft[0]).multiply(new Matrix4().makeRotationX(lean)).multiply(new Matrix4().makeRotationY(-Math.PI / 2))
 export const pumpLean = lean
+/** Angle between the cam and the tappet, for a crank angle that keeps counting over many turns. The chain touches the wheel from outside, so it turns the other way round. */
+const pumpStart = phase(chains.cams.path, chains.cams.count, chains.pitch, pumpShaft, chains.radius.pump, chains.pump!.teeth)
+export const pumpWheelAt = (degrees: number) => pumpStart - ((degrees * Math.PI) / 180) * 0.5 * (chains.teeth.cam / chains.pump!.teeth)
+export const pumpTurn = (degrees: number) => lean - pumpWheelAt(degrees)
 export const fromPump = (x: number, y: number, z: number): Spot => new Vector3(x, y, z).applyMatrix4(pumpPlace).toArray() as unknown as Spot
 
 // ------------------------------------------------------------ injectors. Both rows are fed from the intake side

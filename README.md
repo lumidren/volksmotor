@@ -3,9 +3,9 @@
 </p>
 
 <p align="center">
-  <a href="https://lumidren.github.io/volksmotor/"><b>Open the engine</b></a>
+  <a href="https://lumidren.github.io/volksmotor/"><b>Open the engines</b></a>
   &nbsp;·&nbsp; <a href="#what-you-can-do">What you can do</a>
-  &nbsp;·&nbsp; <a href="#the-engine">The engine</a>
+  &nbsp;·&nbsp; <a href="#the-engines">The engines</a>
   &nbsp;·&nbsp; <a href="#how-accurate-it-is">How accurate it is</a>
   &nbsp;·&nbsp; <a href="#run-it-on-your-computer">Run it yourself</a>
 </p>
@@ -35,19 +35,15 @@ Starter, idle and revs, with sound worked out from the crank angle. Crank, pisto
   </tr>
 </table>
 
-## The engine
+## The engines
 
-Volkswagen 1.6 FSI, engine code BLF
-
-| | |
-|---|---|
-| Layout | Inline 4, 16 valves, double overhead cam, direct injection |
-| Displacement | 1598 cc |
-| Bore x stroke | 76.5 x 86.9 mm |
-| Compression | 12:1 |
-| Power | 85 kW (116 PS) |
-| Torque | 155 Nm at 4000 rpm |
-| Cam drive | Chain |
+| | Engine | Layout | Size | Power | Torque | For example in |
+|---|---|---|---|---|---|---|
+| <img src="src/engines/blf/picture.jpg" alt="1.6 FSI, engine code BLF" width="170"> | **1.6 FSI**<br>BLF | Inline 4, direct injection | 1598 cc | 85 kW | 155 Nm | Golf 5, Jetta 5, Touran, Passat B6 |
+| <img src="src/engines/bwa/picture.jpg" alt="2.0 TFSI, engine code BWA" width="170"> | **2.0 TFSI**<br>BWA | Inline 4, turbo, direct injection | 1984 cc | 147 kW | 280 Nm | Golf 5 GTI, Octavia RS, Jetta 5, Passat B6 |
+| <img src="src/engines/ccz/picture.jpg" alt="2.0 TSI, engine code CCZA, CCZB" width="170"> | **2.0 TSI**<br>CCZA, CCZB | Inline 4, turbo, direct injection | 1984 cc | 147 kW (CCZA) | 280 Nm | Golf 6 GTI, Scirocco, Tiguan, Passat CC |
+| <img src="src/engines/r32/picture.jpg" alt="3.2 VR6, engine code BUB" width="170"> | **3.2 VR6**<br>BUB | VR6, 15 degrees between the rows | 3189 cc | 184 kW | 320 Nm | Golf 5 R32, Audi A3, Audi TT, Eos |
+| <img src="src/engines/r36/picture.jpg" alt="3.6 VR6 FSI, engine code BWS" width="170"> | **3.6 VR6 FSI**<br>BWS | VR6, direct injection, 10.6 degrees between the rows | 3597 cc | 220 kW | 350 Nm | Passat R36, Passat CC, Passat B7 |
 
 ## Run it on your computer
 
@@ -58,13 +54,13 @@ npm ci
 npm run dev
 ```
 
-The first start takes about half a minute, because the model is built from code. `npm run check` runs all tests.
+The first start takes one to two minutes, because all five models are built from code. `npm run check` runs all tests.
 
 ## How accurate it is
 
-The model is built from published dimensions, not from factory data. Most sizes of the outside parts are estimated, and
+The models are built from published dimensions, not from factory data. Most sizes of the outside parts are estimated, and
 the site marks them as estimated. Values that no source confirms say "Not confirmed". Some facts come from a document
-about the related engine BAG and are labelled that way. Flames, smoke, flow speed, sound and the engine bay are made for
+about a related engine and are labelled with its code. Flames, smoke, flow speed, sound and the engine bay are made for
 the eye and the ear; they are not measured. Always check the official repair manual before working on a car.
 
 The speed has not been measured on a computer with a graphics card, and nothing has been tested on a real phone yet. The

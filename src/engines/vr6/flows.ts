@@ -4,15 +4,17 @@ import type { Chamber } from '../../core/fire'
 import type { Run } from '../../core/flows'
 import { firingAngle } from '../../core/kinematics'
 import { valveLift } from '../../core/valvetrain'
-import type { P3 } from '../fours/flows'
+import { back, type P3 } from '../fours/flows'
+import { vrCooling } from './cooling'
+import { pumpBranch, pumpDuct, ribbed } from './front'
 import type { VrAirways } from './air'
 import { jacketRadius, waterHolesOf } from './block'
 import type { Side, Vr, VrValve } from './layout'
 import type { VrPorts } from './ports'
 import { peakOf } from './valvetrain'
 
-/** How far something is open right now. `inject` is the part of the cycle in which an injector sprays, counted from the firing top dead centre of its cylinder. */
-export const vrOpenings = (L: Vr, inject: readonly [number, number], pumpStrokes = 0) => (gate: string, view: EngineView): number => {
+/** How far something is open right now. `inject` is the part of the cycle in which an injector sprays, counted from the firing top dead centre of its cylinder. `plunger` is the speed of the fuel pump's plunger, 1 at its fastest way up. */
+export const vrOpenings = (L: Vr, inject: readonly [number, number], plunger: (view: EngineView) => number = () => 0) => (gate: string, view: EngineView): number => {
   const [kind, number] = gate.split(/-(?=\d$)/)
   const lift = (name: 'intake' | 'exhaust', c: number) => {
     const v = L.valves[name][L.rowOf(c) as Side]
@@ -30,7 +32,7 @@ export const vrOpenings = (L: Vr, inject: readonly [number, number], pumpStrokes
     return own > inject[0] && own < inject[1] ? 1 : 0
   }
   if (kind === 'thermostat') return view.state.thermostats[n - 1] ?? 0
-  const stroke = Math.sin((view.angle * pumpStrokes * Math.PI) / 180)
+  const stroke = plunger(view)
   return gate === 'pump-out' ? Math.max(0, stroke) : Math.max(0, -stroke)
 }
 
@@ -71,7 +73,7 @@ export function vrJacket(L: Vr, duct: readonly P3[], branch: readonly P3[], low 
   const inner = (c: number) => arc(c, next - 180 + wing, -next - wing, low, low)
   const rise = (c: number): P3[] => {
     const way = c === 6 ? arc(6, -156, -312, low, L.deck - 22) : arc(c, -156, -228, low, L.deck - 22)
-    const [x, z] = waterHolesOf(L).find(([a, b]) => b * L.rowOf(c) > 0 && (a - L.cylinderX(c)) * (c === 6 ? 1 : -1) > 0)!
+    const [x, z] = waterHolesOf(L).find(([a, b]) => b * L.rowOf(c) > 0 && (a - L.cylinderX(c)) * (c === 6 ? 1 : -1) > 0 && Math.abs(a - L.cylinderX(c)) < L.spacing)!
     return [...way, ...[-15, 3, 20].map((h): P3 => [x, L.deck + h, z])]
   }
   return [
@@ -81,3 +83,44 @@ export function vrJacket(L: Vr, duct: readonly P3[], branch: readonly P3[], low 
   ]
 }
 
+
+/** Ways through the head, found by a search for open space in the model. The tests check them again. */
+const nearWay: P3[] = [[195, 265, 80], [203, 275, 73], [195, 285, 63], [185, 287, 58], [165, 287, 55], [145, 287, 53], [135, 280, 50], [125, 270, 58], [115, 267, 68], [95, 267, 68], [85, 267, 68], [78, 270, 68], [70, 275, 65], [60, 285, 58], [50, 290, 58], [30, 292, 58], [10, 290, 58], [0, 282, 65], [-5, 272, 72], [-20, 267, 75], [-50, 267, 75], [-60, 275, 65], [-70, 285, 58], [-80, 290, 58], [-100, 292, 58], [-120, 290, 58], [-130, 282, 65], [-135, 272, 72], [-150, 267, 65], [-160, 270, 63], [-170, 267, 53], [-180, 267, 50], [-190, 270, 43], [-200, 280, 33], [-210, 285, 25]]
+const farWay: P3[] = [[65, 265, -80], [60, 275, -70], [65, 285, -60], [65, 292, -50], [65, 292, -30], [63, 295, -20], [53, 297, -10], [43, 297, -7], [13, 297, -7], [3, 295, -17], [-7, 292, -27], [-12, 292, -37], [-20, 292, -47], [-30, 292, -55], [-50, 290, -55], [-60, 287, -62], [-67, 277, -71], [-69, 275, -70], [-65, 285, -60], [-65, 292, -50], [-65, 292, -30], [-67, 295, -20], [-77, 297, -10], [-87, 297, -7], [-117, 297, -7], [-127, 295, -17], [-137, 292, -27], [-142, 292, -37], [-150, 292, -47], [-160, 292, -55], [-180, 290, -55], [-190, 287, -62], [-200, 280, -70], [-200, 270, -60], [-202, 272, -40], [-205, 275, -20], [-207, 280, 10], [-212, 284, 22]]
+
+/** Coolant from the pump round the cylinders, through the head, past the thermostat housing and back */
+export function vrCoolant(L: Vr): Run[] {
+  const C = vrCooling(L)
+  /** Hole beside the last cylinder, where the longest way through the head begins */
+  const last = waterHolesOf(L).reduce((a, b) => (b[0] > a[0] ? b : a))
+  const { y: hy, z: hz } = C.at
+  const wheel: P3[] = [[-213, 177, 100], [-213, 176, 84], [-217, 176, ribbed.pump[0]]]
+  return [
+    ...vrJacket(L, [[-217, 176, ribbed.pump[0]], ...(pumpDuct as P3[])], [[-217, 176, ribbed.pump[0]], pumpDuct[0]! as P3, ...(pumpBranch as P3[])]),
+    { flow: 'coolant', path: [[last[0], 266, last[1]], ...nearWay.slice(1)] }, { flow: 'coolant', path: farWay },
+    { flow: 'coolant', path: [[-210, 285, 25], [-222, hy, hz], [-236, hy, hz + 4], ...(C.ways.down as P3[]).slice(1), ...wheel], through: /^(coolant-pump-impeller|thermostat(-spring)?|sensor-g62)$/ },
+    // To the radiator and back, when the thermostat is open
+    { flow: 'coolant', gate: 'thermostat-1', path: [[-236, hy, hz], ...(C.ways.out as P3[]).slice(2)], through: /^sensor-g62$/ },
+    { flow: 'coolant', gate: 'thermostat-1', path: [...(C.ways.back as P3[]), [-238, hy + 2, hz + 8]], through: /^thermostat(-spring)?$/ },
+  ]
+}
+
+/** Air through the throttle into the long pipes, and from the second chamber through the short ones */
+export function vrAir(L: Vr, P: VrPorts, W: VrAirways, change: RegExp): Run[] {
+  const { plenum: N, power: Q, throttle: T } = W
+  const t0 = N.to + 8.05
+  return [
+    { flow: 'air', gate: 'throttle', through: /^throttle-plate$/, path: [[t0 + 108, T.y - 16, T.z + 36], [t0 + 96, T.y - 6, T.z + 12], [t0 + 74, T.y, T.z], [t0 + 28, T.y, T.z], [N.to - 20, N.y, N.z], [-160, N.y, N.z]] },
+    ...L.cylinders.flatMap((c) => [-1, 1].map((k): Run => {
+      const x = L.cylinderX(c)
+      const near = (p: P3): P3 => [p[0] + k * 5, p[1], p[2]]
+      const line = back(W.inlet(c) as P3[])
+      return { flow: 'air', gate: `intake-${c}`, through: /^intake-valve/, path: [[x + k * 5, N.y, N.z], ...line.slice(0, -1).map(near), ...back(port(L, P, 'intake', c, k))] }
+    })),
+    // The short way, from the second chamber through the open barrel
+    ...L.cylinders.map((c): Run => {
+      const x = L.cylinderX(c)
+      return { flow: 'air', gate: `short-${c}`, through: change, path: [[x, Q.y, Q.z], [x, Q.y, Q.z + 24], [x, Q.y - 6, Q.z + 44], [x, 352, 234], [x, P.flange.intake.y + 16, 208]] }
+    }),
+  ]
+}

@@ -11,13 +11,13 @@ export interface Writer {
   same(id: string, text?: Partial<Family>): Family
 }
 
-/** Leaves out links and facts that an engine does not have. */
-export function writer(partIds: readonly string[], factIds: ReadonlySet<string>, sources: readonly string[]): Writer {
+/** Leaves out links, facts and reported faults that an engine does not have. */
+export function writer(partIds: readonly string[], factIds: ReadonlySet<string>, faults: object, sources: readonly string[]): Writer {
   const ids = new Set(partIds)
   const exists = (link: string) => ids.has(link) || partIds.some((id) => id.replace(/\d[ab]?$/, '#') === link) || link.startsWith('@')
   const own = (id: string | string[], text: Text): Family => {
     const f: Family = { ids: typeof id === 'string' ? [id] : id, basis: 'training', sources, ...text }
-    return { ...f, links: f.links.filter(exists), facts: (f.facts ?? []).filter((x) => factIds.has(x)), work: (f.work ?? []).filter((x) => factIds.has(x)) }
+    return { ...f, links: f.links.filter(exists), facts: (f.facts ?? []).filter((x) => factIds.has(x)), work: (f.work ?? []).filter((x) => factIds.has(x)), faults: (f.faults ?? []).filter((x) => x in faults) }
   }
   const general = (id: string | string[], text: Text): Family => own(id, { basis: 'general', ...text })
   const same = (id: string, text: Partial<Family> = {}): Family => {

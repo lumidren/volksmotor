@@ -27,7 +27,7 @@ export interface VrBlockSpec {
 }
 
 /** Three drains for the oil that comes back from the head, as [x, z]. They pass beside the outer row of head bolts. */
-export const drainsOf = (L: Vr): Point[] => [-2, 0, 2].map((i) => [i * L.spacing + 5, -83.5])
+export const drainsOf = (L: Vr): Point[] => [-2, 0, 2].map((i) => [i * L.spacing + 5, -87])
 export const drainR = 5.6
 /** Middle of the coolant jacket around a cylinder */
 export const jacketRadius = (L: Vr) => L.boreRadius + L.dim('bore-wall') + L.dim('jacket-width') / 2 - 0.1
@@ -141,7 +141,7 @@ export function vrBlock(L: Vr, S: VrBlockSpec) {
     )
     /** The drains run down inside the wall on the exhaust side */
     const drainShape = (by: number): Outline => join(...drains.map(([x, z]) => circle(x, z, drainR + by)))
-    const drainWalls = extrude(trace(drainShape(4), plan), 'y', 58, deck - 2)
+    const drainWalls = extrude(trace(drainShape(3), plan), 'y', 58, deck - 2)
     /** Their lower ends open to the side, past the wall of the main bearing */
     const drainHoles = weld([extrude(trace(drainShape(0), plan), 'y', 50, deck + 2), extrude(trace(join(...drains.map(([x, z]) => circle(x + 9, z, drainR))), plan), 'y', 50, 80)])
     const centre = bolts.filter(([, z]) => z === 0).map(([x]) => moved(rod('y', 9.6, deck - 62, deck - 2, 0, 0, 32), x, 0, 0))

@@ -13,7 +13,7 @@ export const faults: Record<string, Fault> = {
   flywheel: { text: 'Flywheel bolts can break or come loose under high load.', sources: ['motorreviewer-vr6-32'] },
 }
 const ssp = ['ssp823603']
-const write = writer(partIds, new Set(facts.map((f) => f.id)), ssp)
+const write = writer(partIds, new Set(facts.map((f) => f.id)), faults, ssp)
 const { own, general } = write
 const book = (id: string, text: Omit<Parameters<typeof own>[1], 'basis'>): Family => own(id, { ...text, basis: 'manual' })
 
