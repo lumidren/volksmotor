@@ -179,7 +179,7 @@ export function turboParts(L: Four, P: Ports, R: Routes, exhaustScrews: readonly
 
   // ------------------------------------------------------------ lines
   const banjo = (at: Spot, s: 1 | -1) => moved(combine([tube('y', 4, 8.5, s > 0 ? 0.05 : -8, s > 0 ? 8 : -0.05, 0.6, 1, 32), rod('y', 7, s > 0 ? 8.05 : -14, s > 0 ? 14 : -8.05, 0.6, 1, 6)]), ...at)
-  const oilFeed = () => combine([banjo([-2, T.y + 27, T.z], 1), solidPipe([[-2, T.y + 31, T.z - 7], ...turboOilIn.slice(2)], 3.6, 18, 1), moved(tube('z', 3.65, 8.5, turboOilIn[7]![2] - 1, turboOilIn[7]![2] + 6, 0.6, 1, 6), 44, 96, 0)])
+  const oilFeed = () => combine([banjo([-2, T.y + 27, T.z], 1), solidPipe([[-2, T.y + 31, T.z - 7], ...turboOilIn.slice(2)], 3.6, 18, 1), moved(tube('z', 3.65, 8.5, turboOilIn[7]![2] - 1, turboOilIn[7]![2] + 6, 0.6, 1, 6), turboOilIn[7]![0], turboOilIn[7]![1], 0)])
   const oilReturn = () => {
     const way: Spot[] = [[-2, T.y - 28.4, T.z], ...turboOilOut.slice(1)]
     return drill(weld([
@@ -188,7 +188,7 @@ export function turboParts(L: Four, P: Ports, R: Routes, exhaustScrews: readonly
     ]), bore(way, 6.6, 14, 24))
   }
   const union = (s: 1 | -1) => moved(tube('z', 5.55, 8, Math.min(T.z + s * 27.05, T.z + s * 33), Math.max(T.z + s * 27.05, T.z + s * 33), 0.6, 1, 6), -2, T.y - 3, 0)
-  const waterIn = () => combine([pipe(turboWaterIn, 5.5, 4.3, 20, 1), moved(tube('z', 5.55, 9.5, -90, -83, 0.6, 1, 6), -44, 120, 0), union(1)])
+  const waterIn = () => combine([pipe(turboWaterIn, 5.5, 4.3, 20, 1), moved(tube('z', 5.55, 9.5, turboWaterIn[0]![2] - 6, turboWaterIn[0]![2] + 1, 0.6, 1, 6), turboWaterIn[0]![0], turboWaterIn[0]![1], 0), union(1)])
   const waterOut = () => combine([pipe(turboWaterOut, 5.5, 4.3, 20, 1), union(-1)])
   /** Hose with folds between the air filter and the compressor. */
   const intakeHose = () => combine([pipe(airHose, 30.5, 27.1, 36), ...[0.2, 0.28, 0.36, 0.44].map((t) => {

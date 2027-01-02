@@ -74,17 +74,4 @@ export const unitChain = (() => {
   return { pitch, count, teeth, radius, shoe, shoeCentre: [t + shoe, -72] as Point, path, ratio: { pump: teeth.crank / teeth.pump, input: teeth.crank / teeth.input } }
 })()
 
-/** Turn of a wheel, from +y towards +z, that puts its teeth between the pins of a chain or the teeth of a belt at crank angle 0. */
-export function phase(path: BeltPath, count: number, pitch: number, centre: Point, radius: number, teeth: number, offset = 0): number {
-  let best = 0
-  let depth = Infinity
-  for (let i = 0; i < count; i++) {
-    const { point } = path.at((i + offset) * pitch)
-    const away = Math.abs(Math.hypot(point[0] - centre[0], point[1] - centre[1]) - radius)
-    if (away < depth - 1e-6) {
-      depth = away
-      best = Math.atan2(point[0] - centre[0], point[1] - centre[1])
-    }
-  }
-  return best + (offset === 0 ? Math.PI / teeth : 0)
-}
+export { phase } from '../../fours/phase'

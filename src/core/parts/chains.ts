@@ -27,6 +27,17 @@ export const toothedOuterLink = (): BufferGeometry =>
     ...[-4, 4].map((z) => moved(rod('x', 1.4, -7.3, 7.3, 0.3, 1, 14), 0, 0, z)),
   ])
 
+/** Links of a toothed chain of another pitch, and narrower. */
+export function toothedLinks(pitch: number) {
+  const k = pitch / 8
+  const small = (shape: Outline): Outline => (u, v) => shape(u / k, v / k) * k
+  const set = (shape: Outline, at: readonly number[], thickness: number) => at.map((w) => extrude(trace(small(shape), [-10, 10, -7, 7], 0.25, 0.05), 'x', w - thickness / 2, w + thickness / 2, { finish: 0.6 }))
+  return {
+    inner: () => combine(set(plate, [-2.7, 0, 2.7], 1.2)),
+    outer: () => combine([...set(plate, [-1.35, 1.35], 1.2), ...set(guide, [-4.1, 4.1], 1), ...[-4, 4].map((z) => moved(rod('x', 1.4 * k, -4.9, 4.9, 0.2, 1, 12), 0, 0, z * k))]),
+  }
+}
+
 // ------------------------------------------------------------ roller chain
 
 /** Roller chain links. */
@@ -63,14 +74,14 @@ export const rollerOuterLink = (): BufferGeometry => {
 // ------------------------------------------------------------ sprockets
 
 /** Toothed ring with a tooth pointing up. */
-function teethOutline(teeth: number, radius: number): Point[] {
+function teethOutline(teeth: number, radius: number, k = 1): Point[] {
   const out: Point[] = []
   for (let i = 0; i < teeth; i++) {
     const a = (i / teeth) * Math.PI * 2
     // Half width of the tooth at three heights, seen from the pitch circle
     for (const [half, height] of [[3.1, -4.7], [2.05, -4.1], [1.75, -2.2], [1.05, -0.75], [-1.05, -0.75], [-1.75, -2.2], [-2.05, -4.1], [-3.1, -4.7]] as const) {
-      const r = radius + height
-      const t = a - half / r
+      const r = radius + height * k
+      const t = a - (half * k) / r
       out.push([r * Math.sin(t), r * Math.cos(t)])
     }
   }
@@ -79,8 +90,8 @@ function teethOutline(teeth: number, radius: number): Point[] {
 const flat = 0.35
 
 /** Sprocket for a toothed chain. */
-export function toothedDisc(teeth: number, radius: number, from: number, to: number, holes: Point[][]): BufferGeometry {
-  const loop = teethOutline(teeth, radius)
+export function toothedDisc(teeth: number, radius: number, from: number, to: number, holes: Point[][], pitch = 8): BufferGeometry {
+  const loop = teethOutline(teeth, radius, pitch / 8)
   return extrude(withHoles([{ outer: loop.reverse(), holes: [] }], holes), 'x', from, to, { finish: (_, n) => (Math.abs(n.x) > 0.8 ? 1 : flat) })
 }
 

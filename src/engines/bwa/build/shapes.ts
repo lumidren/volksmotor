@@ -10,6 +10,7 @@ import * as E from './lower'
 import { fuelParts } from '../../fours/fuel'
 import { flywheelParts } from '../../fours/flywheel'
 import * as N from '../../fours/sensors'
+import { intakeParts } from '../../fours/intake'
 import { turboParts } from '../../fours/turbo'
 import { routes } from './routes'
 import * as I from './intake'
@@ -24,6 +25,7 @@ import { railPivot, unitThreads } from './unit'
 const W = flywheelParts({ blockRear: X.blockRear, flywheel: X.flywheel, bolts: 6 })
 const F = fuelParts(L, routes, pumpCam)
 const { pumpFeet } = F
+const M = intakeParts(L, P, routes, intakeScrews)
 const H = turboParts(L, P, routes, exhaustScrews)
 /** Top of the bearing frame */
 const y0 = L.camY + frameTop
@@ -121,8 +123,8 @@ export const builders = {
   compressorHousing: H.compressorHousing, backPlate: H.backPlate, turboClamp: H.turboClamp, wastegateUnit: H.wastegateUnit, wastegateLever: H.wastegateLever, n249: H.n249, n249Plunger: H.n249Plunger, n249Spring: H.n249Spring,
   n75: H.n75, oilFeed: H.oilFeed, oilReturn: H.oilReturn, waterIn: H.waterIn, waterOut: H.waterOut, intakeHose: H.intakeHose, catalyst: H.catalyst, catalystCore: H.catalystCore, catalystNuts: H.catalystNuts, probeOne: () => H.probe(0), probeTwo: () => H.probe(1),
   // ------------------------------------------------------------ intake
-  intakeManifold: I.manifold, intakeGasket: I.manifoldGasket, intakeScrews: I.manifoldScrews, flaps: I.flaps, flapMotor: I.flapMotor, g336: I.g336, g42: I.g42, throttleBody: I.throttleBody, throttleLid: I.throttleLid,
-  throttlePlate: I.throttlePlate, throttleScrews: I.throttleScrews, chargePipe: I.chargePipe, engineCover: I.cover, engineCoverBase: I.coverBase, airFilter: I.airFilter, coverMounts: () => I.coverMounts(L.camY + 30.05), airHoseClip: I.airHoseClip,
+  intakeManifold: M.manifold, intakeGasket: M.manifoldGasket, intakeScrews: M.manifoldScrews, flaps: M.flaps, flapMotor: M.flapMotor, g336: M.g336, g42: M.g42, throttleBody: M.throttleBody, throttleLid: M.throttleLid,
+  throttlePlate: M.throttlePlate, throttleScrews: M.throttleScrews, chargePipe: M.chargePipe, engineCover: I.cover, engineCoverBase: I.coverBase, airFilter: I.airFilter, coverMounts: () => I.coverMounts(L.camY + 30.05), airHoseClip: I.airHoseClip,
   // ------------------------------------------------------------ fuel
   fuelPump: F.pump, fuelPumpLid: F.pumpLid, fuelPumpScrews: F.pumpScrews, tappet: F.tappet, plunger: F.plunger, plungerSpring: F.plungerSpring, fuelInletValve: F.inletValve, fuelOutletValve: F.outletValve, n276: F.n276,
   fuelRail: F.rail, relief: F.relief, fuelLine: F.line, injector: F.injectorShape, g247: F.g247, g410: F.g410,

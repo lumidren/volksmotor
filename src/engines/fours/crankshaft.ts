@@ -8,6 +8,8 @@ export interface CrankEnds {
   /** Profile of the nose at the pulley end, as [radius, x], from the first main bearing outwards */
   nose: Point[]
   /** Flange for the flywheel: where it ends, its radius and its bolts */
+  /** Thread for the bolt in the nose, which reaches into the first main bearing */
+  bore?: { radius: number; to: number }
   flange: { to: number; radius: number; bolts: number; circle: number; thread: number }
 }
 
@@ -40,6 +42,11 @@ export function crankParts(L: Four, ends: CrankEnds) {
       for (const side of [-1, 1]) parts.push(moved(up ? web : flipped, x + side * (L.pinHalf + half), 0, 0))
     }
     parts.push(revolve(ends.nose, 'x', { segments: 72, finish: 1 }))
+    if (ends.bore) {
+      const hole = rod('x', ends.bore.radius, -400, ends.bore.to, 0, 1, 40)
+      parts[0] = drill(parts[0]!, hole)
+      parts.push(drill(parts.pop()!, hole))
+    }
     const last = L.mainX[4]! + L.mainHalf
     const { to, radius, bolts, circle: pcd, thread } = ends.flange
     const holes = Array.from({ length: bolts }, (_, i) => circleLoop(pcd * Math.sin((i / bolts) * Math.PI * 2), pcd * Math.cos((i / bolts) * Math.PI * 2), thread / 2 + 0.1, 24))

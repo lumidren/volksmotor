@@ -20,6 +20,8 @@ export interface HeadSpec {
   drive?: { from: number; to: number; r: number }
   /** Opening for the coolant at the flywheel end, as [y above the block, z, radius] */
   coolantOut: readonly [number, number, number]
+  /** Coolant also passes between head and block here, on its way out: [x, z, radius] */
+  channels?: readonly (readonly [number, number, number])[]
   /** Opens the end walls where the camshafts pass. [side, which end, radius] */
   ends: readonly (readonly ['intake' | 'exhaust', 'front' | 'rear', number])[]
   /** Further cuts and threaded holes */
@@ -136,6 +138,7 @@ export function headParts(L: Four, P: Ports, S: HeadSpec) {
       ...bores.flatMap((b) => own.map((t) => moved(t, b))),
       ...headBolts.map(([x, z]) => moved(revolve([[0, low - 4], [6, low - 4], [6, boltSeat], [11, boltSeat], [11, high + 4], [0, high + 4]], 'y', { finish: 1, segments: 36 }), x, 0, z)),
       ...L.drainX.map((x) => extrude(trace(bar([x - 11, L.drainZ], [x + 11, L.drainZ], 4.6), plan), 'y', low - 4, deckFloor + 12)),
+      ...(S.channels ?? []).map(([x, z, r]) => moved(rod('y', r, low - 4, water.low + 9, 0, 0, 28), x, 0, z)),
       moved(rod('x', cr, rear - 40, rear + 4, 0, 0, 40), 0, low + cy, cz),
       ...S.frameBolts.map(([x, z]) => moved(rod('y', 3.05, high - 28, high + 3, 0, 1, 20), x, 0, z)),
       ...[L.intake, L.exhaust].flatMap((v) => S.manifoldScrews[v.name].map(([x, u, r]) => moved(rod('z', r, -22, v.s > 0 ? 22 : 2.5, 0, 1, 24), x, u, 0).applyMatrix4(P.frame(v.s)))),
@@ -153,6 +156,7 @@ export function headParts(L: Four, P: Ports, S: HeadSpec) {
       ...bores.map((b) => circleLoop(b, 0, L.boreRadius + 0.6, 128)),
       ...headBolts.map(([x, z]) => circleLoop(x, z, 6.2, 36)),
       ...bores.flatMap((b) => [-1, 1].flatMap((k) => [-1, 1].map((s) => circleLoop(b + k * L.waterHole[0], s * L.waterHole[1], 3.1, 20)))),
+      ...(S.channels ?? []).map(([x, z, r]) => circleLoop(x, z, r, 28)),
     ])
     return extrude(sheet, 'y', L.deck + 0.02, L.deck + L.gasket - 0.02)
   }

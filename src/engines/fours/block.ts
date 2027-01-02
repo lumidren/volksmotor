@@ -33,6 +33,8 @@ export interface BlockSpec {
   sumpBolts: readonly Point[]
   /** Threads from below into the bearing walls, as [x, z] */
   lowThreads?: readonly Point[]
+  /** Further castings that belong to the block, such as the room for its chains */
+  solids?: readonly BufferGeometry[]
   /** Further cuts */
   tools?: readonly BufferGeometry[]
 }
@@ -214,6 +216,6 @@ export function ironBlock(L: Four, S: BlockSpec) {
       ...tunnels.map((t) => moved(rod('x', t.r, t.from, t.to, 0, 1, 56), 0, t.y, t.z)),
     ]
     const tubes = tunnels.map((t) => moved(rod('x', t.r + 5, Math.max(front, t.from), Math.min(rear, t.to + 5), 0, 0, 56), 0, t.y, t.z))
-    return { shell: drill(weld([...up, ...crankcase(), ...endPlates(), ...d.solids, ...tubes]), ...open), inside: drill(weld([...barrels, ...bulkheads()]), ...open) }
+    return { shell: drill(weld([...up, ...crankcase(), ...endPlates(), ...d.solids, ...tubes, ...(S.solids ?? [])]), ...open), inside: drill(weld([...barrels, ...bulkheads()]), ...open) }
   }
 }

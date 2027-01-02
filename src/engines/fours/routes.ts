@@ -3,7 +3,7 @@ import type { Four } from './layout'
 import type { Ports } from './ports'
 
 /** Where the lines of the turbocharger meet the block, which differs between the engines. */
-export interface TurboLines { oilFeed: readonly Spot[]; water: readonly Spot[] }
+export interface TurboLines { oilFeed: readonly Spot[]; water: readonly Spot[]; airHose?: readonly Spot[] }
 /** Middle lines of every duct and pipe around the head. The builders cut along them and the flows run along them. */
 export function outerRoutes(L: Four, P: Ports, lines: TurboLines) {
   const spot = (s: 1 | -1, x: number, up: number, out: number): Spot => {
@@ -23,7 +23,7 @@ export function outerRoutes(L: Four, P: Ports, lines: TurboLines) {
   const T = turbo
   const airInlet: Spot[] = [[T.compressor - 26, T.y, T.z], [T.compressor - 40, T.y, T.z], [T.compressor - 54, T.y + 14, T.z - 3], [T.compressor - 58, T.y + 40, T.z - 11], [T.compressor - 58, T.y + 84, T.z - 24]]
   /** Hose from the air filter under the engine cover down to the compressor */
-  const airHose: Spot[] = [[-100, T.y + 78, T.z - 22], [-102, 346, -211], [-112, 396, -198], [-118, 428, -158], [-118, 441, -116]]
+  const airHose: Spot[] = lines.airHose ? [...lines.airHose] : [[-100, T.y + 78, T.z - 22], [-102, 346, -211], [-112, 396, -198], [-118, 428, -158], [-118, 441, -116]]
   const chargeOut: Spot[] = [[T.compressor - 3.5, T.y, T.z - 36], [T.compressor - 3.5, T.y - 26, T.z - 37], [T.compressor - 4, T.y - 60, T.z - 36], [T.compressor - 14, T.y - 92, T.z - 32]]
 
   // ------------------------------------------------------------ exhaust gas

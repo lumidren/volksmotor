@@ -19,6 +19,8 @@ export function pistonParts(L: Four) {
   const R = L.pistonRadius
   const crown = L.pinToCrown
   const bottom = crown - L.dim('piston-height')
+  /** Thickness under the middle of the crown. The small end of the rod needs its room below */
+  const floor = Math.min(12, crown - L.pinRadius - 5.9)
   const plan = [-60, 60, -60, 60] as const
 
   /** Depth of the bowl. It lies towards the intake side, where the injector is. */
@@ -63,7 +65,7 @@ export function pistonParts(L: Four) {
     const beltEnd = crown - 23
     const side: Point[] = [[land, crown - 0.7]]
     for (const g of grooves) side.push([land, crown - g.from], [R - g.depth, crown - g.from], [R - g.depth, crown - g.from - g.height], [land, crown - g.from - g.height])
-    const under: Point[] = [[land, beltEnd], [R - 5.4, beltEnd], [R - 5.8, crown - 15], [R - 8.5, crown - 12.6], [0, crown - 12]]
+    const under: Point[] = [[land, beltEnd], [R - 5.4, beltEnd], [R - 5.8, crown - floor - 3], [R - 8.5, crown - floor - 0.6], [0, crown - floor]]
     const finish: Finish = (p, n) => (n.y > 0.4 && p.y > crown - 12 && Math.hypot(p.x, p.z) < R - 1.2 ? 0.55 : Math.hypot(p.x, p.z) > R - 5 && p.y > beltEnd - 0.1 ? 2 : 0)
     const belt = revolve([...crownPoints, ...side, ...under], 'y', {
       segments: 128, finish,
@@ -75,7 +77,7 @@ export function pistonParts(L: Four) {
     const skirts = extrude(trace(skirt, plan, 0.6, 0.006), 'y', bottom, beltEnd + 1.5, { chamferStart: 0.8, finish: (p, n) => (Math.hypot(p.x, p.z) > R - 1 && Math.abs(n.y) < 0.5 ? 2 : 0) })
     const pinHole = circle(0, 0, L.pinRadius + 0.02)
     const wallShape = cut(blend(6, box(-27.5, 27.5, bottom + 4, beltEnd + 1.5, 4), circle(0, 0, L.pinRadius + 5.6)), pinHole)
-    const bossShape = cut(blend(8, circle(0, 0, L.pinRadius + 5.6), box(-10, 10, 0, crown - 11, 2)), pinHole)
+    const bossShape = cut(blend(8, circle(0, 0, L.pinRadius + 5.6), box(-10, 10, 0, crown - floor + 1, 2)), pinHole)
     const parts = [belt, skirts]
     for (const s of [-1, 1]) {
       const at = (a: number, b: number) => [Math.min(s * a, s * b), Math.max(s * a, s * b)] as const
