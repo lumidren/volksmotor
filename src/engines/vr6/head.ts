@@ -34,7 +34,7 @@ export function vrHead(L: Vr, P: VrPorts, S: VrHeadSpec) {
   const portRadius = (v: VrValve) => (t: number) => v.radius - 2.3 + (P.flange[v.name].r - v.radius + 2.3) * Math.min(1, t * 1.5)
   const bolts = headBoltsOf(L)
   const boltSeat = low + 60
-  const water = { low: low + 25, high: low + 56 }
+  const water = { low: low + 18.7, high: low + 56 }
   const floor = low + 64
   const width = L.dim('head-half-width')
   const machined: Finish = (p: Vector3, n: Vector3) => (Math.abs(n.y) > 0.7 && (p.y < low + 1 || p.y > high - 0.6) ? 1 : Math.abs(n.x) > 0.7 && (p.x < front + 1 || p.x > rear - 1) ? 1 : 0)

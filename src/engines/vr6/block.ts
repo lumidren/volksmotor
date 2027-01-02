@@ -30,7 +30,7 @@ export interface VrBlockSpec {
 export const drainsOf = (L: Vr): Point[] => [-2, 0, 2].map((i) => [i * L.spacing + 5, -83.5])
 export const drainR = 5.6
 /** Coolant rises into the head here */
-export const waterHolesOf = (L: Vr): Point[] => L.cylinders.flatMap((c): Point[] => (L.rowOf(c) > 0 ? [-1, 1] : [-1]).map((k): Point => [L.cylinderX(c) + k * 30, L.rowOf(c) * (L.rowZ + 37)]))
+export const waterHolesOf = (L: Vr): Point[] => L.cylinders.flatMap((c): Point[] => (L.rowOf(c) > 0 ? [-1, 1] : [-1]).map((k): Point => [L.cylinderX(c) + k * 33.5, L.rowOf(c) * (L.rowZ + 37)]))
 export const headBoltsOf = (L: Vr): Point[] => L.boltX.flatMap((x): Point[] => [[x, -L.boltZ], [x, 0], [x, L.boltZ]])
 
 /** Cast-iron block with two staggered rows of leaning bores, closed at the top. */
@@ -140,7 +140,8 @@ export function vrBlock(L: Vr, S: VrBlockSpec) {
     /** The drains run down inside the wall on the exhaust side */
     const drainShape = (by: number): Outline => join(...drains.map(([x, z]) => circle(x, z, drainR + by)))
     const drainWalls = extrude(trace(drainShape(4), plan), 'y', 58, deck - 2)
-    const drainHoles = extrude(trace(drainShape(0), plan), 'y', 50, deck + 2)
+    /** Their lower ends open to the side, past the wall of the main bearing */
+    const drainHoles = weld([extrude(trace(drainShape(0), plan), 'y', 50, deck + 2), extrude(trace(join(...drains.map(([x, z]) => circle(x + 9, z, drainR))), plan), 'y', 50, 80)])
     const centre = bolts.filter(([, z]) => z === 0).map(([x]) => moved(rod('y', 9.6, deck - 62, deck - 2, 0, 0, 32), x, 0, 0))
     const body = drill(weld([hull, flange, ...columns, ...webs]), ...water.map((w) => drill(w, slab(deck - 12, deck + 200))))
     const shell = drill(weld([body, frame, ...ribs, ...details, ...ends, drainWalls, ...S.solids]), ...keep.map((k) => k.clone()), ...tools.map((t) => t.clone()), ...L.cylinders.map((c) => along(c, barrel - 2, bottom - 30, deck + 60)), drainHoles)

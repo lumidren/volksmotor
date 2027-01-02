@@ -23,6 +23,9 @@ export const bracketZ = 118.05
 /** Way of the coolant from the pump into the jacket around the first cylinder */
 export const pumpDuct: Spot[] = [[-213, 178, 56], [-203, 182, 34], [-190, 184, 13]]
 
+/** Second way, round the other side of the first head bolt */
+export const pumpBranch: Spot[] = [[-203, 182, 34], [-210, 184, 14], [-210, 184, -8]]
+
 /** Everything at the pulley end, and the alternator with its bracket. */
 export function vrFront(L: Vr) {
   const [front, back] = [X.pulley - X.pulleyHalf, X.pulley + X.pulleyHalf]

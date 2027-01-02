@@ -6,7 +6,7 @@ import { vrAir } from '../../vr6/air'
 import { vrChainEnd, lowCoverScrews, topCoverScrews } from '../../vr6/chainEnd'
 import { vrCooling } from '../../vr6/cooling'
 import { vrBuilders, type VrSpec } from '../../vr6/core'
-import { bracketScrews, bracketZ, filterModule, flangeScrews, pumpDuct, pumpScrews, ribbed, vrFront } from '../../vr6/front'
+import { bracketScrews, bracketZ, filterModule, flangeScrews, pumpBranch, pumpDuct, pumpScrews, ribbed, vrFront } from '../../vr6/front'
 import { vrOuterBuilders } from '../../vr6/outer'
 import { bearingHalf, journal, sump, sumpBolts, wide, X } from '../../vr6/places'
 import { coverScrewsOf, vrTop } from '../../vr6/top'
@@ -46,7 +46,7 @@ const spec: VrSpec = {
       moved(rod('z', 15, 80, 104, 0.8, 0, 40), W.inlet[0]![0], W.inlet[0]![1], 0), moved(rod('z', 11.3, 100, 118, 0.8, 0.5, 40), W.inlet[0]![0], W.inlet[0]![1], 0),
     ],
     tools: [
-      ...E.coverThreads(lowCoverScrews), along(O.drive.r + 0.05, 156, X.rear + 10, O.shaftAt), ...O.driveTools(), bore(pumpDuct, 7, 4, 26), bore([[-213, 178, 84], [-213, 178, 130]], 9, 3, 28),
+      ...E.coverThreads(lowCoverScrews), along(O.drive.r + 0.05, 156, X.rear + 10, O.shaftAt), ...O.driveTools(), bore(pumpDuct, 7, 4, 26), bore(pumpBranch, 6, 3, 24), bore([[-213, 178, 84], [-213, 178, 130]], 9, 3, 28),
       moved(rod('z', 5.1, 60, 130, 0, 1, 32), 208.7, 0, 0), moved(rod('z', 12, 103.9, 130, 0, 1, 40), 208.7, 0, 0),
       // Room for the oil pump, whose upper side stands between the last bearing and the chains
       extrude(trace(box(186, 230, -96, 0, 4), [170, 250, -110, 20]), 'y', -80, -48),

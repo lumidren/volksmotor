@@ -47,7 +47,7 @@ export async function mount({ kit, host, below, shapes, small }: Setup): Promise
       dispose: () => sound.dispose(),
     },
     new Fire(stage.scene, m.chambers, kit.order, (c, d) => m.crownAt(c, d)),
-    new Smoke(stage.scene, m.exhaustOutlet.at, m.exhaustOutlet.towards, kit.order),
+    ...m.exhaustOutlets.map((o) => new Smoke(stage.scene, o.at, o.towards, kit.order, o.cylinders)),
     bay,
   )
   view.smokeVisible = false

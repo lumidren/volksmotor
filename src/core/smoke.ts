@@ -20,6 +20,8 @@ export class Smoke implements Extra {
     private readonly outlet: Vector3,
     private readonly towards: Vector3,
     private readonly order: readonly number[],
+    /** Cylinders whose gas leaves here */
+    private readonly own: readonly number[] = order,
   ) {
     const g = new InstancedBufferGeometry()
     g.setAttribute('position', new BufferAttribute(new Float32Array([-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, 1, 0]), 3))
@@ -64,7 +66,7 @@ export class Smoke implements Extra {
     const blowing = free && view.drive.firing && !view.paused
     if (blowing) {
       // Strongest while an exhaust valve is open
-      const beat = Math.max(...this.order.map((c) => Math.sin(Math.min(1, Math.max(0, (cycleAngle(view.angle, c, this.order) - 130) / 200)) * Math.PI)))
+      const beat = Math.max(...this.own.map((c) => Math.sin(Math.min(1, Math.max(0, (cycleAngle(view.angle, c, this.order) - 130) / 200)) * Math.PI)))
       this.due += dt * (14 + view.drive.load * 34) * (0.35 + beat)
       while (this.due > 1) {
         this.due -= 1

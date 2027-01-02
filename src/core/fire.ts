@@ -1,8 +1,8 @@
-import { BackSide, CylinderGeometry, Data3DTexture, LinearFilter, RedFormat, RepeatWrapping, Mesh, ShaderMaterial, Vector3, Vector4, CustomBlending, OneFactor, OneMinusSrcAlphaFactor, type Object3D } from 'three'
+import { BackSide, CylinderGeometry, Data3DTexture, LinearFilter, RedFormat, RepeatWrapping, Mesh, ShaderMaterial, Vector2, Vector3, Vector4, CustomBlending, OneFactor, OneMinusSrcAlphaFactor, type Object3D } from 'three'
 import type { EngineView, Extra } from './engineView'
 import { cycleAngle } from './kinematics'
 
-/** Places inside one cylinder, in the millimetres of the model. */
+/** Places inside one cylinder, in the millimetres of the model. Its crown and its roof are level, also when the cylinder leans. */
 export interface Chamber {
   x: number
   radius: number
@@ -10,9 +10,12 @@ export interface Chamber {
   roof: number
   /** Spark at the tip of the plug */
   spark: Vector3
-  /** Tip of the injector and the direction of its spray */
-  injector: Vector3
-  spray: Vector3
+  /** Tip of the injector and the direction of its spray. Missing when the fuel is sprayed into the port */
+  injector?: Vector3
+  spray?: Vector3
+  /** Where the middle of the cylinder meets the height of the crankshaft, and how far it moves to the side for each millimetre up */
+  foot?: number
+  lean?: number
 }
 
 const ramp = (from: number, to: number, v: number) => Math.min(1, Math.max(0, (v - from) / (to - from)))
@@ -66,17 +69,21 @@ export class Fire implements Extra {
     private readonly crown: (cylinder: number, degrees: number) => number,
   ) {
     this.bodies = chambers.map((chamber, i) => {
+      const { foot = 0, lean = 0, spark, injector = new Vector3(), spray = new Vector3(0, -1, 0) } = chamber
+      /** Into a room in which the cylinder stands upright */
+      const upright = (v: Vector3) => new Vector3(v.x, v.y, v.z - foot - lean * v.y)
       const material = new ShaderMaterial({
         side: BackSide, transparent: true, depthWrite: false, premultipliedAlpha: true,
         blending: CustomBlending, blendSrc: OneFactor, blendDst: OneMinusSrcAlphaFactor,
         uniforms: {
-          bottom: { value: 0 }, top: { value: chamber.roof }, radius: { value: chamber.radius }, x0: { value: chamber.x },
-          spark: { value: chamber.spark }, nozzle: { value: chamber.injector }, spray: { value: chamber.spray.clone().normalize() },
+          bottom: { value: 0 }, top: { value: chamber.roof }, radius: { value: chamber.radius }, x0: { value: chamber.x }, tilt: { value: new Vector2(foot, lean) },
+          spark: { value: upright(spark) }, nozzle: { value: upright(injector) }, spray: { value: new Vector3(spray.x, spray.y, spray.z - lean * spray.y).normalize() },
           now: { value: new Vector4() }, more: { value: new Vector4() }, time: { value: 0 }, cloud: { value: this.cloud }, plane: { value: new Vector4(0, 0, 0, 1) },
         },
         vertexShader: 'varying vec3 at; void main() { vec4 w = modelMatrix * vec4(position, 1.0); at = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }',
         fragmentShader: `
           uniform float bottom, top, radius, x0, time;
+          uniform vec2 tilt;
           uniform vec3 spark, nozzle, spray;
           uniform vec4 now, more, plane; // now: flame front, heat, spark, spray. more: mist, smoke
           varying vec3 at;
@@ -84,6 +91,9 @@ export class Fire implements Extra {
           float noise(vec3 p) { return texture(cloud, p / 32.0).r; }
           void main() {
             vec3 o = cameraPosition, d = normalize(at - o);
+            // A leaning cylinder is pushed upright, together with the ray and the cutting plane
+            o.z -= tilt.x + tilt.y * o.y; d.z -= tilt.y * d.y;
+            vec3 facing = vec3(plane.x, plane.y + plane.z * tilt.y, plane.z); float away = plane.w + plane.z * tilt.x;
             // Way of the ray through the cylinder, its two ends and the cutting plane
             vec2 p = o.xz - vec2(x0, 0.0), q = d.xz;
             float a = dot(q, q), b = dot(p, q), c = dot(p, p) - radius * radius, h = b * b - a * c;
@@ -92,7 +102,7 @@ export class Fire implements Extra {
             float from = (-b - h) / a, to = (-b + h) / a;
             float y1 = (bottom - o.y) / d.y, y2 = (top - o.y) / d.y;
             from = max(max(from, min(y1, y2)), 0.0); to = min(to, max(y1, y2));
-            float side = dot(plane.xyz, o) + plane.w, slope = dot(plane.xyz, d), cut = -side / slope;
+            float side = dot(facing, o) + away, slope = dot(facing, d), cut = -side / slope;
             if (slope > 0.0) from = max(from, cut); else if (slope < 0.0) to = min(to, cut); else if (side < 0.0) discard;
             if (to <= from) discard;
             float stride = (to - from) / 12.0, t = from + stride * (0.25 + 0.5 * fract(52.9829 * fract(dot(gl_FragCoord.xy, vec2(0.06711, 0.00584)) + time * 7.0)));
@@ -132,6 +142,7 @@ export class Fire implements Extra {
       mesh.renderOrder = 900
       mesh.raycast = () => undefined
       mesh.visible = false
+      mesh.matrixAutoUpdate = false
       root.add(mesh)
       return { mesh, chamber, cylinder: i + 1 }
     })
@@ -143,12 +154,15 @@ export class Fire implements Extra {
     const show = view.engineOpen && view.apart.closed && (view.drive.firing || (view.burnByHand && !view.drive.turning))
     for (const { mesh, chamber, cylinder } of this.bodies) {
       const gas = gasAt(cycleAngle(view.angle, cylinder, this.order))
+      if (!chamber.injector) gas.spray = 0
       const any = gas.heat + gas.spark + gas.spray + gas.mist + gas.smoke
       mesh.visible = show && any > 0.01
       if (!mesh.visible) continue
       const low = this.crown(cylinder, view.angle)
-      mesh.position.set(chamber.x, (low + chamber.roof) / 2, 0)
-      mesh.scale.set(chamber.radius, chamber.roof - low, chamber.radius)
+      const { x, radius: r, roof, foot = 0, lean = 0 } = chamber
+      const middle = (low + roof) / 2
+      mesh.matrix.set(r, 0, 0, x, 0, roof - low, 0, middle, 0, lean * (roof - low), r, foot + lean * middle, 0, 0, 0, 1)
+      mesh.matrixWorldNeedsUpdate = true
       const u = mesh.material.uniforms
       u['bottom']!.value = low
       u['time']!.value = this.time

@@ -48,7 +48,8 @@ export interface Mechanics {
   floorY: number
   chambers: readonly Chamber[]
   crownAt(cylinder: number, degrees: number): number
-  exhaustOutlet: { at: Vector3; towards: Vector3 }
+  /** Open ends of the exhaust. Without a list, every cylinder uses it */
+  exhaustOutlets: readonly { at: Vector3; towards: Vector3; cylinders?: readonly number[] }[]
   runs: readonly Run[]
   opening(gate: string, view: EngineView): number
   flows: FlowSpec

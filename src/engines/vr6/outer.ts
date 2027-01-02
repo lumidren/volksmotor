@@ -193,7 +193,7 @@ export function addVrOuter(A: Assembly, L: Vr, C: VrChains, s: VrOuter, turn: { 
     pump.rotation.x = belt / 46
     roller.rotation.x = belt / 29
     idler.rotation.x = -belt / 27.5
-    barrel.rotation.x = state.flaps * (Math.PI / 2)
+    barrel.rotation.x = (state.flaps - 1) * (Math.PI / 2)
     plate.rotation.z = -0.08 - state.throttle * 1.42
     valve.position.y = -state.thermostats[0] * 5
     valveSpring.scale.y = (12 - state.thermostats[0] * 5) / 12
