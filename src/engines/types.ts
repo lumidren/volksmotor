@@ -1,6 +1,7 @@
 export type Trust = 'A' | 'B' | 'C' | 'estimated' | 'unconfirmed'
 
-export type EngineCode = 'BLF' | 'BAG' | 'BLP'
+/** Engine codes that a fact can be documented for. Facts about the car around an engine name the car */
+export type EngineCode = 'BLF' | 'BAG' | 'BLP' | 'BWA' | 'AXX' | 'CCZA' | 'CCZB' | 'CCTA' | 'CBFA' | 'CAWB' | 'BUB' | 'BWS' | 'BLV' | 'BHK' | 'BSE' | 'BSF' | 'BGU' | 'CCSA' | 'CMXA' | 'Golf 5' | 'Jetta 5'
 
 export interface Fact {
   id: string
@@ -21,6 +22,13 @@ export interface Source {
   url: string
   /** Who published it, in plain words. */
   publisher: string
+}
+
+/** A value with its unit, or the words "Not confirmed". */
+export function amount(f: Fact): string {
+  if (f.value === null) return 'Not confirmed'
+  if (f.unit === undefined) return String(f.value)
+  return f.unit.startsWith(':') || /^°(?!C)/.test(f.unit) ? `${f.value}${f.unit}` : `${f.value} ${f.unit}`
 }
 
 /** Returns every broken rule, in plain English. An empty list means the facts are sound. */

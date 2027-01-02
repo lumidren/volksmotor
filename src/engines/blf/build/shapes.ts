@@ -1,6 +1,6 @@
 import type { BufferGeometry } from 'three'
 import { combine, set } from '../../../core/geometry/solid'
-import { alternatorLugs, buildAlternator, buildAlternatorBolts, buildAlternatorBracket, buildAlternatorRotor, buildBelt, buildBeltTensioner } from './ancillaries'
+import { buildAlternator, buildAlternatorBolts, buildAlternatorBracket, buildAlternatorRotor, buildBelt, buildBeltTensioner } from './ancillaries'
 import { buildBlock, coolerSeat, knockBoss } from './block'
 import {
   buildCoolantPulley, buildCoolantPulleyBolts, buildCoolantPump, buildCoolantPumpBolts, buildCoolerPipes, buildDistribution, buildDistributionBolts, buildHoses,
@@ -153,7 +153,7 @@ export const builders = {
   oilCooler: () => buildOilCooler(coolerSeat()),
   oilCoolerPipes: () => buildCoolerPipes(),
   hoses: () => buildHoses(),
-  alternator: () => buildAlternator(alternatorLugs),
+  alternator: () => buildAlternator(),
   alternatorRotor: () => buildAlternatorRotor(),
   alternatorBracket: () => buildAlternatorBracket(),
   alternatorBolts: () => buildAlternatorBolts(),

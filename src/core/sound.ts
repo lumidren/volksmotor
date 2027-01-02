@@ -10,6 +10,8 @@ export class Sound {
   private level = 0.7
   private sent = ''
 
+  constructor(private readonly order: readonly number[]) {}
+
   get on(): boolean {
     return this.audible
   }
@@ -38,7 +40,7 @@ export class Sound {
     // Some phones only start it when it is asked for during the touch itself
     void context.resume()
     context.audioWorklet.addModule(workletUrl).then(() => {
-      this.node = new AudioWorkletNode(context, 'engine-voice', { numberOfInputs: 0, outputChannelCount: [2] })
+      this.node = new AudioWorkletNode(context, 'engine-voice', { numberOfInputs: 0, outputChannelCount: [2], processorOptions: { order: [...this.order] } })
       this.gain = context.createGain()
       this.gain.gain.value = 0
       this.node.connect(this.gain).connect(context.destination)
@@ -60,6 +62,11 @@ export class Sound {
   /** Stops the audio thread when the engine stands still, to save power. */
   rest(): void {
     if (this.context?.state === 'running') void this.context.suspend()
+  }
+
+  dispose(): void {
+    void this.context?.close()
+    this.context = this.node = this.gain = null
   }
 
   private fade(): void {

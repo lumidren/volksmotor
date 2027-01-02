@@ -1,10 +1,9 @@
 import type { Group, PartInfo } from '../engines/info'
-import { href } from '../route'
 import { strings as t } from '../strings.en'
 import { h } from './dom'
 
 /** The list of all parts with its search field. Works without the 3D view. */
-export function partList(info: ReadonlyMap<string, PartInfo>, point: (id: string | null) => void) {
+export function partList(info: ReadonlyMap<string, PartInfo>, partHref: (id: string) => string, point: (id: string | null) => void) {
   const items = new Map<string, HTMLAnchorElement>()
   const sections: { box: HTMLDetailsElement; ids: string[] }[] = []
   const status = h('p', { class: 'small quiet', role: 'status' })
@@ -12,9 +11,10 @@ export function partList(info: ReadonlyMap<string, PartInfo>, point: (id: string
   const body = h('div', { class: 'scroll' })
   for (const group of Object.keys(t.list.groups) as Group[]) {
     const own = [...info.values()].filter((i) => i.group === group)
+    if (own.length === 0) continue
     const list = h('ul', {})
     for (const i of own) {
-      const a = h('a', { href: href({ page: 'part', id: i.id }), onpointerenter: () => point(i.id), onpointerleave: () => point(null), onfocus: () => point(i.id), onblur: () => point(null) }, i.name)
+      const a = h('a', { href: partHref(i.id), onpointerenter: () => point(i.id), onpointerleave: () => point(null), onfocus: () => point(i.id), onblur: () => point(null) }, i.name)
       if (i.code) a.append(h('span', { class: 'quiet' }, i.code))
       items.set(i.id, a)
       list.append(h('li', {}, a))

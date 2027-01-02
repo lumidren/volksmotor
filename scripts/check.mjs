@@ -31,8 +31,14 @@ run('lint', 'node_modules/eslint/bin/eslint.js', ['.'])
 run('tests', 'node_modules/vitest/vitest.mjs', ['run'])
 run('build', 'node_modules/vite/bin/vite.js', ['build', '--logLevel', 'warn'])
 
-// Size of the JavaScript a visitor downloads
 const built = filesIn('dist')
+// The library that cuts the shapes belongs to the build step. Flows and bay may only import the layout files
+if (built.some((f) => f.endsWith('.wasm'))) fail('the page loads a library that only the build step needs')
+
+// The body of the car was made by somebody else. It may only be used on this computer
+if (built.some((f) => /\.(glb|gltf)$/i.test(f) || (/\.js$/.test(f) && /jettaa5|jetta\.glb/.test(readFileSync(f, 'utf8'))))) fail('the built page contains the body model of the car')
+
+// Size of the JavaScript a visitor downloads
 const jsKb = built
   .filter((f) => f.endsWith('.js'))
   .reduce((sum, f) => sum + gzipSync(readFileSync(f)).length / 1024, 0)
@@ -54,7 +60,10 @@ console.log('ok  no PDF or private reference file')
 
 // Nothing may be loaded from another server. Source links are only followed when clicked.
 const allowed = [/^https?:\/\/www\.w3\.org\//]
-const known = readFileSync('src/engines/blf/sources.ts', 'utf8').match(/https?:\/\/[^'"`\s]+/g) ?? []
+const known = ['src/engines', 'src/cars'].flatMap((folder) => filesIn(folder)).filter((f) => f.endsWith('sources.ts'))
+  .flatMap((f) => readFileSync(f, 'utf8').match(/https?:\/\/[^'"`\s]+/g) ?? [])
+  // Longer links first, so that no link leaves the end of another one behind
+  .sort((a, b) => b.length - a.length)
 for (const f of built.filter((x) => /\.(js|css|html)$/.test(x))) {
   let text = readFileSync(f, 'utf8')
   if (f.endsWith('.js')) for (const link of known) text = text.replaceAll(link, '')

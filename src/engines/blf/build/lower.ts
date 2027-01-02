@@ -2,11 +2,12 @@ import { BufferGeometry, Matrix4, Vector3 } from 'three'
 import { bolt } from '../../../core/geometry/bolt'
 import { bar, blend, box, circle, circleLoop, cut, grow, halfPlane, join, overlap, polygon, trace, withHoles, type Outline, type Point } from '../../../core/geometry/outline'
 import { combine, set, drill, extrude, moved, revolve, rod, spring, sweep, tube } from '../../../core/geometry/solid'
+import { innerRotor, outerRotor } from '../../../core/parts/rotors'
 import { dim } from '../facts'
 import { floorY } from './layout'
 import { coverFront, oilPump as P, rotors as R } from './outerLayout'
 import { places } from './places'
-import { rollerDisc } from './timing'
+import { rollerDisc } from '../../../core/parts/chains'
 
 const toX = new Matrix4().makeRotationZ(-Math.PI / 2)
 const ring = (n: number, r: number, hole: number, start = 0) =>
@@ -141,41 +142,8 @@ export function buildPickup(): BufferGeometry {
   return combine([foot, pipe, at(mouth), at(strainer)])
 }
 
-/** Seven round teeth inside the outer rotor. Drawn around its own middle. */
-export function buildOuterRotor(): BufferGeometry {
-  const n = R.lobes + 1
-  const arcs = Array.from({ length: n }, (_, i) => circle(R.pitch * Math.sin((i * 2 * Math.PI) / n), R.pitch * Math.cos((i * 2 * Math.PI) / n), R.arc))
-  const hollow = cut(circle(0, 0, R.pitch - R.arc + 2 * R.offset + 0.2), ...arcs)
-  return extrude(trace(cut(circle(0, 0, R.outer), hollow), [-30, 30, -30, 30], 0.5, 0.01), 'x', R.from + 0.1, R.to - 0.05, { finish: 1 })
-}
-/** Inner rotor on its shaft. Its outline is the path of one outer tooth, moved in by the tooth radius. */
-export function buildInnerRotor(): BufferGeometry {
-  const steps = 360
-  const path = Array.from({ length: steps }, (_, i): Point => {
-    const a = (i / steps) * 2 * Math.PI * R.lobes
-    const own = (a * (R.lobes + 1)) / R.lobes
-    const z = R.pitch * Math.sin(a)
-    const y = R.pitch * Math.cos(a) + R.offset
-    return [z * Math.cos(own) - y * Math.sin(own), y * Math.cos(own) + z * Math.sin(own)]
-  })
-  const loop = path.map((p, i): Point => {
-    const a = path[(i + steps - 1) % steps]!
-    const b = path[(i + 1) % steps]!
-    const l = Math.hypot(b[0] - a[0], b[1] - a[1])
-    let nz = (b[1] - a[1]) / l
-    let ny = -(b[0] - a[0]) / l
-    if (nz * p[0] + ny * p[1] > 0) {
-      nz = -nz
-      ny = -ny
-    }
-    return [p[0] + nz * (R.arc + 0.06), p[1] + ny * (R.arc + 0.06)]
-  })
-  return combine([
-    extrude([{ outer: loop, holes: [] }], 'x', R.from + 0.1, R.to - 0.05, { finish: 1 }),
-    rod('x', 7, P.x + 2.5, R.from + 1, 0.4, 1, 48),
-    rod('x', 5.5, R.to - 1, R.to + 6, 0.5, 1, 40),
-  ])
-}
+export const buildOuterRotor = () => outerRotor(R)
+export const buildInnerRotor = () => innerRotor(R, P.x + 2.5)
 export const buildControlRing = (): BufferGeometry =>
   extrude(trace(cut(ringShape, circle(0, 0, R.outer + 0.05)), [-50, 50, -60, 50], 0.5, 0.01), 'x', R.from + 0.1, R.to - 0.05, { finish: 1 })
 export const buildControlSpring = (): BufferGeometry =>
@@ -189,21 +157,7 @@ export function buildPumpSprocket(): BufferGeometry {
 export function buildPumpSprocketBolt(): BufferGeometry {
   return moved(bolt({ thread: 7, length: 6, head: 11, headHeight: 6, flange: 17 }).applyMatrix4(toX), P.x - 4.05, 0, 0)
 }
-/** Roller chain links. */
-export const buildPumpInnerLink = (): BufferGeometry => {
-  const plate = trace(bar([-4, 0], [4, 0], 3.3), [-10, 10, -7, 7], 0.3, 0.05)
-  return combine([
-    ...[-2.95, 2.95].map((w) => extrude(plate, 'x', w - 0.45, w + 0.45, { finish: 0.6 })),
-    ...[-4, 4].map((z) => moved(rod('x', 2.5, -2.55, 2.55, 0, 1, 14), 0, 0, z)),
-  ])
-}
-export const buildPumpOuterLink = (): BufferGeometry => {
-  const plate = trace(bar([-4, 0], [4, 0], 3.2), [-10, 10, -7, 7], 0.3, 0.05)
-  return combine([
-    ...[-3.95, 3.95].map((w) => extrude(plate, 'x', w - 0.45, w + 0.45, { finish: 0.6 })),
-    ...[-4, 4].map((z) => moved(rod('x', 1.5, -4.7, 4.7, 0.2, 1, 12), 0, 0, z)),
-  ])
-}
+export { rollerInnerLink as buildPumpInnerLink, rollerOuterLink as buildPumpOuterLink } from '../../../core/parts/chains'
 /** Blade with its steel spring that presses on the slack run. */
 export function buildPumpTensioner(): BufferGeometry {
   const [cz, cy] = P.shoeCentre

@@ -20,18 +20,46 @@ function read(g: BufferGeometry, from: number, to: number): Manifold {
   const p = g.getAttribute('position').array
   const n = g.getAttribute('normal').array
   const f = g.getAttribute('finish').array
-  const seen = new Map<string, number>()
+  // Equal corners are found with a hash table, which is much faster than a Map for large sheets
+  const count = to - from
+  const size = 2 ** Math.ceil(Math.log2(count * 2 + 1))
+  const slots = new Int32Array(size).fill(-1)
+  const keys = new Int32Array(count * PROPS)
+  const bits = new Int32Array(1)
+  const asFloat = new Float32Array(bits.buffer)
+  const exact = (v: number) => {
+    asFloat[0] = v === 0 ? 0 : v
+    return bits[0]!
+  }
   const data: number[] = []
-  const triVerts = new Uint32Array(to - from)
+  const triVerts = new Uint32Array(count)
+  let found = 0
   for (let i = from; i < to; i++) {
-    const key = `${p[i * 3]},${p[i * 3 + 1]},${p[i * 3 + 2]},${n[i * 3]!.toFixed(4)},${n[i * 3 + 1]!.toFixed(4)},${n[i * 3 + 2]!.toFixed(4)},${f[i]}`
-    let at = seen.get(key)
-    if (at === undefined) {
-      at = seen.size
-      seen.set(key, at)
-      data.push(p[i * 3]!, p[i * 3 + 1]!, p[i * 3 + 2]!, n[i * 3]!, n[i * 3 + 1]!, n[i * 3 + 2]!, f[i]!)
+    const o = found * PROPS
+    for (let k = 0; k < 3; k++) {
+      keys[o + k] = exact(p[i * 3 + k]!)
+      keys[o + 3 + k] = Math.round(n[i * 3 + k]! * 1e4)
     }
-    triVerts[i - from] = at
+    keys[o + 6] = exact(f[i]!)
+    let hash = 0
+    for (let k = 0; k < PROPS; k++) hash = Math.imul(hash ^ keys[o + k]!, 0x9e3779b1) ^ (hash >>> 15)
+    let slot = (hash ^ (hash >>> 13)) & (size - 1)
+    for (;;) {
+      const at = slots[slot]!
+      if (at < 0) {
+        slots[slot] = found
+        triVerts[i - from] = found++
+        data.push(p[i * 3]!, p[i * 3 + 1]!, p[i * 3 + 2]!, n[i * 3]!, n[i * 3 + 1]!, n[i * 3 + 2]!, f[i]!)
+        break
+      }
+      let same = true
+      for (let k = 0; k < PROPS && same; k++) same = keys[at * PROPS + k] === keys[o + k]
+      if (same) {
+        triVerts[i - from] = at
+        break
+      }
+      slot = (slot + 1) & (size - 1)
+    }
   }
   const mesh = new lib.Mesh({ numProp: PROPS, vertProperties: new Float32Array(data), triVerts })
   try {

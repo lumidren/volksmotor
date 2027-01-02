@@ -1,11 +1,12 @@
 import { Box3, Vector3, type BufferGeometry, type Material, type Mesh, type Plane } from 'three'
 import { config } from '../config'
 import type { Bay } from './bay'
+import type { CarView } from './carView'
 import { Apart, type Step } from './apart'
 import { Drive } from './drive'
 import { Highlight } from './highlight'
 import { displayStep, wrap } from './kinematics'
-import { glassMaterial } from './materials'
+import { disposeMaterials, glassMaterial } from './materials'
 import { meshesOf, type EngineModel, type EnginePart, type EngineState } from './model'
 import { exchange } from './pack'
 import { pick, treeOf } from './pick'
@@ -17,7 +18,14 @@ import { Stage, type ViewName } from './stage'
 export interface Extra {
   /** Called for every drawn frame, when the parts are in place. Return true to keep drawing. */
   update(view: EngineView, seconds: number): boolean
+  dispose?(): void
 }
+
+/** Where the engine is: on the studio floor, in a plain engine bay, or in the whole car */
+export type Place = 'alone' | 'bay' | 'car'
+
+/** The ways to look at the engine. Exactly one is on. */
+export type Mode = 'car' | 'alone' | 'glass' | 'cut' | 'apart'
 
 const calm = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches
 
@@ -40,8 +48,10 @@ export class EngineView {
   glass = false
   /** The car around the engine, if there is one */
   bay: Bay | null = null
-  /** The engine sits in the car. Opening it in any way takes it out */
-  inCar = false
+  /** The whole car, if there is one */
+  car: CarView | null = null
+  /** Opening the engine in any way takes it out of the car */
+  place: Place = 'alone'
   /** Shows the burning also while the crankshaft is turned by hand */
   burnByHand = true
   /** The end of the exhaust is in view and not hidden in a car */
@@ -72,9 +82,12 @@ export class EngineView {
     idle: number,
     private readonly floorY: number,
     small: boolean,
+    intakeSide: 1 | -1,
+    /** Where the first cylinder is, for the cut across the engine */
+    firstCylinder: number,
   ) {
     this.parts = new Map(model.parts.map((p) => [p.id, p]))
-    this.stage = new Stage(host, calm, small)
+    this.stage = new Stage(host, calm, small, intakeSide)
     for (const mesh of model.parts.flatMap(meshesOf)) this.range.union(worldBox(mesh))
     this.stage.scene.add(model.root)
     this.section = new Section(this.stage.scene, model)
@@ -83,18 +96,23 @@ export class EngineView {
     this.stage.frameEngine(this.range, floorY)
     // Each direction starts at a cut that shows something
     this.lastCut = {
-      x: { axis: 'x', at: -123, side: -1 },
+      x: { axis: 'x', at: firstCylinder, side: -1 },
       y: { axis: 'y', at: 150, side: 1 },
       z: { axis: 'z', at: 0, side: -1 },
     }
     this.stage.onFrame = (seconds) => this.step(seconds)
-    this.stage.beforeDraw = () => this.place()
+    this.stage.beforeDraw = () => this.put()
     this.stage.afterDraw = () => this.outline.draw(this.stage.renderer, this.stage.scene, this.stage.camera)
     this.listen()
     this.growTrees()
   }
 
   // ------------------------------------------------------------ motion
+
+  /** A part of the engine or of the car. */
+  find(id: string): EnginePart | null {
+    return this.parts.get(id) ?? this.car?.parts.get(id) ?? null
+  }
 
   setAngle(degrees: number): void {
     this.turns += Math.floor(degrees / 720)
@@ -186,7 +204,7 @@ export class EngineView {
   }
 
   /** Puts every part where it belongs for this moment. */
-  private place(): void {
+  private put(): void {
     if (this.dirty) {
       this.dirty = false
       this.apart.restore()
@@ -328,30 +346,67 @@ export class EngineView {
     this.changed()
   }
 
+  get mode(): Mode {
+    if (this.place !== 'alone') return 'car'
+    if (this.wantedApart > 0 || this.history.length > 0) return 'apart'
+    if (this.section.current) return 'cut'
+    return this.glass ? 'glass' : 'alone'
+  }
+
+  /** Changes the way of looking, and ends the one before. */
+  setMode(mode: Mode): void {
+    // The running gear alone hides less than it shows, so without a body the engine bay is the better start
+    if (mode === 'car') return this.setPlace(this.car?.body ? 'car' : 'bay')
+    if (mode !== 'cut') this.setCut(null)
+    if (mode !== 'glass') this.setGlass(false)
+    if (mode !== 'apart' && this.mode === 'apart') this.putTogether()
+    if (mode === 'glass') this.setGlass(true)
+    else if (mode === 'cut') this.setCut(this.lastCut.z)
+    else if (mode === 'apart') this.setApart(1)
+    else this.setView('start')
+    this.changed()
+  }
+
   /** Takes the engine out of the car, because it is being opened. Returns whether it was in there. */
   private leaveCar(): boolean {
-    if (!this.inCar) return false
-    this.inCar = false
-    this.stage.controls.maxPolarAngle = Math.PI
+    if (this.place === 'alone') return false
+    this.place = 'alone'
+    this.arrange()
     return true
   }
 
-  /** Shows the engine in the car or alone on the studio floor. */
-  setPlace(inCar: boolean): void {
-    if (!inCar) return this.setView('start')
+  /** Light, floor and limits of the camera for the place of the engine. */
+  arrange(): void {
+    const { place, stage, car } = this
+    this.smokeVisible = stage.groundShown = place === 'alone'
+    stage.setHall(place === 'car' ? (car!.look === 'clear' ? 'dark' : 'light') : null, car?.model.boxes.car ?? null)
+    if (place !== 'car') stage.setLight(place === 'bay')
+    // Nobody looks at a closed car from under the road
+    stage.controls.maxPolarAngle = place === 'bay' || (place === 'car' && car!.look !== 'clear') ? 1.5 : Math.PI
+    stage.invalidate()
+  }
+
+  /** Shows the engine in the whole car, in a plain engine bay or alone on the studio floor. */
+  setPlace(place: Place, look = true): void {
+    if (place === 'alone') return this.setView('start')
+    if (place === 'car' && (!this.car || this.place === 'car')) return look ? this.home() : undefined
     // Only a closed engine fits into the car
     this.setGlass(false)
     this.setCut(null)
     this.putTogether()
-    this.inCar = true
-    // Nobody looks at a car from under the road
-    this.stage.controls.maxPolarAngle = 1.5
-    this.stage.view('bay')
+    this.place = place
+    this.arrange()
+    if (look) this.home()
     this.changed()
   }
 
-  setView(name: ViewName): void {
-    if (name === 'bay') return this.setPlace(true)
+  /** The view that each place starts with. */
+  home(instantly = false): void {
+    if (this.place === 'car') this.stage.look(new Vector3(0.66, 0.24, 1), this.car!.boxOf('car'), instantly)
+    else this.stage.view(this.place === 'bay' ? 'bay' : 'start', instantly)
+  }
+
+  setView(name: Exclude<ViewName, 'bay'>): void {
     this.leaveCar()
     this.stage.view(name)
     this.changed()
@@ -364,6 +419,9 @@ export class EngineView {
       if (part && move) this.approach(part)
       return
     }
+    if (part && this.car?.parts.has(part.id)) this.setPlace('car', false)
+    // Nearly everything in a car is behind its body
+    if (part && this.place === 'car' && this.car!.look === 'solid') this.car!.setLook('clear')
     this.selected = part
     this.outline.selected = part ? [part] : []
     this.outline.blocking = []
@@ -386,14 +444,19 @@ export class EngineView {
     const r = this.stage.renderer.domElement.getBoundingClientRect()
     const x = ((clientX - r.left) / r.width) * 2 - 1
     const y = 1 - ((clientY - r.top) / r.height) * 2
-    return pick(x, y, this.stage.camera, this.model, this.section.current, (p) => this.glass && !p.solid, this.inCar ? this.bay?.meshes : undefined)
+    const { camera } = this.stage
+    if (this.place === 'car') {
+      const car = this.car!
+      return pick(x, y, camera, { parts: [...this.model.parts, ...car.model.parts] }, null, car.isClear, car.cover)
+    }
+    return pick(x, y, camera, this.model, this.section.current, (p) => this.glass && !p.solid, this.place === 'bay' ? this.bay?.meshes : undefined)
   }
 
   /** Prepares the search for parts while nothing moves, so that the first touch does not stutter. */
   private growTrees(): void {
     clearTimeout(this.growing)
     const next = () => {
-      const shapes = [...this.model.parts.flatMap(meshesOf), ...(this.bay?.meshes ?? [])].map((m) => m.geometry)
+      const shapes = [...this.model.parts.flatMap(meshesOf), ...(this.bay?.meshes ?? []), ...(this.car?.meshes ?? [])].map((m) => m.geometry)
       const bare = shapes.find((g) => !g.boundsTree)
       if (!bare) return
       const busy = this.drive.turning || this.apart.amount !== this.wantedApart || this.flights.size > 0
@@ -478,8 +541,10 @@ export class EngineView {
 
   dispose(): void {
     clearTimeout(this.growing)
+    for (const e of this.extras) e.dispose?.()
     this.outline.dispose()
     this.section.dispose()
     this.stage.dispose()
+    disposeMaterials()
   }
 }
