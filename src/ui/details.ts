@@ -1,17 +1,17 @@
-import type { Fault, PartInfo } from '../engines/info'
-import type { Fact, Source } from '../engines/types'
-import { href } from '../route'
-import { strings as t, type EngineWords } from '../strings.en'
+import type { Basis, Fault, PartInfo } from '../engines/info'
+import { amount, type Fact, type Source } from '../engines/types'
+import { strings as t } from '../strings.en'
 import { h } from './dom'
-import { amount, factRow } from './factList'
+import { factRow } from './factList'
 
 export interface Library {
   info: ReadonlyMap<string, PartInfo>
   fact(id: string): Fact
   sources: ReadonlyMap<string, Source>
   faults: Readonly<Record<string, Fault>>
-  /** Interface text that is about this engine */
-  words: EngineWords
+  basis: Record<Basis, string>
+  /** Address of a part of this engine */
+  partHref(id: string): string
 }
 
 /** Puts the numbers of facts into a text. */
@@ -42,8 +42,8 @@ export function details(part: PartInfo, lib: Library): HTMLElement {
     h('h2', { tabindex: -1 }, part.name),
     h('p', { class: 'quiet' }, part.code ? t.part.code(part.code) : ''),
     section(t.part.what, h('p', {}, fill(part.what, lib))),
-    section(t.part.how, h('p', {}, fill(part.how, lib)), h('p', { class: 'basis' }, lib.words.basis[part.basis])),
-    section(t.part.links, h('ul', { class: 'links' }, ...part.links.map((id) => h('li', {}, h('a', { href: href({ page: 'part', id }) }, lib.info.get(id)!.name))))),
+    section(t.part.how, h('p', {}, fill(part.how, lib)), h('p', { class: 'basis' }, lib.basis[part.basis])),
+    section(t.part.links, h('ul', { class: 'links' }, ...part.links.map((id) => h('li', {}, h('a', { href: lib.partHref(id) }, lib.info.get(id)!.name))))),
     section(t.part.facts, part.facts?.length ? rows(part.facts) : missing(), h('p', { class: 'basis' }, t.part.shape)),
     section(t.part.faults, ...(faults.length > 0
       ? [h('ul', { class: 'plain' }, ...faults.map((f) => h('li', {}, fill(f.text, lib)))), h('p', { class: 'basis' }, t.part.reported)]

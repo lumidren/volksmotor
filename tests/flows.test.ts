@@ -1,5 +1,4 @@
 import { runs } from '../src/engines/blf/flows'
-import { loadModel } from './model'
-import { testFlows } from './shared/flows'
+import { checkFlows } from './checks/flows'
 
-testFlows(loadModel(), runs)
+checkFlows('blf', runs)

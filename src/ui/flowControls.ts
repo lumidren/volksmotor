@@ -1,11 +1,8 @@
 import type { EngineView } from '../core/engineView'
 import { styles, type FlowName, type Flows } from '../core/flows'
-import type { Switch } from '../engines/engine'
-import type { Fact } from '../engines/types'
-import { engineId } from '../route'
+import type { FlowSpec } from '../engines/kit'
 import { strings as t } from '../strings.en'
 import { h } from './dom'
-import { amount } from './factList'
 
 /** A short piece of the line that a flow is drawn with. */
 function sample(flow: FlowName): HTMLElement {
@@ -16,42 +13,47 @@ function sample(flow: FlowName): HTMLElement {
   return h('span', { class: 'sample', style: `background: repeating-linear-gradient(90deg, ${stops.join(', ')}, transparent ${whole}px)`, 'aria-hidden': 'true' })
 }
 
-/** Switches for the five flows, and for what changes their way, such as the coolant temperature. */
-export function flowControls(view: EngineView, flows: Flows, switches: readonly Switch[], fact: (id: string) => Fact) {
+/** Switches for the flows, and the states this engine has, such as its coolant temperatures. */
+export function flowControls(view: EngineView, flows: Flows, spec: FlowSpec) {
   const names = Object.keys(styles) as FlowName[]
-  const words = t.engines[engineId]
   const text = h('p', { class: 'small quiet', role: 'status' })
   const buttons = new Map(names.map((f) => [f, h('button', { type: 'button', onclick: () => {
     flows.set(f, !flows.on.has(f), view)
     update()
   } }, sample(f), t.flows.names[f])]))
-  const every = (on: boolean) => () => {
-    for (const f of names) flows.set(f, on, view)
-    update()
-  }
-  const sets = switches.map(({ flow, facts, states }) => {
-    const said = words.switches[flow]!
-    const values = facts.map((id) => amount(fact(id)))
-    const set = { chosen: 0, title: said.title, buttons: states.map((state, i) => h('button', { type: 'button', onclick: () => {
-      set.chosen = i
-      view.setState(state)
-      text.textContent = `${said.texts[i]!} ${words.flowBasis}.`
-      if (!flows.on.has(flow)) flows.set(flow, true, view)
+  const chosen = spec.groups.map(() => 0)
+  const groups = spec.groups.map((g, i) => ({
+    flow: g.flow,
+    title: g.title,
+    buttons: g.states.map((s, k) => h('button', { type: 'button', onclick: () => {
+      chosen[i] = k
+      view.setState(s.state)
+      text.textContent = s.text
+      if (!flows.on.has(g.flow)) flows.set(g.flow, true, view)
       update()
-    } }, said.labels(values)[i]!)) }
-    return set
-  })
+    } }, s.label)),
+  }))
+  const boxes = groups.map((g) => h('div', { class: 'group' }, h('span', { class: 'quiet' }, g.title), ...g.buttons))
   function update(): void {
     for (const [f, b] of buttons) b.setAttribute('aria-pressed', String(flows.on.has(f)))
-    for (const s of sets) s.buttons.forEach((b, i) => b.setAttribute('aria-pressed', String(i === s.chosen)))
+    groups.forEach((g, i) => {
+      g.buttons.forEach((b, k) => b.setAttribute('aria-pressed', String(k === chosen[i])))
+      // A choice only matters while its flow is on
+      boxes[i]!.hidden = !flows.on.has(g.flow)
+    })
   }
   update()
-  const group = (...c: (Node | string)[]) => h('div', { class: 'group' }, ...c)
-  const element = h('div', { class: 'stack' },
-    group(...buttons.values(), h('button', { type: 'button', onclick: every(true) }, t.flows.all), h('button', { type: 'button', onclick: every(false) }, t.flows.none)),
-    h('div', { class: 'bar' }, ...sets.map((s) => group(h('span', { class: 'quiet' }, s.title), ...s.buttons))),
-    text,
-    h('p', { class: 'small quiet' }, `${t.flows.note} ${t.flows.dotted}`),
-  )
-  return { element, update }
+  return {
+    element: h('div', { class: 'stack' }, h('div', { class: 'group' }, ...buttons.values()), ...boxes, text, h('p', { class: 'small quiet' }, `${t.flows.note} ${spec.note}`)),
+    update,
+    any: () => flows.on.size > 0,
+    first: () => {
+      for (const f of names) flows.set(f, true, view)
+      update()
+    },
+    none: () => {
+      for (const f of names) flows.set(f, false, view)
+      update()
+    },
+  }
 }

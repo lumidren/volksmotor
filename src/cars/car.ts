@@ -42,8 +42,8 @@ export interface CarScene {
 
 /** Everything about a car that the pages need. Works without the 3D view. */
 export interface Car {
-  /** Facts for the data page */
-  data: readonly string[]
+  /** Facts for the data page, and the title above them */
+  data: { title: string; facts: readonly string[] }
   info: ReadonlyMap<string, PartInfo>
   fact(id: string): Fact | undefined
   sources: readonly Source[]

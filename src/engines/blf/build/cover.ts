@@ -3,6 +3,7 @@ import { bolt } from '../../../core/geometry/bolt'
 import { bar, blend, box, circle, circleLoop, cut, grow, halfPlane, join, overlap, polygon, trace, withHoles, type Outline, type Point } from '../../../core/geometry/outline'
 import { aim, type Spot } from '../../../core/geometry/pipe'
 import { combine, set, drill, extrude, moved, revolve, rod, tube } from '../../../core/geometry/solid'
+import { grooves } from '../../../core/parts/belts'
 import { dim } from '../facts'
 import { coverEars, top } from './layout'
 import { belt, coverFront } from './outerLayout'
@@ -121,18 +122,6 @@ export const buildCrankBush = (): BufferGeometry => revolve([[8.4, coverFront - 
 export const buildCrankSeal = (): BufferGeometry =>
   revolve([[17.05, coverFront + 2], [18.5, coverFront - 1], [25, coverFront - 1], [25, coverFront + 8], [20, coverFront + 8], [17.05, coverFront + 5]], 'x', { segments: 64 })
 
-/** Grooved rim for a ribbed belt. */
-export function grooves(radius: number, from: number, to: number, count = 6): Point[] {
-  const edgeWidth = 1.6
-  const pitch = (to - from - 2 * edgeWidth) / count
-  const out: Point[] = [[radius + 2, from], [radius + 2, from + edgeWidth * 0.6], [radius, from + edgeWidth]]
-  for (let i = 0; i < count; i++) {
-    const a = from + edgeWidth + i * pitch
-    out.push([radius, a + pitch * 0.12], [radius - 2.4, a + pitch * 0.42], [radius - 2.4, a + pitch * 0.58], [radius, a + pitch * 0.88])
-  }
-  out.push([radius, to - edgeWidth], [radius + 2, to - edgeWidth * 0.6], [radius + 2, to])
-  return out
-}
 export function buildCrankPulley(): BufferGeometry {
   const r = belt.crank.radius
   const from = belt.x - belt.half

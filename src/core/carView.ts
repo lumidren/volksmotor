@@ -119,6 +119,14 @@ export class CarView implements Extra {
     return more
   }
 
+  dispose(): void {
+    const surfaces = new Set([...this.solid.values()].flat())
+    this.all.traverse((o) => {
+      if (o instanceof Mesh) for (const m of [(o as Mesh).material].flat()) surfaces.add(m)
+    })
+    for (const m of surfaces) m.dispose()
+  }
+
   boxOf(focus: Focus): Box3 {
     return this.model.boxes[focus]
   }

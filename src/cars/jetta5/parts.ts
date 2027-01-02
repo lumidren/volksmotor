@@ -219,69 +219,69 @@ const texts: readonly Text[] = [
   },
   // ------------------------------------------------------------ fuel, in the order of its way
   {
-    id: 'fuel-tank', name: 'Fuel tank', group: 'tank', basis: 'vw',
+    id: 'fuel-tank', name: 'Fuel tank', group: 'tank', basis: 'manual',
     what: 'Stores the fuel. It lies under the rear seats, ahead of the rear axle.',
     how: 'This place is safe in a crash, and the weight of the fuel stays low and between the axles. The tank is plastic, and two steel straps hold it up.',
     links: ['fuel-pump', 'tank-straps', 'filler-neck', 'vapour-line'], work: ['torque-tank-strap'], sources: ['vw-fuel-tank'],
   },
   {
-    id: 'tank-straps', name: 'Tank straps', group: 'tank', basis: 'vw',
+    id: 'tank-straps', name: 'Tank straps', group: 'tank', basis: 'manual',
     what: 'Hold the tank under the floor.',
     how: 'They go around the bottom of the tank and are bolted to the body in front and behind.',
     links: ['fuel-tank'], work: ['torque-tank-strap'], sources: ['vw-fuel-tank'],
   },
   {
-    id: 'fuel-pump', name: 'Fuel delivery unit', code: 'G6 and G', group: 'tank', basis: 'vw',
+    id: 'fuel-pump', name: 'Fuel delivery unit', code: 'G6 and G', group: 'tank', basis: 'manual',
     what: 'Here the way of the fuel begins: an electric pump inside the tank pushes it to the engine.',
     how: 'The pump stands in a pot that stays full even in a bend. A strainer at the bottom holds dirt back, and the fuel around the pump cools it. A valve keeps the pressure in the line when the pump stops, so the engine starts quickly. The arm with the float measures how much fuel is left. The unit is reached through a cover under the rear seat.',
     links: ['fuel-tank', 'pump-ring', 'supply-line', 'return-line'], work: ['holding-pressure', 'torque-tank-ring'], sources: ['vw-fuel-tank', 'vw-fuel-unit', 'vw-fuel-holding'],
   },
   {
-    id: 'pump-ring', name: 'Locking ring of the delivery unit', group: 'tank', basis: 'vw',
+    id: 'pump-ring', name: 'Locking ring of the delivery unit', group: 'tank', basis: 'manual',
     what: 'Presses the delivery unit onto the tank, so that nothing leaks.',
     how: 'A rubber seal lies under the flange. The ring is turned on with a special tool.',
     links: ['fuel-pump', 'fuel-tank'], work: ['torque-tank-ring'], sources: ['vw-fuel-tank', 'vw-fuel-unit'],
   },
   {
-    id: 'supply-line', name: 'Supply line to the filter', group: 'tank', basis: 'vw',
+    id: 'supply-line', name: 'Supply line to the filter', group: 'tank', basis: 'manual',
     what: 'The black line that brings fuel from the pump to the filter.',
     how: 'The lines clip onto their connections without a tool. In the workshop manual the supply is black and the return is blue, and so they are here.',
     links: ['fuel-pump', 'fuel-filter'], facts: ['regulator-pressure'], sources: ['vw-fuel-filter', 'vw-fuel-unit'],
   },
   {
-    id: 'fuel-filter', name: 'Fuel filter with pressure regulator', group: 'tank', basis: 'vw',
+    id: 'fuel-filter', name: 'Fuel filter with pressure regulator', group: 'tank', basis: 'manual',
     what: 'Cleans the fuel and keeps its pressure even.',
     how: 'Fine paper in the can stops dirt that would block the injectors. The regulator holds the pressure at {regulator-pressure}. What the engine does not need goes back to the tank from here, so only one line has to run to the front. Since {regulator-since} filter and regulator are one piece.',
     links: ['supply-line', 'return-line', 'engine-line', 'fuel-tank'], facts: ['regulator-pressure', 'regulator-since'], work: ['holding-pressure', 'torque-filter-clamp'], sources: ['vw-fuel-filter', 'vw-fuel-filter-fit'],
     notes: [{ text: 'The fuel in the lines is under pressure, also when the engine is off. An arrow on the filter shows the direction of flow.', sources: ['vw-fuel-filter-fit'] }],
   },
   {
-    id: 'return-line', name: 'Return line to the tank', group: 'tank', basis: 'vw',
+    id: 'return-line', name: 'Return line to the tank', group: 'tank', basis: 'manual',
     what: 'The blue line that brings spare fuel back into the tank.',
     how: 'The pump always delivers more than the engine burns. The pressure regulator lets the rest flow back. Because the way is short, this fuel never gets warm at the engine.',
     links: ['fuel-filter', 'fuel-pump'], sources: ['vw-fuel-filter', 'vw-fuel-unit'],
   },
   {
-    id: 'engine-line', name: 'Fuel line to the engine', group: 'tank', basis: 'vw',
+    id: 'engine-line', name: 'Fuel line to the engine', group: 'tank', basis: 'manual',
     what: 'Brings the clean fuel from the filter under the floor to the fuel rail.',
     how: 'It is a single line, because nothing flows back from the engine. In the engine bay a hose joins it to the rail, and there the injectors spray the fuel into the intake ducts.',
     links: ['fuel-filter'], facts: ['regulator-pressure'], work: ['holding-pressure'], sources: ['vw-fuel-filter'],
     notes: [{ text: 'The exact way of this line under the floor is estimated in this model.', sources: ['vw-fuel-filter'] }],
   },
   {
-    id: 'filler-neck', name: 'Filler neck and cap', group: 'tank', basis: 'vw',
+    id: 'filler-neck', name: 'Filler neck and cap', group: 'tank', basis: 'manual',
     what: 'The way for the fuel from the flap at the right rear wing into the tank.',
     how: 'The thin pipe beside it lets air out while fuel flows in. When the fuel reaches its end, the pump nozzle at the station switches off.',
     links: ['fuel-tank', 'vapour-line'], sources: ['vw-fuel-tank'],
   },
   {
-    id: 'vapour-line', name: 'Vapour line with its valves', group: 'tank', basis: 'vw',
+    id: 'vapour-line', name: 'Vapour line with its valves', group: 'tank', basis: 'manual',
     what: 'Leads petrol vapour from the top of the tank to the charcoal filter.',
     how: 'Petrol always gives off vapour, above all when it is warm. A gravity valve closes the line when the car leans more than {vapour-angle}, so that no fuel runs out if the car rolls over.',
     links: ['fuel-tank', 'charcoal-filter'], facts: ['vapour-angle'], sources: ['vw-charcoal', 'vw-charcoal-overview'],
   },
   {
-    id: 'charcoal-filter', name: 'Activated charcoal filter', group: 'tank', basis: 'vw',
+    id: 'charcoal-filter', name: 'Activated charcoal filter', group: 'tank', basis: 'manual',
     what: 'Catches petrol vapour, so that it does not get into the air.',
     how: 'Charcoal has countless tiny holes that hold the vapour. While the warm engine runs, an electric valve opens from time to time. Then fresh air is drawn through the charcoal, and the engine burns the vapour that comes out.',
     links: ['vapour-line'], work: ['torque-charcoal'], sources: ['vw-charcoal', 'vw-charcoal-overview'],
@@ -310,5 +310,5 @@ const texts: readonly Text[] = [
 /** The text of every part, with both sides spelt out. */
 export const info: ReadonlyMap<string, PartInfo> = new Map(texts.flatMap(({ sides, ...text }) => (sides ? ['left', 'right'] : ['']).map((side): [string, PartInfo] => {
   const id = side ? `${text.id}-${side}` : text.id
-  return [id, { basis: 'golf', ...text, id, name: side ? `${text.name}, ${side}` : text.name, links: text.links.map((l) => l.replace('@', side)) }]
+  return [id, { basis: 'training', ...text, id, name: side ? `${text.name}, ${side}` : text.name, links: text.links.map((l) => l.replace('@', side)) }]
 })))

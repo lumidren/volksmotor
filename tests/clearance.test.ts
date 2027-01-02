@@ -1,6 +1,5 @@
 import { expect, it } from 'vitest'
-import { loadExactModel } from './model'
-import { collisions, type Touching } from './shared/clearance'
+import { collisions, type Touching } from './checks/clearance'
 
 /** Surfaces that touch on purpose, with the reason. */
 const touching: Touching = [
@@ -19,7 +18,6 @@ const touching: Touching = [
   [/timing-chain/, /sprocket$|adjuster-housing|rail$/, 'the chain runs on its teeth and rails; tested in timing.test.ts'],
 ]
 
-/** Parts of one body never move against each other. */
 const body = (id: string) => {
   const number = id.match(/\d[ab]?$/)?.[0] ?? ''
   if (/^(crankshaft|crank-sprocket|crank-pulley|flywheel)/.test(id)) return 'crankshaft'
@@ -36,5 +34,5 @@ const body = (id: string) => {
 }
 
 it('no two parts pass through each other at any crank angle', { timeout: 60000 }, () => {
-  expect(collisions(loadExactModel(), touching, body).join('\n')).toBe('')
+  expect(collisions('blf', touching, body).join('\n')).toBe('')
 })

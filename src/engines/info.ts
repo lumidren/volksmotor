@@ -1,7 +1,7 @@
 /** What the site says about the parts of an engine. */
 export type Group = 'bottom' | 'head' | 'timing' | 'oil' | 'cooling' | 'intake' | 'fuel' | 'exhaust' | 'ignition' | 'sensors' | 'ancillaries' | 'front' | 'rear' | 'tank' | 'drive'
-/** bag: training document for the BAG. vw: workshop manual for every code of the engine. golf: VW's document about the running gear of the Golf 5. general: how such a part works in any engine. */
-export type Basis = 'bag' | 'vw' | 'golf' | 'general'
+/** What a text rests on: a training document, a workshop manual, or how such a part works in any engine. */
+export type Basis = 'training' | 'manual' | 'general'
 
 export interface Fault {
   text: string

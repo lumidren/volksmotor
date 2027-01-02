@@ -1,0 +1,212 @@
+import { back, coreRows, down, front, gearbox, pulley, steps, up, type Row } from '../fours/removal'
+
+/**
+ * How the CCZ comes apart for viewing. This is not a repair procedure. Steps are
+ * in order, first part off first.
+ */
+const block = 'cylinder-block'
+const head = 'cylinder-head'
+/** Cover and camshaft frame are one casting on this engine */
+const frame = 'camshaft-frame'
+const pump = 'fuel-pump'
+const turbo = 'turbo-bearing-housing'
+/** Straight away from the two slanted faces of the head */
+const offIntake = [0, 0.378, 0.926] as const
+const offExhaust = [0, 0.378, -0.926] as const
+const alongInjector = [0, 0.355, 0.935] as const
+const upBack = [0, 1, -0.5] as const
+const coils = ['ignition-coil-1', 'ignition-coil-2', 'ignition-coil-3', 'ignition-coil-4']
+/** Both covers off: the chains can be reached */
+const open = ['chain-cover-top', 'chain-cover-bottom']
+
+const rows: Row[] = [
+  // Top
+  ['engine-cover', up, frame],
+  ['engine-cover-mounts', up, frame, ['engine-cover']],
+  ['air-intake-hose', back, turbo],
+  ['oil-filler-cap', up, frame, ['engine-cover']],
+  ['ignition-coil-#', up, frame, ['engine-cover']],
+  ['spark-plug-insulator-#', up, 'spark-plug-#', ['ignition-coil-#']],
+  ['spark-plug-#', up, head, ['ignition-coil-#', 'spark-plug-insulator-#']],
+  // Ribbed belt, alternator and subframe
+  ['ribbed-belt', pulley, block, ['ribbed-belt-tensioner']],
+  ['ribbed-belt-tensioner-bolt', pulley, 'ribbed-belt-tensioner'],
+  ['ribbed-belt-roller', pulley, 'ribbed-belt-tensioner', ['ribbed-belt-tensioner']],
+  ['ribbed-belt-tensioner', pulley, 'subframe', ['ribbed-belt-tensioner-bolt']],
+  ['alternator-bolts', pulley, 'alternator', ['ribbed-belt']],
+  ['alternator-rotor', pulley, 'alternator', ['ribbed-belt']],
+  ['alternator', front, 'subframe', ['ribbed-belt', 'alternator-bolts', 'alternator-rotor', 'ribbed-belt-tensioner']],
+  ['oil-pressure-switch', front, 'subframe', ['alternator']],
+  ['oil-cooler', gearbox, 'subframe', ['coolant-module']],
+  ['oil-filter', up, 'subframe', ['intake-manifold', 'fuel-rail', 'fuel-rail-plug', 'injector-1']],
+  ['subframe-bolts', front, 'subframe', ['alternator', 'oil-filter']],
+  ['subframe', front, block, ['subframe-bolts', 'alternator', 'oil-filter', 'ribbed-belt-tensioner']],
+  // Charge air, throttle and intake manifold
+  ['charge-air-pipe', down, block],
+  ['throttle-screws', down, 'throttle-body', ['charge-air-pipe']],
+  ['throttle-plate', down, 'throttle-body', ['charge-air-pipe', 'throttle-body']],
+  ['throttle-body-lid', down, 'throttle-body', ['charge-air-pipe']],
+  ['throttle-body', down, 'intake-manifold', ['throttle-screws', 'charge-air-pipe']],
+  ['sensor-g42', pulley, 'intake-manifold'],
+  ['sensor-g336', pulley, 'intake-manifold', ['intake-manifold']],
+  ['flap-motor', gearbox, 'intake-manifold', ['fuel-line']],
+  ['fuel-line', offIntake, head],
+  ['intake-manifold-screws', offIntake, 'intake-manifold'],
+  ['intake-manifold', offIntake, head, ['intake-manifold-screws', 'fuel-line', 'throttle-body']],
+  ['intake-flaps', gearbox, 'intake-manifold', ['flap-motor', 'sensor-g336', 'intake-manifold']],
+  ['intake-manifold-gasket', offIntake, head, ['intake-manifold']],
+  // Fuel
+  ['sensor-g247', front, 'fuel-rail', ['intake-manifold']],
+  ['fuel-rail-plug', pulley, 'fuel-rail'],
+  ['fuel-rail', alongInjector, head, ['intake-manifold', 'fuel-line', 'sensor-g247']],
+  ['injector-#', alongInjector, head, ['fuel-rail']],
+  ['fuel-pump-valve-n276', pulley, pump, ['engine-cover', 'engine-cover-mounts']],
+  ['fuel-pump-screws', up, pump],
+  ['fuel-pump-lid', up, pump],
+  ['fuel-pump-outlet-valve', front, pump, ['fuel-line']],
+  ['fuel-pump-inlet-valve', up, pump, ['fuel-pump-lid']],
+  [pump, up, frame, ['fuel-pump-screws', 'fuel-line', 'engine-cover']],
+  ['fuel-pump-spring', up, 'fuel-pump-plunger', ['fuel-pump', 'fuel-pump-plunger']],
+  ['fuel-pump-plunger', up, frame, [pump]],
+  ['fuel-pump-tappet', up, frame, ['fuel-pump-plunger', 'fuel-pump-spring']],
+  // Exhaust and turbocharger
+  ['lambda-probe-1', upBack, 'catalyst'],
+  ['lambda-probe-2', back, 'catalyst'],
+  ['catalyst-nuts', pulley, 'catalyst', ['catalyst']],
+  ['catalyst-core', gearbox, 'catalyst', ['catalyst']],
+  ['catalyst', gearbox, block],
+  ['valve-n75', back, 'compressor-housing', ['air-intake-hose', 'turbo-coolant-return']],
+  ['valve-n249', [-0.62, -0.78, 0.05], 'compressor-housing', ['compressor-housing']],
+  ['valve-n249-plunger', [-0.55, -0.68, 0.36], 'compressor-housing', ['valve-n249', 'compressor-housing']],
+  ['valve-n249-spring', [-0.55, -0.68, 0.36], 'valve-n249-plunger', ['valve-n249', 'valve-n249-plunger']],
+  ['wastegate-unit', back, 'compressor-housing', ['valve-n75', 'turbo-coolant-return']],
+  ['wastegate-lever', back, 'exhaust-manifold', ['wastegate-unit', 'catalyst']],
+  ['turbo-coolant-return', back, turbo],
+  ['turbo-oil-feed', back, turbo, ['turbo-coolant-return']],
+  ['turbo-oil-return', back, turbo, [turbo]],
+  ['turbo-coolant-feed', front, turbo, [turbo]],
+  ['compressor-housing', pulley, turbo, ['air-intake-hose', 'wastegate-unit', 'turbo-oil-feed', 'turbo-coolant-return', 'turbo-coolant-feed', 'turbo-oil-return']],
+  ['compressor-wheel', pulley, turbo, ['compressor-housing']],
+  ['compressor-back-plate', pulley, turbo, ['compressor-wheel']],
+  ['turbo-clamp', back, turbo, ['turbo-oil-feed', 'turbo-coolant-return', 'turbo-coolant-feed', 'turbo-oil-return', turbo]],
+  ['turbine-wheel', gearbox, turbo, ['compressor-wheel', turbo]],
+  [turbo, pulley, 'exhaust-manifold', ['air-intake-hose', 'catalyst', 'exhaust-manifold']],
+  ['exhaust-manifold-nuts', offExhaust, 'exhaust-manifold', ['air-intake-hose', 'catalyst', turbo, 'exhaust-manifold']],
+  ['exhaust-manifold', offExhaust, head, ['catalyst', 'air-intake-hose']],
+  ['exhaust-manifold-gasket', offExhaust, head, ['exhaust-manifold']],
+  ['exhaust-manifold-clamp', offExhaust, head, ['exhaust-manifold', 'exhaust-manifold-nuts']],
+  // Coolant pump module
+  ['coolant-belt-sprocket-screw', gearbox, 'coolant-belt-sprocket', ['flywheel']],
+  ['coolant-belt', gearbox, block, ['flywheel', 'coolant-belt-sprocket-screw']],
+  ['coolant-belt-sprocket', gearbox, 'balance-shaft-2', ['coolant-belt-sprocket-screw', 'coolant-belt', 'flywheel']],
+  ['coolant-pump-pulley', gearbox, 'coolant-module', ['coolant-belt', 'flywheel']],
+  ['sensor-g62', up, 'coolant-module', ['intake-manifold', 'fuel-rail']],
+  ['thermostat', down, 'coolant-module', ['coolant-module']],
+  ['thermostat-spring', down, 'thermostat', ['thermostat', 'coolant-module']],
+  ['coolant-pump-wheel', pulley, 'coolant-module', ['coolant-module', 'coolant-pump-pulley']],
+  ['coolant-module-screws', front, 'coolant-module', ['charge-air-pipe', 'throttle-body', 'intake-manifold']],
+  ['coolant-module', front, block, ['coolant-belt', 'coolant-module-screws', 'charge-air-pipe', 'throttle-body', 'intake-manifold']],
+  ['heater-outlet-screws', gearbox, 'heater-outlet'],
+  ['heater-outlet', gearbox, head, ['heater-outlet-screws']],
+  // Sensors
+  ['sensor-g61', front, block, ['intake-manifold', 'coolant-module', 'oil-cooler']],
+  ['sensor-g28', [0, -0.505, 0.863], block],
+  // Top of the head
+  ['cam-adjuster-valve-coil', pulley, 'chain-cover-top'],
+  ['vacuum-pump-bolts', gearbox, 'vacuum-pump'],
+  ['vacuum-pump-rotor', gearbox, 'vacuum-pump', ['vacuum-pump']],
+  ['vacuum-pump', gearbox, head, ['vacuum-pump-bolts']],
+  ['sensor-g40', gearbox, frame, ['fuel-line', 'flap-motor']],
+  // Covers of the chains
+  ['chain-cover-top-screws', pulley, 'chain-cover-top'],
+  ['chain-cover-top', pulley, head, ['chain-cover-top-screws', 'cam-adjuster-valve-coil']],
+  ['crank-bolt', pulley, 'crank-pulley', ['ribbed-belt', 'ribbed-belt-tensioner']],
+  ['crank-pulley', pulley, block, ['ribbed-belt', 'crank-bolt', 'ribbed-belt-tensioner']],
+  ['crank-seal-front', pulley, 'chain-cover-bottom', ['crank-pulley']],
+  ['chain-cover-bottom-screws', pulley, 'chain-cover-bottom', ['ribbed-belt', 'ribbed-belt-tensioner']],
+  ['chain-cover-bottom', pulley, block, ['chain-cover-bottom-screws', 'crank-pulley', 'crank-seal-front', 'ribbed-belt-tensioner']],
+  // Oil pump chain, in the third plane
+  ['oil-pump-chain-rail-spring', pulley, 'oil-pump-chain-rail', [...open]],
+  ['oil-pump-chain-rail-pin', pulley, 'oil-pump-chain-rail', [...open, 'oil-pump-chain-rail-spring']],
+  ['oil-pump-chain-rail', pulley, block, [...open, 'oil-pump-chain-rail-pin', 'oil-pump-chain-rail-spring', 'sump-upper']],
+  ['oil-pump-chain', pulley, block, [...open, 'oil-pump-chain-rail', 'sump-upper']],
+  // Cam chain, in the second plane
+  ['cam-chain-slide-rail-screws', pulley, 'bearing-bridge', ['chain-cover-top']],
+  ['bearing-bridge-screws', pulley, 'bearing-bridge', ['chain-cover-top']],
+  ['bearing-bridge', pulley, head, ['bearing-bridge-screws', 'chain-cover-top', 'cam-chain-slide-rail-screws']],
+  ['cam-chain-slide-rail', pulley, head, ['cam-chain-slide-rail-screws', 'bearing-bridge']],
+  ['cam-chain-tensioner-screws', pulley, 'cam-chain-tensioner', [...open]],
+  ['cam-chain-tensioner-piston', pulley, 'cam-chain-tensioner', [...open, 'cam-chain-tensioner']],
+  ['cam-chain-tensioner-spring', pulley, 'cam-chain-tensioner', ['cam-chain-tensioner-piston', 'cam-chain-tensioner']],
+  ['cam-chain-tensioner', pulley, block, [...open, 'cam-chain-tensioner-screws']],
+  ['cam-chain-rail-pin', pulley, 'cam-chain-rail', [...open]],
+  ['cam-chain-rail', pulley, head, [...open, 'cam-chain-rail-pin']],
+  ['cam-chain-guide-rail-screws', pulley, 'cam-chain-guide-rail', [...open]],
+  ['cam-chain-guide-rail', pulley, head, [...open, 'cam-chain-guide-rail-screws']],
+  ['cam-chain', pulley, block, [...open, 'cam-chain-rail', 'cam-chain-guide-rail', 'bearing-bridge', 'cam-chain-slide-rail', 'oil-pump-chain']],
+  ['cam-adjuster-bolt', pulley, 'cam-adjuster-rotor', ['bearing-bridge']],
+  ['cam-adjuster-cover', pulley, 'cam-adjuster-housing', ['cam-adjuster-bolt', 'bearing-bridge']],
+  ['cam-adjuster-rotor', pulley, 'inlet-camshaft', ['cam-adjuster-bolt', 'cam-adjuster-cover']],
+  ['cam-adjuster-housing', pulley, 'inlet-camshaft', ['cam-chain', 'cam-adjuster-cover', 'cam-adjuster-rotor']],
+  ['cam-sprocket', pulley, 'exhaust-camshaft', ['cam-chain']],
+  // Balance shafts, in the first plane
+  ['balance-chain-slide-rail-screws', pulley, 'balance-chain-slide-rail', [...open, 'oil-pump-chain-rail-spring', 'oil-pump-chain-rail']],
+  ['balance-chain-slide-rail', pulley, block, [...open, 'balance-chain-slide-rail-screws', 'oil-pump-chain-rail']],
+  ['balance-chain-guide-rail-screws', pulley, 'balance-chain-guide-rail', [...open, 'cam-chain', 'cam-chain-rail', 'cam-chain-guide-rail']],
+  ['balance-chain-guide-rail', pulley, block, [...open, 'balance-chain-guide-rail-screws', 'cam-chain', 'cam-chain-rail', 'cam-chain-guide-rail']],
+  ['balance-chain-tensioner', back, block],
+  ['balance-chain-tensioner-spring', back, 'balance-chain-tensioner', ['balance-chain-tensioner']],
+  ['balance-chain-tensioner-piston', back, 'balance-chain-tensioner', ['balance-chain-tensioner', 'balance-chain-tensioner-spring']],
+  ['balance-chain-rail-pin', pulley, 'balance-chain-rail', [...open, 'cam-chain-rail', 'cam-chain-tensioner']],
+  ['balance-chain-rail', pulley, block, [...open, 'balance-chain-rail-pin', 'cam-chain-rail', 'cam-chain-tensioner', 'balance-chain-tensioner']],
+  ['balance-shaft-gear-screw', pulley, 'balance-shaft-gear', [...open]],
+  ['balance-shaft-gear', pulley, 'balance-shaft-2', [...open, 'balance-shaft-gear-screw', 'cam-chain-guide-rail']],
+  ['balance-idler-pin', pulley, 'balance-idler', [...open]],
+  ['balance-chain', pulley, block, [...open, 'balance-chain-rail', 'balance-chain-guide-rail', 'balance-chain-slide-rail', 'cam-chain', 'oil-pump-chain', 'balance-idler', 'balance-shaft-gear']],
+  ['balance-idler', pulley, block, [...open, 'balance-idler-pin', 'balance-shaft-gear', 'balance-chain-slide-rail', 'cam-chain-guide-rail']],
+  ['crank-chain-sprocket', pulley, block, [...open, 'balance-chain', 'cam-chain', 'oil-pump-chain', 'crank-pulley']],
+  ['balance-shaft-sprocket', pulley, 'balance-shaft-1', ['balance-chain', 'cam-chain-rail', 'balance-chain-rail', 'cam-chain-tensioner']],
+  ['balance-shaft-holder-screws', pulley, block, ['balance-chain', 'balance-shaft-sprocket', 'balance-idler', 'balance-shaft-gear']],
+  ['balance-shaft-1', pulley, block, ['balance-shaft-holder-screws', 'balance-shaft-sprocket', 'balance-shaft-holder-1']],
+  ['balance-shaft-tube', pulley, block, ['balance-shaft-1', 'balance-shaft-holder-1']],
+  ['balance-shaft-holder-1', pulley, block, ['balance-shaft-holder-screws', 'balance-shaft-sprocket']],
+  ['balance-shaft-2', pulley, block, ['balance-shaft-holder-screws', 'balance-shaft-holder-2', 'balance-shaft-gear', 'coolant-belt-sprocket', 'coolant-belt']],
+  ['balance-shaft-holder-2', pulley, block, ['balance-shaft-holder-screws', 'balance-shaft-gear', 'balance-idler']],
+  // Flywheel end
+  ['flywheel-second-mass', gearbox, 'flywheel'],
+  ['flywheel-springs', gearbox, 'flywheel', ['flywheel-second-mass']],
+  ['flywheel-bolts', gearbox, 'flywheel', ['flywheel-second-mass']],
+  ['flywheel', gearbox, block, ['flywheel-bolts']],
+  ['speed-sender-ring', gearbox, block, ['flywheel', 'sensor-g28']],
+  ['crank-seal-rear-bolts', gearbox, 'crank-seal-rear', ['flywheel', 'speed-sender-ring']],
+  ['crank-seal-rear', gearbox, block, ['flywheel', 'crank-seal-rear-bolts', 'speed-sender-ring']],
+  // Sump and oil pump
+  ['drain-plug', down, 'sump-lower'],
+  ['sensor-g266', down, 'sump-lower'],
+  ['sump-lower-bolts', down, 'sump-lower'],
+  ['sump-lower', down, 'sump-upper', ['sump-lower-bolts']],
+  ['sump-baffle', down, 'sump-upper', ['sump-lower']],
+  ['sump-upper-bolts', down, 'sump-upper', ['sump-lower']],
+  ['oil-pump-pickup', down, 'oil-pump-housing', ['sump-lower', 'sump-baffle']],
+  ['sump-upper', down, block, ['sump-upper-bolts', 'sump-lower', 'sump-baffle', 'oil-pump-pickup', 'sensor-g28', 'chain-cover-bottom']],
+  ['oil-pump-sprocket-nut', pulley, 'oil-pump-sprocket', ['chain-cover-bottom', 'sump-upper']],
+  ['oil-pump-sprocket', pulley, 'oil-pump-housing', ['oil-pump-sprocket-nut', 'oil-pump-chain', 'sump-upper']],
+  ['oil-pump-cover-screws', pulley, 'oil-pump-cover', ['oil-pump-sprocket', 'sump-upper']],
+  ['oil-pump-cover', pulley, 'oil-pump-housing', ['oil-pump-cover-screws', 'oil-pump-sprocket']],
+  ['oil-pump-gear-1', pulley, 'oil-pump-housing', ['oil-pump-cover']],
+  ['oil-pump-gear-2', pulley, 'oil-pump-housing', ['oil-pump-cover']],
+  ['oil-pump-valve-plug', back, 'oil-pump-housing', ['sump-upper']],
+  ['oil-pump-valve-spring', back, 'oil-pump-housing', ['oil-pump-valve-plug']],
+  ['oil-pump-valve', back, 'oil-pump-housing', ['oil-pump-valve-plug', 'oil-pump-valve-spring']],
+  ['oil-pump-screws', down, 'oil-pump-housing', ['sump-upper']],
+  ['oil-pump-housing', down, block, ['oil-pump-screws', 'sump-upper', 'oil-pump-chain']],
+  // Camshafts
+  ['camshaft-frame-bolts', up, frame, ['engine-cover', pump]],
+  [frame, up, head, ['camshaft-frame-bolts', 'engine-cover', ...coils, pump, 'fuel-pump-plunger', 'fuel-pump-tappet', 'sensor-g40', 'vacuum-pump', 'vacuum-pump-rotor', 'chain-cover-top', 'bearing-bridge', 'cam-chain', 'cam-adjuster-housing', 'cam-sprocket']],
+  ...coreRows(['flywheel', 'crank-seal-rear', 'speed-sender-ring', 'crank-chain-sprocket', 'sump-upper', 'oil-pump-housing'], ['sump-upper', 'oil-pump-housing'], [
+    ['inlet-camshaft', up, head, [frame, 'cam-adjuster-rotor']],
+    ['exhaust-camshaft', up, head, [frame, 'cam-sprocket']],
+  ], ['catalyst', turbo, 'turbo-oil-feed', 'turbo-oil-return', 'turbo-coolant-feed', 'chain-cover-top', 'cam-chain', 'cam-chain-rail', 'cam-chain-guide-rail']),
+]
+
+export const removal = steps(rows, { [head]: [1350, 0, 0], 'piston-#': [-1350, 0, 0] })

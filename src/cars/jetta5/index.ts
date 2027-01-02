@@ -6,4 +6,13 @@ import { info } from './parts'
 import { sources } from './sources'
 
 /** Jetta 5 of 2009, the car around the 1.6 MPI. */
-export const car: Car = { info, fact: (id) => carFacts.get(id), sources, data: ['car-length', 'car-width', 'car-height', 'wheelbase', 'track-front', 'track-rear', 'rim-size', 'tyre-size', 'disc-front', 'disc-rear'], model: { full, light }, scene: async () => (await import('./scene')).scene }
+export const car: Car = {
+  info, sources,
+  fact: (id) => carFacts.get(id),
+  data: {
+    title: 'The car in this model: Jetta 5',
+    facts: ['car-length', 'car-width', 'car-height', 'wheelbase', 'track-front', 'track-rear', 'rim-size', 'tyre-size', 'disc-front', 'disc-rear'],
+  },
+  model: { full, light },
+  scene: async () => (await import('./scene')).scene,
+}

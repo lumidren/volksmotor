@@ -1,4 +1,3 @@
-import { loadModel } from './model'
-import { testGeometry } from './shared/geometry'
+import { checkGeometry } from './checks/geometry'
 
-testGeometry(loadModel())
+checkGeometry('blf')

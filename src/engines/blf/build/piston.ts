@@ -1,6 +1,7 @@
 import { BufferGeometry } from 'three'
 import { blend, box, circle, cut, overlap, trace, type Point } from '../../../core/geometry/outline'
-import { combine, set, extrude, revolve, tube, type Finish } from '../../../core/geometry/solid'
+import { combine, extrude, revolve, type Finish } from '../../../core/geometry/solid'
+import { pinClips, pistonPin, pistonRings, type Groove } from '../../../core/parts/piston'
 import { dim } from '../facts'
 import { clearanceCc } from '../../../core/kinematics'
 import { roofHeight } from './chamber'
@@ -12,12 +13,6 @@ const crown = L.pinToCrown
 const bottom = crown - dim('piston-height')
 const plan = [-60, 60, -60, 60] as const
 
-interface Groove {
-  /** Distance from the crown to the top of the groove */
-  from: number
-  height: number
-  depth: number
-}
 export const grooves: Groove[] = [
   { from: 6.2, height: 1.26, depth: 3.9 },
   { from: 11.6, height: 1.56, depth: 3.9 },
@@ -119,43 +114,6 @@ export function buildPiston(): BufferGeometry {
   return combine(parts)
 }
 
-export function buildPin(): BufferGeometry {
-  const half = dim('pin-length') / 2
-  return tube('x', L.pinRadius - 3.4, L.pinRadius - 0.01, -half, half, 0.6, 1, 64)
-}
-
-/** Wire clips that keep the pin in place. */
-export function buildCirclips(): BufferGeometry {
-  const x = dim('pin-length') / 2 + 0.1
-  const wire = (from: number) =>
-    revolve([[L.pinRadius - 1.5, from], [L.pinRadius - 0.03, from], [L.pinRadius - 0.03, from + 1.4], [L.pinRadius - 1.5, from + 1.4]], 'x', {
-      segments: 48, start: 0.35, sweep: Math.PI * 2 - 0.7, finish: 1,
-    })
-  return set([wire(x), wire(-x - 1.4)])
-}
-
-/** Two compression rings and a three-part oil ring, gaps 120 degrees apart. */
-export function buildRings(): BufferGeometry[] {
-  const outer = L.boreRadius - 0.02
-  const ring = (top: number, height: number, width: number, turn: number, gap = 0.35) => {
-    const c = 0.15
-    const a = gap / outer
-    return revolve(
-      [[outer - width, top - height], [outer - c, top - height], [outer, top - height + c], [outer, top - c], [outer - c, top], [outer - width, top]],
-      'y',
-      { segments: 128, start: turn + a / 2, sweep: Math.PI * 2 - a, finish: (p) => (Math.hypot(p.x, p.z) > outer - 0.3 ? 2 : 0.6) },
-    )
-  }
-  const third = (Math.PI * 2) / 3
-  const [one, two, oil] = grooves as [Groove, Groove, Groove]
-  const oilTop = crown - oil.from - 0.03
-  return [
-    ring(crown - one.from - 0.03, 1.2, 3.1, Math.PI / 4),
-    ring(crown - two.from - 0.03, 1.5, 3.1, Math.PI / 4 + third),
-    set([
-      ring(oilTop, 0.45, 2.6, Math.PI / 4 + 2 * third),
-      ring(oilTop - 0.5, 1.0, 2.1, Math.PI / 4 + 2.2 * third),
-      ring(oilTop - 1.55, 0.45, 2.6, Math.PI / 4 + 2.4 * third),
-    ]),
-  ]
-}
+export const buildPin = () => pistonPin(L.pinRadius, dim('pin-length'))
+export const buildCirclips = () => pinClips(L.pinRadius, dim('pin-length'))
+export const buildRings = () => pistonRings(L.boreRadius, crown, grooves)

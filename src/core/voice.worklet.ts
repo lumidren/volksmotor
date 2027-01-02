@@ -7,9 +7,10 @@ declare class AudioWorkletProcessor {
 }
 
 registerProcessor('engine-voice', class extends AudioWorkletProcessor {
-  private readonly voice = new Voice(sampleRate)
-  constructor() {
+  private readonly voice: Voice
+  constructor(options: { processorOptions: { order: number[] } }) {
     super()
+    this.voice = new Voice(sampleRate, options.processorOptions.order)
     this.port.onmessage = (e: MessageEvent<VoiceState>) => Object.assign(this.voice.state, e.data)
   }
   process(_: Float32Array[][], outputs: Float32Array[][]): boolean {

@@ -1,5 +1,4 @@
 import { removal } from '../src/engines/blf/removal'
-import { loadModel } from './model'
-import { testApart } from './shared/apart'
+import { checkApart } from './checks/apart'
 
-testApart(loadModel(), removal, 450)
+checkApart('blf', removal, 450)

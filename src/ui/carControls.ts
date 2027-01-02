@@ -21,9 +21,11 @@ export function carControls(view: EngineView, car: CarView) {
     if (view.place !== 'car') view.setPlace('car')
   }
   const go = (focus: Focus) => {
+    // Without the body there is no bonnet to open, but there is the plain engine bay
+    if (focus === 'engine' && !car.body) return view.setPlace('bay')
     view.setPlace('car', false)
     car.hoodOpen = false
-    if (focus === 'engine' && car.body) car.setHood(true)
+    if (focus === 'engine') car.setHood(true)
     else car.setLook(focus === 'car' ? 'solid' : 'clear')
     if (focus === 'fuel') car.flows.set('fuel', true, view)
     view.stage.look(from[focus], car.boxOf(focus), false, closer[focus] ?? 1)
@@ -54,11 +56,12 @@ export function carControls(view: EngineView, car: CarView) {
   const travel = slider(t.car.travel, -car.model.travel, car.model.travel, (n) => car.move(n, car.steer))
   const steer = slider(t.car.steer, -100, 100, (n) => car.move(car.travel, -n / 100))
   const way = h('output', { class: 'reading' })
-  const element = h('div', { class: 'stack' },
+  const move = group(travel.box, way, steer.box)
+  move.classList.add('sliders')
+  const element = h('div', { class: 'bar' },
     group(h('span', { class: 'quiet' }, t.car.show), ...places),
-    h('div', { class: 'bar' }, group(h('span', { class: 'quiet' }, t.car.body), ...looks.values()), group(...(car.body ? [hood] : []), flow)),
-    h('div', { class: 'bar' }, group(travel.box, way), group(steer.box)),
-    h('p', { class: 'small quiet' }, car.body ? t.car.note : t.car.noBody),
+    group(h('span', { class: 'quiet' }, t.car.body), ...looks.values(), ...(car.body ? [hood] : []), flow),
+    move,
   )
   const press = (b: HTMLElement, on: boolean) => b.setAttribute('aria-pressed', String(on))
   function update(): void {
@@ -71,5 +74,5 @@ export function carControls(view: EngineView, car: CarView) {
     steer.input.value = String(Math.round(-car.steer * 100))
   }
   update()
-  return { element, update, go }
+  return { element, update, note: car.body ? t.car.note : t.car.noBody }
 }

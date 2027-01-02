@@ -176,9 +176,8 @@ export class Stage {
   private room: Texture | null = null
   private engineBox = new Box3()
 
-  /** Shows a box from a direction. */
+  /** Shows a box from a direction. The views of the engine stay on the engine. */
   look(from: Vector3, box: Box3, instantly = false, room = 1): void {
-    this.boxes = [box]
     this.flyTo(from.clone().normalize(), [box], room, instantly)
   }
 
@@ -239,11 +238,12 @@ export class Stage {
     const target = new Vector3().addScaledVector(right, centre(right)).addScaledVector(up, centre(up)).addScaledVector(direction, centre(direction))
     // Far enough back that every corner fits
     const half = Math.tan((this.camera.fov * Math.PI) / 360) * 0.94
+    const free = half * (1 - this.covered)
     let distance = 0
     for (const c of corners) {
       c.sub(target)
       const near = c.dot(direction)
-      distance = Math.max(distance, near + Math.abs(c.dot(up)) / half, near + Math.abs(c.dot(right)) / (half * this.camera.aspect))
+      distance = Math.max(distance, near + Math.abs(c.dot(up)) / free, near + Math.abs(c.dot(right)) / (half * this.camera.aspect))
     }
     const to = target.clone().addScaledVector(direction, distance * room)
     if (instantly || this.calm()) {
@@ -256,6 +256,13 @@ export class Stage {
     }
     this.invalidate()
   }
+
+  /** Share of the picture, from below, that lies under a panel. Everything is shown in the rest. */
+  cover(share: number): void {
+    this.covered = Math.min(0.8, Math.max(0, share))
+    this.resize()
+  }
+  private covered = 0
 
   /** Turns, moves closer or further with the keyboard. */
   nudge(turn: number, tilt: number, zoom: number): void {
@@ -355,6 +362,8 @@ export class Stage {
     this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, this.level.pixels))
     this.renderer.setSize(w, h)
     this.camera.aspect = w / h
+    if (this.covered > 0) this.camera.setViewOffset(w, h, 0, (h * this.covered) / 2, w, h)
+    else this.camera.clearViewOffset()
     this.camera.updateProjectionMatrix()
     this.invalidate()
   }
@@ -369,6 +378,7 @@ export class Stage {
       if (o instanceof Mesh) (o.geometry as { dispose(): void }).dispose()
     })
     this.renderer.dispose()
+    this.renderer.forceContextLoss()
     this.renderer.domElement.remove()
   }
 }

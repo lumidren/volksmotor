@@ -1,11 +1,9 @@
 import { expect, test } from 'vitest'
 import { removal } from '../src/engines/blf/removal'
-import { loadModel } from './model'
-import type { Touching } from './shared/clearance'
-import { blocked } from './shared/removal'
+import { blocked, type Sliding } from './checks/removal'
 
 /** Pairs that slide or press on each other on the way out. */
-const sliding: Touching = [
+const sliding: Sliding = [
   [/(bolts|nuts|screws)(-\d)?$/, /^(cylinder-(block|head)|exhaust-manifold)$/, 'threads and bolt holes'],
   [/^belt$/, /pulley$|^alternator-rotor$/, 'the belt lies in the grooves'],
   [/^cam-adjuster-(housing|rotor)$/, /^cam-adjuster-(housing|rotor)$/, 'vanes in their chambers'],
@@ -23,6 +21,6 @@ const sliding: Touching = [
   [/^rail-pins$/, /-rail$/, 'pins in their holes'],
 ]
 
-test('a part that is free to go does not run into anything on its way off', { timeout: 30000 }, () => {
-  expect(blocked(loadModel(), removal, sliding, /^(?!thermostat).*(-[2-5][ab]?|-1b)$/).join('\n')).toBe('')
+test('BLF: a part that is free to go does not run into anything on its way off', () => {
+  expect(blocked('blf', removal, sliding).join('\n')).toBe('')
 })

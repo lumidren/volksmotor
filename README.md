@@ -38,15 +38,16 @@ Starter, idle and revs, with sound worked out from the crank angle. Crank, pisto
 ## The car around it
 
 The 1.6 MPI also comes with the running gear of a Jetta 5: front and rear suspension, steering, brakes, drive shafts,
-exhaust, and the whole way of the fuel from the pump in the tank to the injectors. Open the tab "Car", move the wheels up
-and down, steer, and switch the fuel flow on.
+exhaust, and the whole way of the fuel from the pump in the tank to the injectors. Choose "In the car", move the
+suspension, steer, and switch the fuel flow on.
 
 The outer body is not in this repository, because its model was made by somebody else. If you have a model that you may
 use, see "A body for the car" below. Without it the page shows the running gear alone.
 
 ## The engines
 
-Choose the engine at the top of the page. Both were sold in the Jetta 5 and the Golf 5.
+Choose the engine at the top of the page. The two 1.6 litre engines were sold in the Jetta 5 and the Golf 5. The menu also
+has the 2.0 TFSI (BWA) and the 2.0 TSI (CCZA, CCZB).
 
 | | [1.6 FSI](https://lumidren.github.io/volksmotor/#/engine/blf) | [1.6 MPI](https://lumidren.github.io/volksmotor/#/engine/bse) |
 |---|---|---|

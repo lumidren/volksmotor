@@ -6,7 +6,7 @@ import { Apart, type Step } from './apart'
 import { Drive } from './drive'
 import { Highlight } from './highlight'
 import { displayStep, wrap } from './kinematics'
-import { glassMaterial } from './materials'
+import { disposeMaterials, glassMaterial } from './materials'
 import { meshesOf, type EngineModel, type EnginePart, type EngineState } from './model'
 import { exchange } from './pack'
 import { pick, treeOf } from './pick'
@@ -18,10 +18,14 @@ import { Stage, type ViewName } from './stage'
 export interface Extra {
   /** Called for every drawn frame, when the parts are in place. Return true to keep drawing. */
   update(view: EngineView, seconds: number): boolean
+  dispose?(): void
 }
 
 /** Where the engine is: on the studio floor, in a plain engine bay, or in the whole car */
 export type Place = 'alone' | 'bay' | 'car'
+
+/** The ways to look at the engine. Exactly one is on. */
+export type Mode = 'car' | 'alone' | 'glass' | 'cut' | 'apart'
 
 const calm = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches
 
@@ -342,6 +346,27 @@ export class EngineView {
     this.changed()
   }
 
+  get mode(): Mode {
+    if (this.place !== 'alone') return 'car'
+    if (this.wantedApart > 0 || this.history.length > 0) return 'apart'
+    if (this.section.current) return 'cut'
+    return this.glass ? 'glass' : 'alone'
+  }
+
+  /** Changes the way of looking, and ends the one before. */
+  setMode(mode: Mode): void {
+    // The running gear alone hides less than it shows, so without a body the engine bay is the better start
+    if (mode === 'car') return this.setPlace(this.car?.body ? 'car' : 'bay')
+    if (mode !== 'cut') this.setCut(null)
+    if (mode !== 'glass') this.setGlass(false)
+    if (mode !== 'apart' && this.mode === 'apart') this.putTogether()
+    if (mode === 'glass') this.setGlass(true)
+    else if (mode === 'cut') this.setCut(this.lastCut.z)
+    else if (mode === 'apart') this.setApart(1)
+    else this.setView('start')
+    this.changed()
+  }
+
   /** Takes the engine out of the car, because it is being opened. Returns whether it was in there. */
   private leaveCar(): boolean {
     if (this.place === 'alone') return false
@@ -516,8 +541,10 @@ export class EngineView {
 
   dispose(): void {
     clearTimeout(this.growing)
+    for (const e of this.extras) e.dispose?.()
     this.outline.dispose()
     this.section.dispose()
     this.stage.dispose()
+    disposeMaterials()
   }
 }

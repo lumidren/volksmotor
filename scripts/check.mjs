@@ -60,8 +60,8 @@ console.log('ok  no PDF or private reference file')
 
 // Nothing may be loaded from another server. Source links are only followed when clicked.
 const allowed = [/^https?:\/\/www\.w3\.org\//]
-const known = ['src/engines', 'src/cars'].flatMap((folder) => readdirSync(folder, { withFileTypes: true }).filter((d) => d.isDirectory()).map((d) => join(folder, d.name, 'sources.ts')))
-  .flatMap((file) => readFileSync(file, 'utf8').match(/https?:\/\/[^'"`\s]+/g) ?? [])
+const known = ['src/engines', 'src/cars'].flatMap((folder) => filesIn(folder)).filter((f) => f.endsWith('sources.ts'))
+  .flatMap((f) => readFileSync(f, 'utf8').match(/https?:\/\/[^'"`\s]+/g) ?? [])
   // Longer links first, so that no link leaves the end of another one behind
   .sort((a, b) => b.length - a.length)
 for (const f of built.filter((x) => /\.(js|css|html)$/.test(x))) {
