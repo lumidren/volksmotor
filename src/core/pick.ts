@@ -16,7 +16,7 @@ export const treeOf = (g: BufferGeometry): MeshBVH => (g.boundsTree ??= new Mesh
  * Nothing is found behind the things `around` the engine, such as a battery.
  */
 export function pick(
-  x: number, y: number, camera: PerspectiveCamera, model: EngineModel, cut: Cut | null, glass: (part: EnginePart) => boolean, around: readonly Mesh[] = [],
+  x: number, y: number, camera: PerspectiveCamera, model: Pick<EngineModel, 'parts'>, cut: Cut | null, glass: (part: EnginePart) => boolean, around: readonly Mesh[] = [],
 ): EnginePart | null {
   caster.setFromCamera(new Vector2(x, y), camera)
   const { ray } = caster

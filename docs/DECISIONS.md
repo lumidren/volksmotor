@@ -60,3 +60,21 @@
 | 2027-01-01 | The owner said yes to copying `build` to `main` and publishing with GitHub Pages, and switched Pages on | Testing on a phone and a laptop | Owner |
 | 2027-01-01 | X-ray, a cut, the take-apart slider and removing a part take the engine out of the car. "In the car" closes it again | Around an open engine the bay only hides things, and the camera stood too far away | |
 | 2027-01-01 | Steps of detail that change nothing on a screen are left out, and three steps without effect are needed before detail comes back | On screens with normal pixels the first steps did nothing, so the control gave up too early | |
+| 2027-01-02 | The second engine is the 1.6 MPI with codes BSE and BSF | The owner asked for the 1.6 MPI of the Jetta and chose these codes | Owner |
+| 2027-01-02 | One page shows one engine, and the address names it. Changing the engine loads the page anew | Only one model is in memory, and old links keep working |  |
+| 2027-01-02 | VW’s workshop manual for the 1.6 with roller rocker fingers is the main source for the BSE and BSF, trust A | It lists both codes. It was read from a third-party copy, and the site says so | `vw-*` entries in `bse/sources.ts` |
+| 2027-01-02 | Compression is 10.5:1 for both codes | VW gives 10.5 for every code. A database gives 10.3 for the BSF. The difference is shown | `vw-engine-data`, `mymotorlist-bsf` |
+| 2027-01-02 | The intake of the BSE is at +Z, its exhaust at −Z | In the car the intake side of this engine points to the front. That is the other way round than on the BLF | `vw-intake`, `vw-exhaust` |
+| 2027-01-02 | The model has the secondary air system, and its texts say that only the BSE has it | VW lists it for the BSE and not for the BSF. The two codes look the same otherwise | `vw-engine-data`, `vw-secondary-air` |
+| 2027-01-02 | The BSE is drawn with an air conditioning compressor | VW’s drawing of the ribbed belt shows it. The text says that cars without air conditioning do not have it | `vw-ribbed-belt` |
+| 2027-01-02 | No curves of power and torque for the BSE | No document with them was found, and drawn curves would look like facts |  |
+| 2027-01-02 | The hollow in the piston is calculated so that the compression ratio is right | No drawing of the crown was found | `vw-engine-data` |
+| 2027-01-02 | The flaps of the BSE intake open above a middle speed or load. Estimated | No document gives the point. The text says so |  |
+| 2027-01-02 | The 1.6 MPI gets the car around it: running gear, fuel circuit from tank to injectors, and a body | The owner asked for it | Owner |
+| 2027-01-02 | The body is a ready-made model and stays in `local/`, which git leaves out. Only the development server loads it | The owner chose it. It is tagged CC BY 4.0, but the names of its pieces look like those of a game modification, so it is not clear that the uploader may give it away. Before it is published, the maker has to agree, or another model with a clear licence has to take its place | https://sketchfab.com/3d-models/volkswagen-jetta-mk5-2005-2011-35addf24077e46b9a254c2b5b72add87 |
+| 2027-01-02 | The suspension is built in code and not taken from the body model | VW’s training document names the kind of every link, bearing and joint. Positions and shapes are estimated from its pictures | `ssp321` |
+| 2027-01-02 | A small solver places each wheel so that every link keeps its length. The soft bush of the trailing arm gives way | The wheels then move as the links let them. A test checks the lengths | `tests/jetta5/linkage.test.ts` |
+| 2027-01-02 | Rims are 17 inches, tyres 225/45 R17. Estimated | Measured from the owner’s photo: the rim is about 78 % of the height of the tyre | Owner |
+| 2027-01-02 | One fuel line runs to the engine. Filter and pressure regulator sit at the tank, and the return ends there | VW’s drawing of the fuel filter for these engine codes | `vw-fuel-filter` |
+| 2027-01-02 | The route of the lines under the floor, the silencers and the gearbox shape are estimated | No drawing with sizes was found | |
+| 2027-01-02 | The filler neck ends behind the fuel flap of the body, and a test keeps it there | It stuck out through the sheet. The tests had compared the parts only with each other, not with the body, which is not in the repository. The test holds the place of the flap as numbers | |

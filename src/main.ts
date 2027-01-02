@@ -6,21 +6,20 @@ import type { BufferGeometry } from 'three'
 import { config } from './config'
 import type { EngineView } from './core/engineView'
 import { describe, type PartInfo } from './engines/info'
-import { fact, text } from './engines/blf/facts'
-import { families, faults } from './engines/blf/parts'
-import { partIds } from './engines/blf/partIds'
-import { sources } from './engines/blf/sources'
-import fullUrl from './engines/blf/generated/geometry.bin?url'
-import lightUrl from './engines/blf/generated/geometry-light.bin?url'
-import { go, href, read } from './route'
+import { engines } from './engines'
+import { engineId, engineIds, engineIn, go, href, read } from './route'
 import { strings as t } from './strings.en'
 import { dataPage } from './ui/dataPage'
 import { details, type Library } from './ui/details'
 import { h } from './ui/dom'
 import { partList } from './ui/partList'
 
-const info = describe(partIds, families, t.sides)
-const library: Library = { info, fact, sources: new Map(sources.map((s) => [s.id, s])), faults }
+const engine = await engines[engineId]()
+const { fact, text } = engine
+const car = (await engine.car?.()) ?? null
+const info = new Map([...describe(engine.partIds, engine.families, t.sides), ...(car?.info ?? [])])
+const library: Library = { info, fact: (id) => car?.fact(id) ?? fact(id), sources: new Map([...engine.sources, ...(car?.sources ?? [])].map((s) => [s.id, s])), faults: engine.faults, words: t.engines[engineId] }
+const { title } = library.words
 let view: EngineView | null = null
 
 // ------------------------------------------------------------ page
@@ -30,10 +29,12 @@ const label = h('div', { class: 'label', hidden: true })
 canvas.append(loading, label)
 const below = h('div', { class: 'below' })
 const panel = h('aside', { class: 'panel', id: 'details', hidden: true })
-const list = partList(info, (id) => view?.hint(id === null ? null : view.parts.get(id) ?? null))
+const list = partList(info, (id) => view?.hint(id === null ? null : view.find(id)))
 const listButton = h('button', { type: 'button', 'aria-controls': 'parts', onclick: () => showList(list.element.hidden === true) }, t.nav.parts)
 const engineLink = h('a', { class: 'button', href: href({ page: 'engine' }) }, t.nav.engine)
 const dataLink = h('a', { class: 'button', href: href({ page: 'data' }) }, t.nav.data)
+/** One link for each engine on the site. */
+const choice = h('nav', { class: 'engines', 'aria-label': t.nav.engines }, ...engineIds.map((id) => h('a', { class: 'button', href: href({ page: 'engine' }, id), ...(id === engineId ? { 'aria-current': 'true' } : {}) }, t.engines[id].title)))
 const wide = () => window.innerWidth > 900
 
 function showList(open: boolean): void {
@@ -49,7 +50,7 @@ document.querySelector('#app')!.append(
     showList(true)
     list.search.focus()
   } }, t.skip),
-  h('header', {}, h('div', {}, h('h1', {}, config.siteName), h('p', {}, t.engineTitle)), h('nav', { 'aria-label': config.siteName }, listButton, engineLink, dataLink)),
+  h('header', {}, h('div', {}, h('h1', {}, config.siteName), choice), h('nav', { 'aria-label': config.siteName }, listButton, engineLink, dataLink)),
   h('main', {}, list.element, canvas, panel),
   below,
   h('footer', {}, t.footer),
@@ -63,11 +64,16 @@ function partActions(part: PartInfo): HTMLElement {
   const message = h('div', { role: 'status' })
   const draw = () => {
     box.replaceChildren()
-    if (!view || !view.parts.has(part.id)) return
+    const shown = view?.find(part.id)
+    if (!view || !shown) return
     const v = view
+    if (!v.parts.has(part.id)) {
+      box.append(h('button', { type: 'button', onclick: () => v.select(shown) }, t.part.showCar))
+      return
+    }
     const fixed = v.apart.carrierOf(part.id) === null
     const off = v.isOff(part.id)
-    box.append(h('button', { type: 'button', onclick: () => v.select(v.parts.get(part.id)!) }, t.part.show))
+    box.append(h('button', { type: 'button', onclick: () => v.select(shown) }, t.part.show))
     if (!fixed) {
       box.append(h('button', { type: 'button', onclick: () => {
         message.replaceChildren()
@@ -97,7 +103,7 @@ function route(): void {
   const part = r.page === 'part' ? info.get(r.id) : undefined
   shownPart = part?.id ?? null
   redraw = () => undefined
-  document.title = part ? `${part.name}, ${config.siteName}` : r.page === 'data' ? `${t.data.title}, ${config.siteName}` : `${config.siteName}, ${t.engineTitle}`
+  document.title = part ? `${part.name}, ${config.siteName}` : r.page === 'data' ? `${t.data.title}, ${config.siteName}` : `${config.siteName}, ${title}`
   for (const [a, on] of [[engineLink, r.page !== 'data'], [dataLink, r.page === 'data']] as const) {
     if (on) a.setAttribute('aria-current', 'page')
     else a.removeAttribute('aria-current')
@@ -108,16 +114,20 @@ function route(): void {
     const page = details(part, library)
     page.querySelector('h2')!.after(partActions(part))
     panel.replaceChildren(close, page)
-  } else if (r.page === 'data') panel.replaceChildren(close, dataPage(library))
+  } else if (r.page === 'data') panel.replaceChildren(close, dataPage(library, engine.data, car?.data))
   panel.hidden = !part && r.page !== 'data'
   panel.scrollTop = 0
   list.select(shownPart)
   if (!panel.hidden && !wide()) showList(false)
   view?.stage.resize()
-  view?.select(part ? view.parts.get(part.id) ?? null : null)
+  view?.select(part ? view.find(part.id) : null)
   if (!panel.hidden && document.activeElement !== document.body && !panel.contains(document.activeElement)) (panel.querySelector('h2') as HTMLElement).focus({ preventScroll: true })
 }
-window.addEventListener('hashchange', route)
+window.addEventListener('hashchange', () => {
+  // Another engine is another model with other texts, so the page starts anew
+  if (engineIn(location.hash) !== engineId) location.reload()
+  else route()
+})
 window.addEventListener('keydown', (e) => {
   if (e.key === 'Escape' && !panel.hidden) closePanel()
 })
@@ -135,6 +145,13 @@ const canDraw = () => {
 /** Middle of a range such as "630 to 730". */
 const middle = (range: string) => range.split(' to ').map(Number).reduce((a, b) => a + b, 0) / 2
 
+async function loadCar(load: (url: string) => Promise<Record<string, BufferGeometry>>, small: boolean) {
+  if (!car) return null
+  const scene = await car.scene()
+  const [shapes, body] = await Promise.all([load(small ? car.model.light : car.model.full), scene.loadBody()])
+  return { scene, body, model: scene.assemble(shapes) }
+}
+
 async function start(): Promise<void> {
   if (!canDraw()) {
     loading.textContent = t.noWebgl
@@ -142,12 +159,12 @@ async function start(): Promise<void> {
     return
   }
   const small = window.matchMedia('(pointer: coarse)').matches || window.innerWidth < 760
-  const [pack, { mount }] = await Promise.all([import('./core/pack'), import('./engine3d')])
-  const shapes = await pack.loadGeometry(lightUrl)
+  const [pack, { mount }, scene] = await Promise.all([import('./core/pack'), import('./engine3d'), engine.scene()])
+  const [shapes, around] = await Promise.all([pack.loadGeometry(engine.model.light), loadCar(pack.loadGeometry, small)])
   // A clean copy, in case the picture has to go back to the light model
   const light: Record<string, BufferGeometry> = {}
   if (!small) for (const [name, g] of Object.entries(shapes)) light[name] = g.clone()
-  const shown = await mount({ host: canvas, below, shapes, small, idle: middle(text('idle-speed')), order: text('firing-order').split('-').map(Number) })
+  const shown = await mount({ host: canvas, below, scene, fact, shapes, small, car: around, idle: middle(text('idle-speed')), order: text('firing-order').split('-').map(Number) })
   loading.remove()
   view = shown
   const named = (id: string) => info.get(id)?.name ?? ''
@@ -168,7 +185,7 @@ async function start(): Promise<void> {
   performance.mark('engine-ready')
   // The full model comes when the page already works, and only where it can be drawn fast
   if (!small) {
-    const full = await pack.loadGeometry(fullUrl)
+    const full = await pack.loadGeometry(engine.model.full)
     shown.useDetail(shapes, full, light)
   }
 }

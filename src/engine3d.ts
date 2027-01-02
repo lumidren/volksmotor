@@ -1,18 +1,16 @@
-import { Box3, Vector3, type BufferGeometry } from 'three'
+import type { BufferGeometry } from 'three'
 import { EngineView } from './core/engineView'
 import { Fire } from './core/fire'
 import { Bay } from './core/bay'
+import { CarView } from './core/carView'
 import { Flows } from './core/flows'
 import { Smoke } from './core/smoke'
 import { Sound } from './core/sound'
-import { buildBay } from './engines/blf/bay'
-import { assemble, floorY } from './engines/blf/build'
-import { chambers, crownAt, exhaustOutlet } from './engines/blf/effects'
-import { fact } from './engines/blf/facts'
-import { opening, runs } from './engines/blf/flows'
-import { removal } from './engines/blf/removal'
-import type { Shapes } from './engines/blf/build/shapes'
+import type { CarBody, CarModel, CarScene } from './cars/car'
+import type { EngineScene } from './engines/engine'
+import type { Fact } from './engines/types'
 import { strings as t } from './strings.en'
+import { carControls } from './ui/carControls'
 import { controls } from './ui/controls'
 import { h } from './ui/dom'
 import { flowControls } from './ui/flowControls'
@@ -20,22 +18,31 @@ import { flowControls } from './ui/flowControls'
 export interface Setup {
   host: HTMLElement
   below: HTMLElement
+  scene: EngineScene
+  fact(id: string): Fact
   shapes: Record<string, BufferGeometry>
   small: boolean
   idle: number
   order: readonly number[]
+  car: { model: CarModel; body: CarBody | null; scene: CarScene } | null
 }
 
 /** Builds the 3D view with its controls. Loaded only where WebGL works. */
-export async function mount({ host, below, shapes, small, idle, order }: Setup): Promise<EngineView> {
-  const view = new EngineView(host, assemble(shapes as Shapes), removal, idle, floorY, small)
+export async function mount({ host, below, scene, fact, shapes, small, idle, order, car }: Setup): Promise<EngineView> {
+  const view = new EngineView(host, scene.assemble(shapes), scene.removal, idle, scene.floorY, small, scene.intakeSide, scene.chambers[0]!.x)
   const sound = new Sound()
-  const flows = new Flows(view.stage.scene, runs, opening)
+  const flows = new Flows(view.stage.scene, scene.runs, scene.opening)
   view.extras.push(flows)
-  const place = [true, false].map((car) => h('button', { type: 'button', onclick: () => view.setPlace(car) }, car ? t.place.car : t.place.alone))
-  const flowBar = flowControls(view, flows, fact)
-  const bar = controls(view, sound, order, flowBar.element, h('div', { class: 'group' }, h('span', { class: 'quiet' }, t.place.title), ...place, h('p', { class: 'small quiet' }, t.place.note)), () => {
-    place.forEach((b, i) => b.setAttribute('aria-pressed', String((i === 0) === view.inCar)))
+  const whole = car ? new CarView(view, car.model, car.body, car.scene.buildBay(), scene.runs.filter((r) => r.flow === 'fuel'), scene.opening) : null
+  view.car = whole
+  if (whole) view.extras.push(whole)
+  const carBar = whole ? carControls(view, whole) : null
+  const places = (['car', 'bay', 'alone'] as const).filter((p) => p !== 'car' || whole)
+  const place = places.map((p) => h('button', { type: 'button', onclick: () => view.setPlace(p) }, t.place[p]))
+  const flowBar = flowControls(view, flows, scene.switches, fact)
+  const bar = controls(view, sound, order, flowBar.element, h('div', { class: 'group' }, h('span', { class: 'quiet' }, t.place.title), ...place, h('p', { class: 'small quiet' }, t.place.note)), carBar?.element ?? null, () => {
+    place.forEach((b, i) => b.setAttribute('aria-pressed', String(places[i] === view.place)))
+    carBar?.update()
     flowBar.update()
   })
   below.append(bar.element)
@@ -51,18 +58,15 @@ export async function mount({ host, below, shapes, small, idle, order }: Setup):
       return false
     },
   })
-  view.extras.push(new Fire(view.stage.scene, chambers, order, crownAt), new Smoke(view.stage.scene, exhaustOutlet.at, exhaustOutlet.towards, order))
-  const bay = new Bay(view.stage.scene, buildBay())
-  view.smokeVisible = false
-  view.stage.setFloorVisible(false)
-  view.stage.setLight(true)
-  view.stage.surroundings = new Box3(new Vector3(-520, 60, -560), new Vector3(640, 700, 430))
-  view.stage.view('bay', true)
-  view.stage.touchShadows()
+  view.extras.push(new Fire(view.stage.scene, scene.chambers, order, scene.crownAt), new Smoke(view.stage.scene, scene.exhaustOutlet.at, scene.exhaustOutlet.towards, order))
+  const bay = new Bay(view.stage.scene, scene.buildBay())
+  view.stage.surroundings = scene.surroundings
   view.extras.push(bay)
   view.bay = bay
-  view.inCar = true
-  view.stage.controls.maxPolarAngle = 1.5
+  // A car with its body is the best start. Without it, the engine bay is
+  view.place = whole?.body ? 'car' : 'bay'
+  view.arrange()
+  view.home(true)
   bar.update()
   // Shaders are prepared before the first picture, so nothing stutters later
   await view.stage.renderer.compileAsync(view.stage.scene, view.stage.camera)
@@ -92,7 +96,7 @@ function key(view: EngineView, e: KeyboardEvent): void {
     '+': () => stage.nudge(0, 0, 0.9),
     '=': () => stage.nudge(0, 0, 0.9),
     '-': () => stage.nudge(0, 0, 1.1),
-    '0': () => view.setView(view.inCar ? 'bay' : 'start'),
+    '0': () => view.home(),
     ' ': () => (view.drive.turning ? view.setPaused(!view.paused) : undefined),
   }
   const action = act[e.key]

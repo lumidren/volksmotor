@@ -5,7 +5,7 @@
 <p align="center">
   <a href="https://lumidren.github.io/volksmotor/"><b>Open the engine</b></a>
   &nbsp;·&nbsp; <a href="#what-you-can-do">What you can do</a>
-  &nbsp;·&nbsp; <a href="#the-engine">The engine</a>
+  &nbsp;·&nbsp; <a href="#the-engines">The engines</a>
   &nbsp;·&nbsp; <a href="#how-accurate-it-is">How accurate it is</a>
   &nbsp;·&nbsp; <a href="#run-it-on-your-computer">Run it yourself</a>
 </p>
@@ -35,19 +35,30 @@ Starter, idle and revs, with sound worked out from the crank angle. Crank, pisto
   </tr>
 </table>
 
-## The engine
+## The car around it
 
-Volkswagen 1.6 FSI, engine code BLF
+The 1.6 MPI also comes with the running gear of a Jetta 5: front and rear suspension, steering, brakes, drive shafts,
+exhaust, and the whole way of the fuel from the pump in the tank to the injectors. Open the tab "Car", move the wheels up
+and down, steer, and switch the fuel flow on.
 
-| | |
-|---|---|
-| Layout | Inline 4, 16 valves, double overhead cam, direct injection |
-| Displacement | 1598 cc |
-| Bore x stroke | 76.5 x 86.9 mm |
-| Compression | 12:1 |
-| Power | 85 kW (116 PS) |
-| Torque | 155 Nm at 4000 rpm |
-| Cam drive | Chain |
+The outer body is not in this repository, because its model was made by somebody else. If you have a model that you may
+use, see "A body for the car" below. Without it the page shows the running gear alone.
+
+## The engines
+
+Choose the engine at the top of the page. Both were sold in the Jetta 5 and the Golf 5.
+
+| | [1.6 FSI](https://lumidren.github.io/volksmotor/#/engine/blf) | [1.6 MPI](https://lumidren.github.io/volksmotor/#/engine/bse) |
+|---|---|---|
+| Engine codes | BLF | BSE, BSF |
+| Layout | Inline 4, 16 valves, double overhead cam | Inline 4, 8 valves, single overhead cam |
+| Injection | Into the cylinders | Into the intake ports |
+| Displacement | 1598 cc | 1595 cc |
+| Bore x stroke | 76.5 x 86.9 mm | 81.0 x 77.4 mm |
+| Compression | 12:1 | 10.5:1 |
+| Power | 85 kW (116 PS) | 75 kW (102 PS) |
+| Torque | 155 Nm at 4000 rpm | 148 Nm at 3800 rpm |
+| Cam drive | Chain | Toothed belt |
 
 ## Run it on your computer
 
@@ -58,13 +69,20 @@ npm ci
 npm run dev
 ```
 
-The first start takes about half a minute, because the model is built from code. `npm run check` runs all tests.
+The first start takes about a minute, because the models are built from code. `npm run check` runs all tests.
+
+### A body for the car
+
+The development server looks for the file `local/jetta.glb`. Git leaves the folder `local` out, and the built page never
+loads it. The names of the pieces that it expects stand in `src/cars/jetta5/scene/body.ts`.
 
 ## How accurate it is
 
 The model is built from published dimensions, not from factory data. Most sizes of the outside parts are estimated, and
-the site marks them as estimated. Values that no source confirms say "Not confirmed". Some facts come from a document
-about the related engine BAG and are labelled that way. Flames, smoke, flow speed, sound and the engine bay are made for
+the site marks them as estimated. Values that no source confirms say "Not confirmed". Some facts about the
+1.6 FSI come from a document about the related engine BAG and are labelled that way. For the car, the length, width, wheelbase, track and brake discs are documented. How the suspension
+is arranged follows a VW training document about the Golf 5, which stands on the same platform. The shapes of the links, the
+travel of the wheels and the routes of the lines are estimated. Flames, smoke, flow speed, sound and the engine bay are made for
 the eye and the ear; they are not measured. Always check the official repair manual before working on a car.
 
 The speed has not been measured on a computer with a graphics card, and nothing has been tested on a real phone yet. The

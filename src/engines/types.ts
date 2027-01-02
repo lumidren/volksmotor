@@ -1,6 +1,7 @@
 export type Trust = 'A' | 'B' | 'C' | 'estimated' | 'unconfirmed'
 
-export type EngineCode = 'BLF' | 'BAG' | 'BLP'
+/** What a document is about. BAG, BLP and BLF are the 1.6 FSI. The other letters are the 1.6 with two valves for each cylinder. */
+export type EngineCode = 'BLF' | 'BAG' | 'BLP' | 'BSE' | 'BSF' | 'BGU' | 'CCSA' | 'CMXA' | 'Golf 5' | 'Jetta 5'
 
 export interface Fact {
   id: string

@@ -9,7 +9,7 @@ import { h } from './dom'
 type Tab = keyof typeof t.tabs
 
 /** Everything below the picture. One row that is always there, and one row for the chosen topic. */
-export function controls(view: EngineView, sound: Sound, order: readonly number[], flows: HTMLElement, place: HTMLElement, more: () => void) {
+export function controls(view: EngineView, sound: Sound, order: readonly number[], flows: HTMLElement, place: HTMLElement, car: HTMLElement | null, more: () => void) {
   const slider = (label: string, min: number, max: number, step: number, value: number, change: (n: number) => void) => {
     const input = h('input', { type: 'range', min, max, step, value, 'aria-label': label })
     input.addEventListener('input', () => change(Number(input.value)))
@@ -68,7 +68,7 @@ export function controls(view: EngineView, sound: Sound, order: readonly number[
     group(pause, soundButton, volume.box),
     group(button('−', () => hand(Math.round(view.angle) - 1), { class: 'step', 'aria-label': t.run.back, title: t.run.back }), angle.box,
       button('+', () => hand(Math.round(view.angle) + 1), { class: 'step', 'aria-label': t.run.forward, title: t.run.forward }), angleText),
-    group(advance.box, advanceText),
+    ...(view.model.maxAdvance > 0 ? [group(advance.box, advanceText)] : []),
     h('ul', { class: 'strokes', 'aria-label': t.strokes.title }, ...strokes.map((s) => s.box)),
   ]
 
@@ -104,7 +104,7 @@ export function controls(view: EngineView, sound: Sound, order: readonly number[
 
   const rows = h('div', { class: 'rows' })
   const names = h('div', { class: 'group tabs' })
-  for (const [name, content] of [['run', run], ['apart', taken], ['inside', inside], ['flows', [flows]], ['view', views]] as [Tab, Node[]][]) {
+  for (const [name, content] of [['run', run], ['apart', taken], ['inside', inside], ['flows', [flows]], ...(car ? [['car', [car]]] : []), ['view', views]] as [Tab, Node[]][]) {
     const row = h('div', { class: 'bar', id: `row-${name}`, role: 'group', 'aria-label': t.tabs[name], hidden: true }, ...content)
     const b = button(t.tabs[name], () => show(open === name ? null : name), { 'aria-controls': row.id })
     tabs.set(name, { button: b, row })

@@ -1,6 +1,6 @@
 import {
-  ACESFilmicToneMapping, AmbientLight, Box3, BoxGeometry, BackSide, CanvasTexture, CircleGeometry, Color, DirectionalLight, Mesh, MeshBasicMaterial,
-  MeshStandardMaterial, MOUSE, PCFShadowMap, PerspectiveCamera, PlaneGeometry, PMREMGenerator, Scene, SRGBColorSpace, TOUCH, Vector3, WebGLRenderer,
+  Fog, ACESFilmicToneMapping, AmbientLight, Box3, BoxGeometry, BackSide, CanvasTexture, CircleGeometry, Color, DirectionalLight, DoubleSide, Mesh, MeshBasicMaterial,
+  MeshStandardMaterial, MOUSE, PCFShadowMap, PerspectiveCamera, PlaneGeometry, PMREMGenerator, Scene, SRGBColorSpace, TOUCH, type Texture, Vector3, WebGLRenderer,
 } from 'three'
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js'
 
@@ -11,7 +11,7 @@ const BACKGROUND = '#0E0F11'
 
 export type ViewName = 'start' | 'bay' | 'front' | 'back' | 'intake' | 'exhaust' | 'top'
 
-/** Direction from the engine towards the camera. Front is the pulley end. */
+/** Direction from the engine towards the camera, for an engine with its intake at -z. Front is the pulley end. */
 const directions: Record<ViewName, Vector3> = {
   start: new Vector3(-0.72, 0.42, -0.86),
   // As an owner sees it: standing in front of the car, looking down into the bay
@@ -51,6 +51,8 @@ export class Stage {
     private readonly host: HTMLElement,
     private readonly calm: () => boolean,
     small: boolean,
+    /** Side of the engine that the intake is on: 1 is +z */
+    private readonly intakeSide: 1 | -1 = -1,
   ) {
     this.levels = levelsFor(window.devicePixelRatio, small)
     this.governor = new Governor(0, this.levels.length - 1)
@@ -68,7 +70,7 @@ export class Stage {
     host.append(r.domElement)
 
     this.scene.background = new Color(BACKGROUND)
-    this.scene.environment = studio(r)
+    this.room = this.scene.environment = studio(r)
     this.scene.environmentIntensity = 0.78
 
     // Key from the front left, a cool rim from behind, and a little fill
@@ -107,10 +109,11 @@ export class Stage {
   /** Puts the floor and lights around the engine and frames it. */
   frameEngine(box: Box3, floorY: number): void {
     this.boxes = [box]
+    this.engineBox = box
     const centre = box.getCenter(new Vector3())
     const size = box.getSize(new Vector3()).length()
     this.size = size
-    this.key.position.copy(centre).add(new Vector3(-0.62, 1.05, -0.78).multiplyScalar(size * 1.6))
+    this.key.position.copy(centre).add(new Vector3(-0.62, 1.05, this.intakeSide * 0.78).multiplyScalar(size * 1.6))
     this.key.target.position.copy(centre)
     const cam = this.key.shadow.camera
     cam.left = cam.bottom = -size * 0.62
@@ -126,18 +129,58 @@ export class Stage {
 
   private ground: Mesh[] = []
 
-  setFloorVisible(on: boolean): void {
+  set groundShown(on: boolean) {
     for (const m of this.ground) m.visible = on
   }
 
   /** In the car the light comes from the front, over the shoulder of whoever looks in. */
   setLight(inCar: boolean): void {
     const centre = this.key.target.position
-    this.key.position.copy(centre).add(new Vector3(-0.5, 1.15, inCar ? 0.72 : -0.78).multiplyScalar(this.size * 1.6))
+    this.key.position.copy(centre).add(new Vector3(-0.5, 1.15, inCar ? 0.72 : this.intakeSide * 0.78).multiplyScalar(this.size * 1.6))
     this.key.intensity = inCar ? 3.6 : 1.9
     this.touchShadows()
   }
   private size = 0
+
+  /** Around a whole car: a light hall for the closed car, and a dark one while its body is glass. null is the studio of the engine. */
+  setHall(look: 'light' | 'dark' | null, car: Box3 | null): void {
+    const { scene, controls: c } = this
+    this.camera.near = look ? 60 : 20
+    this.camera.updateProjectionMatrix()
+    c.maxDistance = look ? 14000 : 6000
+    const back = look === 'light' ? '#8f969c' : look === 'dark' ? '#1b1e22' : BACKGROUND
+    ;(scene.background as Color).set(back)
+    scene.fog = look === 'light' ? new Fog(back, 9000, 30000) : null
+    if (look && !this.hall) this.hall = hall(this.renderer)
+    scene.environment = look ? this.hall! : this.room
+    scene.environmentIntensity = look ? 1 : 0.78
+    const cam = this.key.shadow.camera
+    const box = look && car ? car : this.engineBox
+    const size = box.getSize(new Vector3()).length()
+    const reach = size * (look ? 0.56 : 0.62)
+    cam.left = cam.bottom = -reach
+    cam.right = cam.top = reach
+    cam.near = size * 0.5
+    cam.far = size * 4
+    cam.updateProjectionMatrix()
+    this.key.shadow.normalBias = look ? 5 : 0.6
+    box.getCenter(this.key.target.position)
+    if (look) {
+      this.key.position.copy(this.key.target.position).add(new Vector3(0.35, 1.3, 0.55).multiplyScalar(size * 1.1))
+      this.key.intensity = 2.6
+    }
+    this.touchShadows()
+    this.invalidate()
+  }
+  private hall: Texture | null = null
+  private room: Texture | null = null
+  private engineBox = new Box3()
+
+  /** Shows a box from a direction. */
+  look(from: Vector3, box: Box3, instantly = false, room = 1): void {
+    this.boxes = [box]
+    this.flyTo(from.clone().normalize(), [box], room, instantly)
+  }
 
   /** What the view "bay" shows: more than the engine alone. */
   surroundings: Box3 | null = null
@@ -151,16 +194,23 @@ export class Stage {
     blot.visible = size < 1.02
   }
 
+  private towards(name: ViewName): Vector3 {
+    const d = directions[name].clone().normalize()
+    // Everything but the car turns with the intake side
+    if (this.intakeSide === 1 && name !== 'bay') d.z = -d.z
+    return d
+  }
+
   view(name: ViewName, instantly = false): void {
     if (this.boxes.length === 0) return
-    this.flyTo(directions[name].clone().normalize(), name === 'bay' && this.surroundings ? [this.surroundings] : this.boxes, 1, instantly)
+    this.flyTo(this.towards(name), name === 'bay' && this.surroundings ? [this.surroundings] : this.boxes, 1, instantly)
   }
 
   /** Shows all of the boxes, such as the engine while it comes apart. Keeps the direction, or takes that of a view. */
   follow(boxes: readonly Box3[], from?: ViewName): void {
     this.boxes = boxes
     this.controls.maxDistance = Math.max(6000, boxes.reduce((all, b) => all.union(b), new Box3()).getSize(new Vector3()).length() * 3)
-    this.flyTo(from ? directions[from].clone().normalize() : this.direction(), boxes, 1)
+    this.flyTo(from ? this.towards(from) : this.direction(), boxes, 1)
   }
 
   /** Moves towards one part, without turning the picture. */
@@ -313,7 +363,8 @@ export class Stage {
     cancelAnimationFrame(this.frame)
     this.observer.disconnect()
     this.controls.dispose()
-    this.scene.environment?.dispose()
+    this.room?.dispose()
+    this.hall?.dispose()
     this.scene.traverse((o) => {
       if (o instanceof Mesh) (o.geometry as { dispose(): void }).dispose()
     })
@@ -348,6 +399,31 @@ function studio(renderer: WebGLRenderer) {
   const target = generator.fromScene(room, 0.03)
   generator.dispose()
   cube.dispose()
+  return target.texture
+}
+
+/** Light for the paint of a car: long soft lamps under the ceiling and bright strips at the sides. */
+function hall(renderer: WebGLRenderer) {
+  const room = new Scene()
+  room.background = new Color('#3a3f44')
+  const light = (w: number, h: number, x: number, y: number, z: number, strength: number) => {
+    const m = new Mesh(new PlaneGeometry(w, h), new MeshBasicMaterial({ color: new Color('#ffffff').multiplyScalar(strength), side: DoubleSide }))
+    m.position.set(x, y, z)
+    m.lookAt(0, 0, 0)
+    room.add(m)
+  }
+  light(3, 14, 0, 9, 0, 9)
+  for (const s of [-1, 1]) {
+    light(1.2, 14, 6 * s, 7, 0, 5)
+    light(20, 2.4, 12 * s, 3.2, 0, 1.6)
+    light(14, 3, 0, 3.4, 13 * s, 2)
+  }
+  const ground = new Mesh(new PlaneGeometry(60, 60).rotateX(-Math.PI / 2), new MeshBasicMaterial({ color: '#4b4f52' }))
+  ground.position.y = -1.2
+  room.add(ground)
+  const generator = new PMREMGenerator(renderer)
+  const target = generator.fromScene(room, 0.012)
+  generator.dispose()
   return target.texture
 }
 

@@ -26,14 +26,11 @@ export class Bay implements Extra {
 
   private show(on: boolean, view: EngineView): void {
     this.wanted = on ? 1 : 0
-    view.smokeVisible = !on
-    view.stage.setFloorVisible(!on)
-    view.stage.setLight(on)
     view.stage.invalidate()
   }
 
   update(view: EngineView, seconds: number): boolean {
-    const on = view.inCar && !view.engineOpen
+    const on = view.place === 'bay'
     if (on !== (this.wanted === 1)) this.show(on, view)
     if (this.shown === this.wanted) return false
     const step = Math.min(seconds, 0.05) * 2.6

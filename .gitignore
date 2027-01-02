@@ -4,3 +4,7 @@ dist/
 *.pdf
 *.tsbuildinfo
 src/engines/*/generated/
+src/cars/*/generated/
+
+# Files that are not ours to publish
+local/

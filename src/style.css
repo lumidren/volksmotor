@@ -28,6 +28,9 @@ a { color: var(--text); text-underline-offset: 3px; }
 header { display: flex; justify-content: space-between; align-items: center; gap: 8px 16px; padding: 8px 20px; border-bottom: 1px solid var(--line); background: var(--panel); }
 header > div { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 16px; }
 header nav { display: flex; gap: 4px; flex: none; }
+header .engines { flex: 0 1 auto; align-self: center; }
+header .engines .button { padding: 0 10px; color: var(--quiet); }
+header .engines .button[aria-current] { color: var(--text); box-shadow: inset 0 -2px var(--accent); border-radius: 4px 4px 0 0; }
 
 button, .button { font: inherit; font-weight: 500; color: var(--text); background: transparent; border: 1px solid transparent; border-radius: 4px; min-height: 44px; min-width: 44px; padding: 0 12px; cursor: pointer; white-space: nowrap; text-decoration: none; display: inline-flex; align-items: center; justify-content: center; }
 button:hover:not(:disabled), .button:hover { background: var(--line); }
@@ -122,11 +125,19 @@ input[type='range'] { width: 150px; height: 44px; margin: 0; accent-color: var(-
 footer { background: var(--panel); color: var(--quiet); font-size: 13px; padding: 0 20px 8px; }
 
 @media (max-width: 900px) {
-  header { padding: 4px 8px 4px 14px; }
+  header { padding: 4px 8px 0 14px; }
   header p { display: none; }
   header h1 { font-size: 18px; }
   .button, header button { padding: 0 8px; }
   header nav { gap: 0; }
+  @media (max-width: 620px) {
+    /* The engines get a row of their own */
+    header { flex-wrap: wrap; gap: 0; padding-right: 2px; }
+    header > div { display: contents; }
+    header .engines { order: 1; width: 100%; margin-left: -10px; }
+    header nav .button, header nav button { padding: 0 7px; }
+    header .engines .button { padding: 0 10px; }
+  }
   .parts, .panel, .panel.big { position: absolute; inset: auto 0 0; width: auto; height: 56%; z-index: 3; border: 0; border-top: 1px solid var(--line); border-radius: 12px 12px 0 0; }
   .panel.big { height: 100%; border-radius: 0; }
   .controls { padding: 4px 12px; }

@@ -32,6 +32,23 @@ export const pointsAlong = (run: Run, step: number): Vector3[] => {
   return c.getSpacedPoints(Math.max(1, Math.round(c.getLength() / step)))
 }
 
+export interface FlowStage {
+  /** Thickness and length of the marks, for looking from further away */
+  scale: number
+  /** The flows can be seen at this moment */
+  open(view: EngineView): boolean
+  /** Makes them visible */
+  enter(view: EngineView): void
+}
+const inEngine: FlowStage = {
+  scale: 1, open: (view) => view.engineOpen,
+  enter(view) {
+    // Nothing of a flow can be seen from outside
+    if (view.apartAmount > 0) view.setApart(0)
+    if (view.section.current === null) view.setGlass(true)
+  },
+}
+
 /** Moving lines for everything that flows through the engine. One drawing for each kind. */
 export class Flows implements Extra {
   readonly on = new Set<FlowName>()
@@ -44,6 +61,8 @@ export class Flows implements Extra {
     runs: readonly Run[],
     /** How far each gate is open, 0 to 1, at this moment */
     private readonly opening: (gate: string, view: EngineView) => number,
+    /** How the flows are shown: in the engine, unless something else is given */
+    private readonly stage: FlowStage = inEngine,
   ) {
     this.gates = ['', ...new Set(runs.flatMap((r) => r.gate ?? []))]
     this.moved = new Float32Array(this.gates.length)
@@ -56,7 +75,7 @@ export class Flows implements Extra {
         const curve = curveOf(run.path)
         const length = curve.getLength()
         const segments = Math.max(4, Math.round(length / 5))
-        const tube = new TubeGeometry(curve, segments, styles[flow].width * (run.unseen ? 0.6 : 1), 7).toNonIndexed()
+        const tube = new TubeGeometry(curve, segments, this.stage.scale * styles[flow].width * (run.unseen ? 0.6 : 1), 7).toNonIndexed()
         const uv = tube.getAttribute('uv')
         position.push(...tube.getAttribute('position').array)
         normal.push(...tube.getAttribute('normal').array)
@@ -70,7 +89,7 @@ export class Flows implements Extra {
       const n = this.gates.length
       const mesh = new Mesh(g, new ShaderMaterial({
         transparent: true, depthTest: false, depthWrite: false,
-        uniforms: { colour: { value: new Color(styles[flow].colour).convertLinearToSRGB() }, dash: { value: styles[flow].dash }, moved: { value: this.moved }, open: { value: new Float32Array(n) } },
+        uniforms: { colour: { value: new Color(styles[flow].colour).convertLinearToSRGB() }, dash: { value: styles[flow].dash.map((d) => d * this.stage.scale) }, moved: { value: this.moved }, open: { value: new Float32Array(n) } },
         vertexShader: `attribute vec3 data; uniform float moved[${n}], open[${n}]; varying float s, lit, dots, shade;
           void main() {
             int gate = int(data.y + 0.5);
@@ -102,14 +121,12 @@ export class Flows implements Extra {
   set(flow: FlowName, on: boolean, view: EngineView): void {
     if (on) this.on.add(flow)
     else this.on.delete(flow)
-    // Nothing of a flow can be seen from outside
-    if (on && view.apartAmount > 0) view.setApart(0)
-    if (on && view.section.current === null) view.setGlass(true)
+    if (on) this.stage.enter(view)
     view.stage.invalidate()
   }
 
   update(view: EngineView, seconds: number): boolean {
-    if (this.on.size > 0 && !view.engineOpen) {
+    if (this.on.size > 0 && !this.stage.open(view)) {
       // Someone closed the engine, so the flows end as well
       this.on.clear()
       view.changed()
@@ -119,7 +136,7 @@ export class Flows implements Extra {
     if (!show) return false
     const dt = view.paused ? 0 : Math.min(seconds, 0.05)
     // Speed is for the eye. It follows the engine a little and is never measured
-    const pace = view.drive.turning ? 70 + view.drive.rpm * 0.045 : 45
+    const pace = (view.drive.turning ? 70 + view.drive.rpm * 0.045 : 45) * this.stage.scale ** 2
     this.gates.forEach((gate, i) => {
       const open = gate === '' ? 1 : this.opening(gate, view)
       for (const m of this.meshes.values()) (m.material.uniforms['open']!.value as Float32Array)[i] = Math.min(1, open * 2)

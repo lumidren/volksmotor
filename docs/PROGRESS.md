@@ -27,16 +27,27 @@ In development, `window.volksmotor` helps with repeatable checks: `view` (see `s
 - Phase 7: phone layout, light model, automatic detail, work without WebGL, final measurements
 - Asked for by the owner on 2027-01-01: engine bay as first view, start button, sound, fire, spark, fuel spray, smoke,
   take-apart down to every loose piece, 60 frames per second as the first goal
+- Second engine, asked for on 2027-01-02: the 1.6 MPI with eight valves (BSE, BSF) from the Jetta 5, with everything the
+  first engine has. The engine is chosen at the top of the page. Work is on this computer and not published yet
+- The car around the 1.6 MPI, asked for on 2027-01-02: front and rear suspension that move with the wheels, steering,
+  brakes, drive shafts, exhaust, the fuel circuit from the pump in the tank to the injectors, and a real body that can be
+  solid, see-through or off. The body is a file on this computer only (`local/jetta.glb`) and never gets into the built
+  page. See DECISIONS before publishing it
 
 ## Where things are
 
 | Path | What |
 |---|---|
 | `src/core/` | Knows nothing about a certain engine: stage, motion, cut, take-apart, fire, smoke, flows, sound |
-| `src/engines/blf/` | This engine: facts, sources, part texts, removal order, flows, engine bay |
-| `src/engines/blf/build/` | The shapes. `routes.ts` holds the middle line of every duct; metal and flows share it |
+| `src/engines/engine.ts` | What every engine has to provide. `index.ts` beside it loads the chosen one |
+| `src/engines/bay.ts` | The engine bay that the engines share. Each one adds its own hoses and its mount |
+| `src/engines/blf/`, `src/engines/bse/` | One engine each: facts, sources, part texts, removal order, flows |
+| `src/engines/*/build/` | The shapes. `routes.ts` (and `outerLayout.ts` for the BSE) holds the middle line of every duct; metal and flows share it |
+| `src/cars/jetta5/` | The car: layout and shapes in `build/`, the solver for the links and the loader of the body in `scene/`, facts, sources and texts |
+| `src/core/carView.ts` | The car in the 3D view: looks, bonnet, wheel travel, steering, fuel flow |
 | `src/ui/` | Panels and controls. All text is in `src/strings.en.ts` |
-| `scripts/` | Builds the model in several sizes, and the check command |
+| `scripts/` | Builds the models in several sizes, and the check command |
+| `tests/shared/` | Checks that hold for every engine. `tests/` uses them for the BLF, `tests/bse/` for the BSE and `tests/jetta5/` for the car |
 
 ## Compared with the drawings
 
@@ -51,6 +62,11 @@ Does not match yet, or cannot be confirmed:
 - The pump inlet passage below the pump housing in drawing 055 is missing.
 - The flywheel-end outline follows drawing N13-0839 only roughly.
 
+For the BSE, the workshop manual shows which parts there are and how they sit to each other, but it has no section through the
+engine. So these shapes are estimated: the inside of the head and the block, the piston crown, the inside of the intake
+manifold, the gears of the oil pump, and the sizes of all outside parts. Cylinder spacing, conrod length, valve lift and
+valve timing are estimates too.
+
 ## Measured
 
 On the build machine: cloud Linux, 4 cores, no graphics card, software rendering. **Not measured on the target laptop.
@@ -58,13 +74,15 @@ Not tested on a real phone. The sound was checked by its frequencies, not by ear
 
 | Measure | Limit | Measured |
 |---|---|---|
+| BSE: triangles of all different shapes, full / light | none set | 627,510 / 274,925 |
+| BSE: model files | none set | light 2.7 MB, full 5.7 MB |
 | Triangles, full model, in the car / alone / x-ray | 1,200,000 | 579,574 / 579,640 / 1,108,252 |
 | Triangles sent to the card with a cut | none set | 2,074,636, because cut solids are counted twice more without shading |
 | Triangles, phone, in the car / alone | 350,000 | 318,481 / 353,659 |
 | Triangles, phone, x-ray or apart | 350,000 | about 560,000. **Not met** |
 | Draw calls, whole engine / x-ray | 400 | 97 / 303 |
 | Draw calls with a cut | none set | 473 |
-| JavaScript, compressed, everything | 350 KB | 235 KB |
+| JavaScript, compressed, everything, both engines and the car | 350 KB | 290 KB |
 | Model files | none set | light 3.0 MB, loads first; full 6.1 MB, loads afterwards on computers |
 | Engine ready to use | 3 s | 3.1 to 3.4 s with software rendering, development server |
 | Script time for one frame | 16.7 ms for everything | 1.3 to 5.7 ms |
@@ -88,8 +106,8 @@ Each was broken once, seen to fail, and restored.
 
 ## How the model is built
 
-`npm run dev`, `npm run build` and the tests build the model when a fact or a builder has changed (about 20 s, four
-workers). `MODEL_SIZES=1 npm run build` also lists the largest shapes. The result is not in the repository.
+`npm run dev`, `npm run build` and the tests build the model when a fact or a builder has changed (20 to 40 s for each
+engine, four workers). `MODEL_SIZES=1 npm run build` also lists the largest shapes. The result is not in the repository.
 
 ## Next
 

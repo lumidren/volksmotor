@@ -11,6 +11,7 @@ export const workshop: Record<string, readonly string[]> = {
   sensors: ['torque-g28', 'torque-g39', 'torque-g61', 'torque-g247'],
 }
 
+export const codes = ['BAG', 'BLP', 'BLF'] as const
 /** Differences between the three codes: fact for the BAG, the BLP and the BLF. null where nothing was found. */
 export const compared: Record<string, readonly [bag: string | null, blp: string | null, blf: string | null]> = {
   power: ['engine-power', 'engine-power', 'engine-power'],
