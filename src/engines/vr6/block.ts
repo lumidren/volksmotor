@@ -124,7 +124,7 @@ export function vrBlock(L: Vr, S: VrBlockSpec) {
     const rim = blend(5, cut(plate, grow(plate, -9)), circle(0, 0, S.frontHole + 9), ...pinPads, ...pocket)
     const ends = [
       extrude(trace(plate, face), 'x', front - 4, front + 1), extrude(trace(overlap(rim, plate), face), 'x', front - 9, front - 3, { chamferStart: 0.8, finish: at('x', front - 9) }),
-      ...S.rearPins.map(([z, y, r]) => moved(rod('x', r + 4.5, rear - 7, rear + 0.5, 0, 0, 28), 0, y, z)),
+      ...S.rearPins.map(([z, y, r]) => moved(rod('x', r + 4.5, rear - 7, rear, 0, 0, 28), 0, y, z)),
     ]
     if (S.pocket) ends.push(moved(rod('x', S.pocket.r + 5, front, front + S.pocket.depth + 5, 0, 0, 64), 0, S.pocket.y, S.pocket.z))
     // ---------------------------------------------------------- everything that is cut

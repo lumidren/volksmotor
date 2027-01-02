@@ -62,7 +62,7 @@ export type VrChains = ReturnType<typeof vrChains>
 /** Outline of the room for the chains: crankshaft below, intermediate shaft at the exhaust side, both camshafts on top */
 export function caseOutline(L: Vr): { outer: Outline; inner: Outline; wall: Outline } {
   const top = L.camY + 52
-  const shape = polygon([[-102, sump - 40], [102, sump - 40], [102, 60], [112, 200], [118, 300], [118, L.camY + 14], [96, top - 14], [58, top], [-58, top], [-96, top - 14], [-118, L.camY + 14], [-120, 262], [-182, 206], [-182, 96], [-110, 20]], 5)
+  const shape = polygon([[-102, sump - 40], [102, sump - 40], [102, 60], [112, 180], [124, 250], [126, L.camY + 14], [104, top - 14], [58, top], [-58, top], [-104, top - 14], [-126, L.camY + 14], [-130, 276], [-182, 210], [-182, 92], [-138, 40], [-132, -14], [-104, sump]], 5)
   const outer: Outline = blend(4, shape, circle(-126, 153, 61))
   const inner = grow(outer, -6)
   return { outer, inner, wall: cut(outer, inner) }

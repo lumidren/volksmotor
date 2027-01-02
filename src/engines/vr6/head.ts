@@ -75,7 +75,8 @@ export function vrHead(L: Vr, P: VrPorts, S: VrHeadSpec) {
     const lid = extrude(trace(box(-200, 200, high - 0.01, high + 120), [-210, 210, high - 5, high + 130], 5), 'x', -80, 80)
     // The head bolts pass between the cylinders, close to the walls of the ports
     const past = [-1, 1].flatMap((k) => [-L.boltZ, 0, L.boltZ].map((z) => moved(revolve([[0, low - 4], [6, low - 4], [6, boltSeat], [9.8, boltSeat], [9.8, high + 4], [0, high + 4]], 'y', { finish: 1, segments: 36 }), (k * L.spacing) / 2, 0, z)))
-    return drill(weld(solids), lid, ...past, ...cylinderTools(s))
+    const faces = [[P.flange.intake.z, P.flange.intake.z + 60], [P.flange.exhaust.z - 60, P.flange.exhaust.z]].map(([a, b]) => extrude(trace(box(-90, 90, low - 10, high + 20), [-100, 100, low - 20, high + 30], 5), 'z', a!, b!))
+    return drill(weld(solids), lid, ...faces, ...past, ...cylinderTools(s))
   }
 
   const sym = (points: Point[], r: number): Outline => overlap(mirrorU(polygon([[0, points[0]![1]], ...points, [0, points[points.length - 1]![1]]], r)), halfPlane(0, 1, high), halfPlane(0, -1, -low))
@@ -110,7 +111,8 @@ export function vrHead(L: Vr, P: VrPorts, S: VrHeadSpec) {
       ...bolts.map(([x, z]) => moved(revolve([[0, low - 4], [6, low - 4], [6, boltSeat], [9.8, boltSeat], [9.8, high + 4], [0, high + 4]], 'y', { finish: 1, segments: 36 }), x, 0, z)),
       ...drainsOf(L).map(([x, z]) => extrude(trace(circle(x, z, drainR), plan), 'y', low - 4, floor + 14)),
       ...waterHolesOf(L).map(([x, z]) => moved(rod('y', 3.4, low - 4, water.low + 3, 0, 0, 20), x, 0, z)),
-      ...(['intake', 'exhaust'] as const).flatMap((name) => S.manifoldScrews[name].map(([x, u, r]) => moved(rod('z', r, Math.min(P.flange[name].z - (name === 'intake' ? 22 : -2), P.flange[name].z + (name === 'intake' ? 2 : 22)), Math.max(P.flange[name].z - (name === 'intake' ? 22 : -2), P.flange[name].z + (name === 'intake' ? 2 : 22)), 0, 1, 24), x, low + u, 0))),
+      ...S.manifoldScrews.intake.map(([x, u, r]) => moved(rod('z', r, P.flange.intake.z - 20, P.flange.intake.z + 2, 0, 1, 24), x, low + u, 0)),
+      ...S.manifoldScrews.exhaust.map(([x, u, r]) => moved(rod('z', r, P.flange.exhaust.z - 2, P.flange.exhaust.z + 15, 0, 1, 24), x, low + u, 0)),
       ...([1, -1] as const).map((s) => moved(rod('x', S.journal + 0.05, front + 4, rear + 2, 0, 1, 72), 0, high, s * L.camZ)),
       ...([1, -1] as const).flatMap((s) => L.boltX.flatMap((x) => capScrewZ(s).map((z) => moved(rod('y', 3.05, high - 26, high + 3, 0, 1, 20), x, 0, z)))),
       ...S.coverScrews.map(([x, z]) => moved(rod('y', 3.05, high - 20, high + 3, 0, 1, 20), x, 0, z)), ...S.tools,

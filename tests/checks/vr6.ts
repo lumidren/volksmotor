@@ -6,6 +6,10 @@ export const vrTouching: Touching = [
   [/follower/, /valve-\d/, 'the finger presses on the valve stem'],
   [/follower/, /lifter/, 'the finger rests on the ball of the lifter'],
   [/-chain$/, /sprocket$|adjuster-housing$|-rail$|sprockets$/, 'the chains run on their teeth and rails'],
+  [/^primary-chain$/, /^crankshaft$/, 'its sprocket is one piece with the crankshaft'],
+  [/^lambda-probe-\d$/, /^(catalyst|exhaust-manifold)-\d$/, 'the probes are screwed in'],
+  [/^coolant-hoses$/, /^(coolant-pipe|thermostat-housing|cylinder-block)$/, 'hoses are pushed over their pipes'],
+  [/^intake-pipe$/, /^throttle-body$/, 'the hose is pushed over the throttle'],
   [/^ribbed-belt$/, /pulley$|roller$|idler$|alternator-rotor/, 'the belt runs on its wheels'],
 ]
 /** What a part moves with. */

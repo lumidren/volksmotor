@@ -11,6 +11,8 @@ export interface VrCrankEnds {
   nose: Point[]
   tail: Point[]
   bore: { radius: number; to: number }
+  /** Further shapes that turn with it in one piece, such as the sprocket of the lower chain */
+  more?: readonly BufferGeometry[]
   flange: { from: number; to: number; radius: number; bolts: number; circle: number; thread: number }
 }
 
@@ -39,6 +41,7 @@ export function vrCrank(L: Vr, ends: VrCrankEnds) {
       for (const side of [-1, 1]) own(web, side * (L.pinHalf + half))
     }
     parts.push(drill(revolve(ends.nose, 'x', { segments: 72, finish: 1 }), hole), revolve(ends.tail, 'x', { segments: 80, finish: 1 }))
+    parts.push(...(ends.more ?? []))
     const { from, to, radius, bolts, circle: pcd, thread } = ends.flange
     const holes = Array.from({ length: bolts }, (_, i) => circleLoop(pcd * Math.sin((i / bolts) * Math.PI * 2), pcd * Math.cos((i / bolts) * Math.PI * 2), thread / 2 + 0.1, 24))
     const [disc] = trace(cut(circle(0, 0, radius), circle(0, 0, 11)), plan)
