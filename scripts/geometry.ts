@@ -5,13 +5,15 @@ import { dirname, join, resolve } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { Worker } from 'node:worker_threads'
 import { gzipSync } from 'node:zlib'
+import type { BufferGeometry } from 'three'
 import { build, type Plugin } from 'vite'
+import type { EngineModel } from '../src/core/model.ts'
 
 /** Every folder of an engine that builds a model */
 const engines = readdirSync('src/engines').filter((e) => existsSync(`src/engines/${e}/build/shapes.ts`))
 /** Everything the shape of an engine depends on. */
 /** Only what the builders use. A change to the 3D view does not change any shape */
-const shared = [...['geometry', 'parts', 'belt.ts', 'chain.ts', 'kinematics.ts', 'valvetrain.ts', 'pack.ts'].map((f) => `src/core/${f}`), 'src/engines/types.ts', 'src/engines/factMakers.ts', 'scripts/simplify.ts', 'scripts/geometry.worker.ts']
+const shared = [...['geometry', 'parts', 'belt.ts', 'chain.ts', 'kinematics.ts', 'valvetrain.ts', 'pack.ts', 'shade.ts', 'assembly.ts'].map((f) => `src/core/${f}`), 'src/engines/types.ts', 'src/engines/factMakers.ts', 'scripts/simplify.ts', 'scripts/shade.ts', 'scripts/geometry.worker.ts']
 /** Folders with builders that several engines share */
 const families: Record<string, string> = { bwa: 'fours', ccz: 'fours', r32: 'vr6', r36: 'vr6' }
 const own = (engine: string) => [`src/engines/${engine}/facts.ts`, `src/engines/${engine}/build`, ...(families[engine] ? [`src/engines/${families[engine]}`] : [])]
@@ -48,22 +50,26 @@ export async function bake(): Promise<void> {
 async function bakeEngine(engine: string): Promise<void> {
   const output = `src/engines/${engine}/generated/geometry.bin`
   const lightOutput = `src/engines/${engine}/generated/geometry-light.bin`
+  const shadeOutput = `src/engines/${engine}/generated/shade.bin`
   const exact = exactModel(engine)
   const mark = `${output}.txt`
   const now = fingerprint(engine)
-  if (existsSync(output) && existsSync(lightOutput) && existsSync(exact) && existsSync(mark) && readFileSync(mark, 'utf8') === now) return
+  if (existsSync(output) && existsSync(lightOutput) && existsSync(shadeOutput) && existsSync(exact) && existsSync(mark) && readFileSync(mark, 'utf8') === now) return
   const started = Date.now()
   await build({
     configFile: false,
     logLevel: 'error',
     build: {
       ssr: true, outDir: workshop, emptyOutDir: true, minify: false,
-      rolldownOptions: { input: { worker: 'scripts/geometry.worker.ts', pack: 'src/core/pack.ts', shapes: `src/engines/${engine}/build/shapes.ts` }, output: { entryFileNames: '[name].mjs' }, preserveEntrySignatures: 'strict' },
+      rolldownOptions: { input: { worker: 'scripts/geometry.worker.ts', pack: 'src/core/pack.ts', shade: 'scripts/shade.ts', map: 'src/core/shade.ts', model: `src/engines/${engine}/build/index.ts`, shapes: `src/engines/${engine}/build/shapes.ts` }, output: { entryFileNames: '[name].mjs' }, preserveEntrySignatures: 'strict' },
     },
   })
   const load = (name: string) => import(pathToFileURL(resolve(workshop, `${name}.mjs`)).href + `?${now}`) as Promise<unknown>
   const { builders } = (await load('shapes')) as typeof import('../src/engines/blf/build/shapes.ts')
-  const { packArrays } = (await load('pack')) as typeof import('../src/core/pack.ts')
+  const { packArrays, unpack } = (await load('pack')) as typeof import('../src/core/pack.ts')
+  const { shadeOf } = (await load('shade')) as typeof import('./shade.ts')
+  const { packShade } = (await load('map')) as typeof import('../src/core/shade.ts')
+  const { assemble } = (await load('model')) as { assemble(shapes: Record<string, BufferGeometry>): EngineModel }
 
   const waiting = Object.keys(builders).sort((a, b) => (slow.includes(a) ? slow.indexOf(a) : 99) - (slow.includes(b) ? slow.indexOf(b) : 99))
   const order = Object.keys(builders)
@@ -88,10 +94,17 @@ async function bakeEngine(engine: string): Promise<void> {
   const faults = [...done.values()].flatMap((d) => d.problems.map((p) => `${d.name}: ${p}`))
   if (faults.length > 0) throw new Error(`The model has faulty faces:\n${faults.join('\n')}`)
 
-  const [packed, light] = [0, 1].map((level) => gzipSync(packArrays(order.map((name) => ({ name, ...done.get(name)!.levels[level]! }))), { level: 9 })) as [Buffer, Buffer]
+  const raw = [0, 1].map((level) => packArrays(order.map((name) => ({ name, ...done.get(name)!.levels[level]! })))) as [Uint8Array<ArrayBuffer>, Uint8Array<ArrayBuffer>]
+  const [packed, light] = raw.map((r) => gzipSync(r, { level: 9 })) as [Buffer, Buffer]
+  const model = assemble(unpack(raw[1].buffer))
+  model.pose(0)
+  model.root.updateMatrixWorld(true)
+  const outside = model.parts.flatMap((p) => [p.mesh, ...(p.more ?? [])].filter((m) => !p.hidden?.includes(m)))
+  const shade = gzipSync(packShade(shadeOf(outside)), { level: 9 })
   mkdirSync(dirname(output), { recursive: true })
   writeFileSync(output, packed)
   writeFileSync(lightOutput, light)
+  writeFileSync(shadeOutput, shade)
   const sizes = Buffer.from(JSON.stringify(order.map((name) => [name, done.get(name)!.exact.length])).padEnd(16384))
   writeFileSync(exact, Buffer.concat([sizes, ...order.map((name) => Buffer.from(done.get(name)!.exact.buffer))]))
   writeFileSync(mark, now)
@@ -99,7 +112,7 @@ async function bakeEngine(engine: string): Promise<void> {
   const before = [...done.values()].reduce((n, d) => n + d.before, 0)
   const [after, least] = [0, 1].map((level) => [...done.values()].reduce((n, d) => n + d.levels[level]!.arrays[2].length / 3, 0))
   if (process.env['MODEL_SIZES']) console.log([...done.values()].sort((a, b) => b.levels[1]!.arrays[2].length - a.levels[1]!.arrays[2].length).slice(0, 24).map((d) => `${d.name} ${d.before} > ${d.levels.map((l) => l.arrays[2].length / 3).join(' > ')}`).join('\n'))
-  console.log(`Model ${engine} built in ${((Date.now() - started) / 1000).toFixed(1)} s, ${(packed.length / 1e6).toFixed(1)} MB, ${after} triangles in different shapes (${before} before simplifying). Light model: ${(light.length / 1e6).toFixed(1)} MB, ${least} triangles`)
+  console.log(`Model ${engine} built in ${((Date.now() - started) / 1000).toFixed(1)} s, ${(packed.length / 1e6).toFixed(1)} MB, ${after} triangles in different shapes (${before} before simplifying). Light model: ${(light.length / 1e6).toFixed(1)} MB, ${least} triangles. Light map: ${(shade.length / 1e6).toFixed(2)} MB`)
 }
 
 /** Builds the model before the site, and again when a builder changes during development. */

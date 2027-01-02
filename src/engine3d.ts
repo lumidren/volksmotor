@@ -5,6 +5,7 @@ import { Fire } from './core/fire'
 import { Flows } from './core/flows'
 import { Smoke } from './core/smoke'
 import { Sound } from './core/sound'
+import type { PartInfo } from './engines/info'
 import type { EngineKit } from './engines/kit'
 import { strings as t } from './strings.en'
 import { controls } from './ui/controls'
@@ -14,6 +15,7 @@ import { icon } from './ui/icons'
 
 export interface Setup {
   kit: EngineKit
+  info: ReadonlyMap<string, PartInfo>
   host: HTMLElement
   below: HTMLElement
   shapes: Record<string, BufferGeometry>
@@ -21,15 +23,15 @@ export interface Setup {
 }
 
 /** Builds the 3D view with its controls. Loaded only where WebGL works. */
-export async function mount({ kit, host, below, shapes, small }: Setup): Promise<EngineView> {
+export async function mount({ kit, info, host, below, shapes, small }: Setup) {
   const m = await kit.mechanics()
   const view = new EngineView(host, m.assemble(shapes), m.removal, kit.idle, m.floorY, small, m.flapsClosed)
   const { stage } = view
   const sound = new Sound(kit.order)
   const flows = new Flows(stage.scene, m.runs, m.opening)
-  const bar = controls(view, sound, kit.order, kit.maxRpm, flowControls(view, flows, m.flows))
+  const bar = controls(view, sound, kit.order, kit.maxRpm, flowControls(view, flows, m.flows), info)
   below.append(bar.element)
-  host.append(corner(view))
+  host.append(corner(view), bar.cluster)
   const canvas = stage.renderer.domElement
   canvas.tabIndex = 0
   canvas.setAttribute('role', 'application')
@@ -74,7 +76,7 @@ export async function mount({ kit, host, below, shapes, small }: Setup): Promise
       },
     })
   }
-  return view
+  return { view, bar, wake: () => sound.wake() }
 }
 
 /** Buttons in the corner of the picture: directions to look from, and the full screen. */

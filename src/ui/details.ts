@@ -28,7 +28,7 @@ export const sourceLink = (s: Source) =>
 export function details(part: PartInfo, lib: Library): HTMLElement {
   const used = new Set(part.sources)
   const section = (title: string, ...children: (Node | string)[]) => h('section', {}, h('h3', {}, title), ...children)
-  const rows = (ids: readonly string[]) => h('dl', { class: 'facts' }, ...ids.map((id) => {
+  const rows = (ids: readonly string[]) => h('ul', { class: 'facts' }, ...ids.map((id) => {
     const f = lib.fact(id)
     f.sources.forEach((s) => used.add(s))
     return factRow(f, lib.sources)
@@ -39,8 +39,9 @@ export function details(part: PartInfo, lib: Library): HTMLElement {
   notes.forEach((n) => n.sources.forEach((s) => used.add(s)))
   const work = part.work ?? []
   return h('article', {},
+    h('p', { class: 'quiet' }, t.list.groups[part.group]),
     h('h2', { tabindex: -1 }, part.name),
-    h('p', { class: 'quiet' }, part.code ? t.part.code(part.code) : ''),
+    ...(part.code ? [h('p', { class: 'quiet small' }, t.part.code(part.code))] : []),
     section(t.part.what, h('p', {}, fill(part.what, lib))),
     section(t.part.how, h('p', {}, fill(part.how, lib)), h('p', { class: 'basis' }, lib.basis[part.basis])),
     section(t.part.links, h('ul', { class: 'links' }, ...part.links.map((id) => h('li', {}, h('a', { href: lib.partHref(id) }, lib.info.get(id)!.name))))),

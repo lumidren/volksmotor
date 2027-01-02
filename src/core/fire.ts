@@ -151,7 +151,7 @@ export class Fire implements Extra {
   update(view: EngineView, seconds: number): boolean {
     this.time = (this.time + Math.min(seconds, 0.05)) % 100
     // Only an engine with its parts in place can burn anything
-    const show = view.engineOpen && view.apart.closed && (view.drive.firing || (view.burnByHand && !view.drive.turning))
+    const show = view.engineOpen && view.apart.closed && (view.drive.firing || (view.burnByHand && !view.drive.turning && !view.system))
     for (const { mesh, chamber, cylinder } of this.bodies) {
       const gas = gasAt(cycleAngle(view.angle, cylinder, this.order))
       if (!chamber.injector) gas.spray = 0

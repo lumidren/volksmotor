@@ -64,7 +64,7 @@ function graphs(curves: Curves, lib: Library): HTMLElement {
 /** Everything about the whole engine. Works without the 3D view. */
 export function dataPage(data: DataSpec, lib: Library): HTMLElement {
   const { compared } = data
-  const rows = (ids: readonly string[]) => h('dl', { class: 'facts' }, ...ids.map((id) => factRow(lib.fact(id), lib.sources)))
+  const rows = (ids: readonly string[]) => h('ul', { class: 'facts' }, ...ids.map((id) => factRow(lib.fact(id), lib.sources)))
   const section = (title: string, ...children: (Node | string)[]) => h('section', {}, h('h3', {}, title), ...children)
   const fault = (f: Fault) => h('li', {}, fill(f.text, lib), h('span', { class: 'small quiet' }, f.sources.map((s) => lib.sources.get(s)!.publisher).join('; ')))
   const cell = (id: string | null) => {

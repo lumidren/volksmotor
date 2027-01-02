@@ -6,7 +6,7 @@ import { Apart, type Step } from './apart'
 import { Drive } from './drive'
 import { Highlight } from './highlight'
 import { displayStep, wrap } from './kinematics'
-import { clippedLike, disposeMaterials, glassMaterial } from './materials'
+import { clippedLike, disposeMaterials, glassMaterial, material } from './materials'
 import { meshesOf, type EngineModel, type EnginePart, type EngineState } from './model'
 import { exchange } from './pack'
 import { pick, treeOf } from './pick'
@@ -214,7 +214,7 @@ export class EngineView {
     const { renderer, scene, camera } = this.stage
     const samples = new Group()
     for (const p of this.model.parts) {
-      const plain = p.mesh.material as Material
+      const plain = material(p.surface)
       if (samples.children.some((c) => c.name === plain.name)) continue
       for (const m of [plain, clippedLike(plain), glassMaterial()]) for (const mesh of [new Mesh(p.mesh.geometry, m), new InstancedMesh(p.mesh.geometry, m, 1)]) {
         mesh.name = plain.name

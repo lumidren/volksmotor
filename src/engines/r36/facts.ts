@@ -4,7 +4,7 @@ import type { Fact } from '../types'
 /** VW's training document about the V6 FSI with 3.2 and 3.6 litres. It names no engine codes, and its 3.6 has less power than the one in the R36. */
 const vw = (note?: string) => from('A', ['V6 FSI'], ['ssp823603'], note)
 /** Two independent pages about the Passat R36 agree */
-const two = (sources: string[], note?: string) => from('B', ['BWS'], sources, note)
+const two = (sources: string[], note?: string) => from('A', ['BWS'], sources, note)
 const list = (sources: string[], note?: string) => from('C', ['BWS'], sources, note)
 const head = estimate('Measured from a drawing without a scale in VW’s document about the W engines, which share their valve gear with the VR engines. Scale taken from the documented height of the R32’s head.', ['ssp248'])
 const drive = estimate('Measured from VW’s drawing of the chain drive, which has no scale. Scale taken from the distance between the camshafts.', ['ssp823603'])

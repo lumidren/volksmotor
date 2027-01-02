@@ -1,11 +1,12 @@
 import type { Group, PartInfo } from '../engines/info'
 import { strings as t } from '../strings.en'
 import { h } from './dom'
+import { icon } from './icons'
 
 /** The list of all parts with its search field. Works without the 3D view. */
-export function partList(info: ReadonlyMap<string, PartInfo>, partHref: (id: string) => string, point: (id: string | null) => void) {
+export function partList(info: ReadonlyMap<string, PartInfo>, partHref: (id: string) => string, point: (id: string | null) => void, light: (group: Group) => void) {
   const items = new Map<string, HTMLAnchorElement>()
-  const sections: { box: HTMLDetailsElement; ids: string[] }[] = []
+  const sections: { box: HTMLDetailsElement; row: HTMLElement; ids: string[] }[] = []
   const status = h('p', { class: 'small quiet', role: 'status' })
   const search = h('input', { type: 'search', placeholder: t.list.search, 'aria-label': t.list.search, autocomplete: 'off', spellcheck: false })
   const body = h('div', { class: 'scroll' })
@@ -19,16 +20,22 @@ export function partList(info: ReadonlyMap<string, PartInfo>, partHref: (id: str
       items.set(i.id, a)
       list.append(h('li', {}, a))
     }
-    const box = h('details', {}, h('summary', {}, t.list.groups[group], h('span', { class: 'quiet' }, String(own.length))), list)
-    sections.push({ box, ids: own.map((i) => i.id) })
-    body.append(box)
+    const name = t.list.groups[group]
+    const lamp = h('button', { type: 'button', class: 'plain-icon lamp', 'aria-label': t.systems.light(name), title: t.systems.light(name), onclick: (e: Event) => {
+      e.preventDefault()
+      light(group)
+    } }, icon('light'))
+    const box = h('details', {}, h('summary', {}, name, h('span', { class: 'quiet' }, String(own.length))), list)
+    const row = h('div', { class: 'system' }, box, lamp)
+    sections.push({ box, row, ids: own.map((i) => i.id) })
+    body.append(row)
   }
   const wasOpen = new Set<HTMLDetailsElement>()
   search.addEventListener('input', () => {
     const words = search.value.toLowerCase().trim().split(/\s+/).filter(Boolean)
     if (words.length > 0 && wasOpen.size === 0) for (const s of sections) if (s.box.open) wasOpen.add(s.box)
     let count = 0
-    for (const { box, ids } of sections) {
+    for (const { box, row, ids } of sections) {
       let here = 0
       for (const id of ids) {
         const i = info.get(id)!
@@ -38,7 +45,7 @@ export function partList(info: ReadonlyMap<string, PartInfo>, partHref: (id: str
         if (fits) here++
       }
       count += here
-      box.hidden = here === 0
+      row.hidden = here === 0
       box.open = words.length > 0 ? here > 0 : wasOpen.has(box)
     }
     if (words.length === 0) wasOpen.clear()
