@@ -215,7 +215,8 @@ async function route(): Promise<void> {
   const turn = ++choice
   const entry = engineOf(r.engine)!
   menu.select(entry.id)
-  engineName.textContent = `${entry.name} ${entry.code}`
+  // A phone has room for the name only. The code stands in the title and in the menu
+  engineName.replaceChildren(entry.name, h('span', { class: 'wide-only' }, ` ${entry.code}`))
   engineButton.setAttribute('aria-label', t.nav.engine(`${entry.name} ${entry.code}`))
   // The engine before goes completely, also from the memory of the graphics chip
   open?.view?.dispose()

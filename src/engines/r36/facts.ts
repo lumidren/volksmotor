@@ -3,8 +3,10 @@ import type { Fact } from '../types'
 
 /** VW's training document about the V6 FSI with 3.2 and 3.6 litres. It names no engine codes, and its 3.6 has less power than the one in the R36. */
 const vw = (note?: string) => from('A', ['V6 FSI'], ['ssp823603'], note)
-/** Two independent pages about the Passat R36 agree */
+/** Two car magazines that tested the Passat R36 agree */
 const two = (sources: string[], note?: string) => from('A', ['BWS'], sources, note)
+/** One car magazine, and a general database that says the same */
+const one = (sources: string[], note?: string) => from('B', ['BWS'], sources, note)
 const list = (sources: string[], note?: string) => from('C', ['BWS'], sources, note)
 const head = estimate('Measured from a drawing without a scale in VW’s document about the W engines, which share their valve gear with the VR engines. Scale taken from the documented height of the R32’s head.', ['ssp248'])
 const drive = estimate('Measured from VW’s drawing of the chain drive, which has no scale. Scale taken from the distance between the camshafts.', ['ssp823603'])
@@ -13,12 +15,12 @@ const shape = (note = 'No source found. Chosen so that the parts around it fit.'
 
 const documented: Fact[] = [
   row('layout', 'Layout', 'VR6, 24 valves, double overhead cam, one cylinder head', undefined, vw()),
-  row('displacement', 'Displacement', 3597, 'cc', two(['goauto-r36', 'mymotorlist-bws'])),
-  row('bore', 'Bore', 89, 'mm', two(['km77-r36', 'mymotorlist-bws'])),
-  row('stroke', 'Stroke', 96.4, 'mm', two(['km77-r36', 'mymotorlist-bws'])),
+  row('displacement', 'Displacement', 3597, 'cc', one(['goauto-r36', 'mymotorlist-bws'])),
+  row('bore', 'Bore', 89, 'mm', one(['km77-r36', 'mymotorlist-bws'])),
+  row('stroke', 'Stroke', 96.4, 'mm', one(['km77-r36', 'mymotorlist-bws'])),
   row('v-angle', 'Angle between the rows', 10.6, '°', vw()),
   row('crank-offset', 'Offset of the cylinders', 22, 'mm', vw()),
-  row('compression', 'Compression ratio', 11.4, ':1', two(['km77-r36', 'mymotorlist-bws'], 'VW’s document gives 12 to 1 for the version with less power.')),
+  row('compression', 'Compression ratio', 11.4, ':1', one(['km77-r36', 'mymotorlist-bws'], 'VW’s document gives 12 to 1 for the version with less power.')),
   row('engine-power', 'Maximum power', 220, 'kW', two(['goauto-r36', 'km77-r36'])),
   row('engine-power-speed', 'Speed at maximum power', 6600, 'rpm', two(['goauto-r36', 'km77-r36'])),
   row('engine-torque', 'Maximum torque', 350, 'Nm', two(['goauto-r36', 'km77-r36'], 'Another database says 400 Nm. Two pages about the car and a third database say 350.')),

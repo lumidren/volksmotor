@@ -102,4 +102,4 @@
 | 2027-01-02 | The car around the engine is drawn new, in another colour for each engine. It is still no certain model and carries no badge | Owner: better looks |  |
 | 2027-01-02 | The rev counter ends at 6000 rpm because the speed control does. It has no red area | No source for a redline |  |
 | 2027-01-02 | A fact shows its value and how far it can be trusted. Code, note and source open with a click | The data page was too long to read |  |
-| 2027-01-02 | R36: values on which two independent pages agree have trust A | The label of trust A is "VW document or two sources" | `goauto-r36`, `km77-r36` |
+| 2027-01-02 | R36: power and torque, on which two car magazines agree, have trust A. Values from one magazine and a general database stay at B | The label of trust A is "VW document or two sources" | `goauto-r36`, `km77-r36` |
