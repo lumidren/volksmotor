@@ -88,6 +88,7 @@ export const moduleWays = {
 }
 /** Outlet for the heater at the gearbox end of the head */
 export const heater = { y: L.headBottom + 42, screws: [[-27, L.headBottom + 42], [6, L.headBottom + 13]] as Point[] }
+export const heaterWay: Spot[] = [[X.headRear + 2, heater.y, 0], [X.headRear + 16, heater.y, 0], [X.headRear + 28, heater.y + 4, 10], [X.headRear + 32, heater.y + 10, 34]]
 export const intakeScrews = L.cylinders.flatMap((c): [number, number, number][] => [[L.cylinderX(c) - 33, 76, 3.05], [L.cylinderX(c) + 33, 76, 3.05]])
 export const exhaustScrews = [-1, 1].flatMap((k): [number, number, number][] => [[k * 176, 44, 4.05], [k * 88, 70, 4.05], [k * 88, 14, 4.05]]).concat([[0, 70, 4.05], [0, 14, 4.05]])
 export const vacuumScrews: Point[] = [[-L.camZ - 30, L.camY - 22], [-L.camZ + 30, L.camY - 22], [-L.camZ, L.camY - 36]]

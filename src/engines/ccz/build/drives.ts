@@ -54,6 +54,8 @@ export const cams = (() => {
 
 // ------------------------------------------------------------ third plane: oil pump
 export const pumpAt: Point = [-14, -117.9]
+/** Two gears in the oil pump: the first one is driven, and turns the second */
+export const pumpGears = { teeth: 14, module: 2.2, from: -206, to: -182, driven: [pumpAt[0] - 30.8, pumpAt[1]] as Point }
 export const pumpChain = (() => {
   const teeth = { crank: dim('cam-chain-crank-teeth'), pump: dim('pump-chain-teeth') }
   const radius = { crank: circle(teeth.crank, pitch), pump: circle(teeth.pump, pitch) }

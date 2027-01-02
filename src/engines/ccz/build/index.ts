@@ -5,12 +5,11 @@ import type { EngineModel } from '../../../core/model'
 import { addCore } from '../../fours/assemble'
 import { tappetHeight } from '../../fours/valvetrain'
 import { dim } from '../facts'
-import { balance as B, cams as C, coolantBelt as K, phase, pumpAt, pumpChain as P, shafts as S } from './drives'
+import { balance as B, cams as C, coolantBelt as K, phase, pumpAt, pumpChain as P, pumpGears as G, shafts as S } from './drives'
 import { layout as L, ports } from './layout'
 import { module, pumpCam, ribbed, X } from './places'
 import { flapAt, fuelPumpAt, n249At, throttle, turbo } from './routes'
 import type { Shapes } from './shapes'
-import { pumpGears as G } from './shafts'
 
 const RAD = Math.PI / 180
 /** Room for the spring of the fuel pump, for a camshaft angle */

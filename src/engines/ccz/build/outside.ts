@@ -7,7 +7,7 @@ import { combine, drill, extrude, moved, revolve, rod, set, spring, tube, weld }
 import { alternator } from '../../../core/parts/alternator'
 import { ribbedBelt, roller, toothedBeltPiece, toothedPulley } from '../../../core/parts/belts'
 import { coolantBelt as W, shafts } from './drives'
-import { cooler, filter, heater, module as M, moduleWays, ribbed, subframeScrews, subframeZ, X } from './places'
+import { cooler, filter, heater, heaterWay, module as M, moduleWays, ribbed, subframeScrews, subframeZ, X } from './places'
 import { pulleyRadius } from './timing'
 
 const toPulley = new Matrix4().makeRotationZ(-Math.PI / 2)
@@ -138,7 +138,6 @@ export const g62 = () => aim(combine([
 ]), senderAt[1], [2 * senderAt[1][0] - senderAt[0][0], 2 * senderAt[1][1] - senderAt[0][1], 2 * senderAt[1][2] - senderAt[0][2]])
 
 // ------------------------------------------------------------ outlet for the heater at the gearbox end of the head
-export const heaterWay: Spot[] = [[X.headRear + 2, heater.y, 0], [X.headRear + 16, heater.y, 0], [X.headRear + 28, heater.y + 4, 10], [X.headRear + 32, heater.y + 10, 34]]
 export function heaterOutlet(): BufferGeometry {
   const x = X.headRear + 0.05
   const plan = [-60, 60, heater.y - 50, heater.y + 40] as const

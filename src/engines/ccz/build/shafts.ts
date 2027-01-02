@@ -6,7 +6,7 @@ import { toothedPulley } from '../../../core/parts/belts'
 import { toothedDisc } from '../../../core/parts/chains'
 import { gear } from '../../../core/parts/gears'
 import { pipe, type Spot } from '../../../core/geometry/pipe'
-import { balance as B, coolantBelt as W, pumpAt, pumpChain as P, shafts as S } from './drives'
+import { balance as B, coolantBelt as W, pumpAt, pumpChain as P, pumpGears, shafts as S } from './drives'
 import { holders, pumpLegs, X } from './places'
 
 const toPulley = new Matrix4().makeRotationZ(-Math.PI / 2)
@@ -68,7 +68,6 @@ export const coolantDriveScrew = () => bolt({ thread: 6, length: 15, head: 8.5, 
 
 // ------------------------------------------------------------ oil pump with two gears
 const [pz, py] = pumpAt
-export const pumpGears = { teeth: 14, module: 2.2, from: -206, to: -182, /** Middle of the driven gear */ driven: [pz - 30.8, py] as Point }
 const G = pumpGears
 const face = [-110, 110, -190, 20] as const
 const joints: Point[] = [[pz + 22, py + 20], [pz + 22, py - 20], [G.driven[0] - 22, py + 20], [G.driven[0] - 22, py - 20], [pz - 15.4, py + 27]]
@@ -88,7 +87,7 @@ export function pumpBody(): BufferGeometry {
   ...[pumpAt, G.driven].map(([z, y]) => moved(rod('x', 17.58, -230, G.to, 0, 1, 72), 0, y, z)), ...[pumpAt, G.driven].map(([z, y]) => moved(rod('x', 6.04, -190, -176, 0, 1, 32), 0, y, z)),
   ...joints.map(([z, y]) => moved(rod('x', 2.55, -220, -190, 0, 1, 20), 0, y, z)),
   // Oil in from behind below the gears, and out above them
-  moved(rod('x', 6.5, -190, -160, 0, 1, 28), 0, py - 15, pz - 15.4), moved(rod('x', 5, -190, -160, 0, 1, 28), 0, py + 15, pz - 15.4),
+  moved(rod('x', 6.5, G.from - 1, -160, 0, 1, 28), 0, py - 15, pz - 15.4), moved(rod('x', 6.1, G.from - 1, -160, 0, 1, 28), 0, py + 15, pz - 15.4),
   moved(rod('z', 7.05, V.from - 5, V.to - 6, 0, 1, 32), V.x, V.y, 0))
 }
 /** Front plate with the bearing of the driving shaft */
