@@ -101,11 +101,11 @@ BLF and BWA, three times each way: the number of shapes and textures in memory i
 |---|---|
 | 1.6 FSI BLF | Finished and live |
 | 2.0 TFSI BWA | Finished on branch `build`, not live |
-| 2.0 TSI CCZ | Next |
-| R32, code BUB | After the CCZ |
+| 2.0 TSI CCZA and CCZB | Finished on branch `build`, not live |
+| R32, code BUB | Next |
 | R36, code BWS | After the R32 |
 
-The BWA assembled takes 209 draw calls, in x-ray 408. Its first drawing in x-ray takes more, because of the shadow.
+The BWA assembled takes 209 draw calls, in x-ray 408. The CCZ takes 198 assembled, with 1,070,000 triangles. Its first drawing in x-ray takes more, because of the shadow.
 Checked in a browser without a graphics card, so the frame rate says nothing.
 
 ## Next

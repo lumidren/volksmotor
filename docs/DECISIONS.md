@@ -72,3 +72,11 @@
 | 2027-01-02 | BWA: the gears between the drive shaft and the balance shafts, and the place of the N205, are estimated | The documents give the speed of the shafts, but no numbers of teeth | `ssp821503` |
 | 2027-01-02 | BWA: no intercooler, no second catalyst, no air conditioning compressor | They belong to the car |  |
 | 2027-01-02 | Codes of components, such as N276, are not counted as numbers in the test for texts | They are names |  |
+| 2027-01-02 | CCZ: what VW's training document 824803 says is labelled CCTA and CBFA, and the workshop manual for the Golf 6 is labelled CCZA and CCZB | The document names only these two codes. They have the same size and the output of the CCZA | `ssp824803`, `vw-pistons-ccz` |
+| 2027-01-02 | CCZ: one exhaust lift, although a database names a two-stage valve lift for these codes | No VW page that could be opened confirms it, and no drawing shows it. The part page says so | `motorreviewer-ea888` |
+| 2027-01-02 | CCZ: the valve N428 of the oil pump is not in the model | VW's manual names it, but no drawing of its place was found. The page of the pump says so | `vw-sump` |
+| 2027-01-02 | CCZ: chains, rails and tensioners are placed after VW's drawing of the chain drive. The scale comes from the distance between the camshafts of the BWA model | The drawing has no scale. The height of the camshafts then agrees within 2 %, so both engines share the shape of their head | `ssp824803`, page 16 |
+| 2027-01-02 | CCZ: all three chains have a pitch of 6.35 mm | VW calls them quarter-inch gear chains. The numbers of teeth and links are estimated from the drawing | `ssp824803`, page 13 |
+| 2027-01-02 | CCZ: manifold, turbocharger and catalyst have the shapes of the BWA | VW's drawing shows them from one side only. Their texts say that the shape is estimated |  |
+| 2027-01-02 | CCZ: no air filter, intercooler or air conditioning compressor | They belong to the car. The intake hose ends in the open |  |
+| 2027-01-02 | Texts that only explain how a part works may be used for several engines. A text that rests on a document may not | So nothing that VW wrote about one engine is shown for another |  |

@@ -1,6 +1,7 @@
 import type { EngineEntry } from './kit'
 import blfPicture from './blf/picture.jpg'
 import bwaPicture from './bwa/picture.jpg'
+import cczPicture from './ccz/picture.jpg'
 
 /** Every engine that is finished. An engine that is not finished is not listed anywhere. */
 export const engines: readonly EngineEntry[] = [
@@ -21,6 +22,15 @@ export const engines: readonly EngineEntry[] = [
       { fact: 'engine-torque', label: 'Torque', value: '280 Nm' },
     ],
     load: async () => (await import('./bwa/kit')).kit,
+  },
+  {
+    id: 'ccz', name: '2.0 TSI', code: 'CCZA, CCZB', picture: cczPicture, cars: 'Golf 6 GTI, Scirocco, Tiguan, Passat CC',
+    card: [
+      { fact: 'displacement', label: 'Size', value: '1984 cc' },
+      { fact: 'engine-power', label: 'Power, CCZA', value: '147 kW' },
+      { fact: 'engine-torque', label: 'Torque', value: '280 Nm' },
+    ],
+    load: async () => (await import('./ccz/kit')).kit,
   },
 ]
 
