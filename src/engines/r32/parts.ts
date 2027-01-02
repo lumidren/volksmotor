@@ -43,7 +43,7 @@ const manual: Record<string, Partial<Family>> = {
   'control-housing-screws': { work: ['torque-control-housing'], sources: ['vw-camshafts-bub'] },
   'chain-cover-top-screws': { work: ['torque-cover-top'], sources: ['vw-chains-bub'] }, 'chain-cover-bottom-screws': { work: ['torque-cover-low'], sources: ['vw-chains-bub'] },
   'oil-filter': { sources: ['vw-filter-bub', 'vw-oil-bub'] }, 'oil-filter-cap': { work: ['torque-filter-cap', 'torque-filter-drain'], sources: ['vw-filter-bub'] },
-  'oil-pressure-switch': { work: ['oil-switch'], sources: ['vw-filter-bub'] },
+  'oil-pressure-switch': { work: ['oil-switch', 'torque-oil-switch'], sources: ['vw-filter-bub'] },
   'coolant-pump-bolts': { work: ['torque-coolant-pump'], sources: ['vw-coolant-pump-bub'] }, 'coolant-pump-pulley-bolts': { work: ['torque-coolant-pulley'], sources: ['vw-coolant-pump-bub'] },
   'coolant-pump': { sources: ['mymotorlist-bub'] }, 'coolant-pump-impeller': { sources: ['mymotorlist-bub'] },
   'thermostat-housing': { sources: ['vw-head-parts-bub'] }, 'sensor-g40': { sources: ['vw-head-parts-bub'] }, 'sensor-g163': { sources: ['vw-head-parts-bub'] },

@@ -3,10 +3,11 @@ import { engines } from '../src/engines'
 import { kit as blf } from '../src/engines/blf/kit'
 import { kit as bwa } from '../src/engines/bwa/kit'
 import { kit as ccz } from '../src/engines/ccz/kit'
+import { kit as r32 } from '../src/engines/r32/kit'
 import type { EngineKit } from '../src/engines/kit'
 import { amount, factProblems } from '../src/engines/types'
 
-const kits: Record<string, EngineKit> = { blf, bwa, ccz }
+const kits: Record<string, EngineKit> = { blf, bwa, ccz, r32 }
 
 test('every engine in the menu is checked here', () => {
   expect(Object.keys(kits).sort()).toEqual(engines.map((e) => e.id).sort())
