@@ -56,7 +56,7 @@ export function vrHead(L: Vr, P: VrPorts, S: VrHeadSpec) {
       out.push(revolve([[0, -6], [r + 0.5, -6], [r + 0.5, 0], [r + 0.05, 0.6], [r + 0.05, 1.45], [r - 2.05, 3.55], [r - 2.05, 7], [0, 7]], 'y', { finish: 1, segments: 64 }).applyMatrix4(m))
       out.push(sweep(P.portPath(v, 0, k, 16), portRadius(v), 24))
       out.push(rod('y', v.stem + 0.03, 8, v.length, 0, 1, 32).applyMatrix4(m))
-      out.push(tube('y', 5.6, 12, v.seat, v.length + 14, 0, 1, 40).applyMatrix4(m))
+      out.push(tube('y', 5.6, 12, v.seat, v.length + 46, 0, 1, 40).applyMatrix4(m))
       out.push(rod('y', 6.04, -33.3, 30, 0, 1, 32).applyMatrix4(P.lifterAt(v, x)))
     }
     if (S.injector) out.push(S.injector(s).hole)
@@ -103,7 +103,7 @@ export function vrHead(L: Vr, P: VrPorts, S: VrHeadSpec) {
       const span = [s * (width - 8), f.z].sort((a, b) => a - b) as Point
       solids.push(extrude(trace(shape, [front, rear, low - 5, high + 5]), 'z', span[0], span[1], { ...(s > 0 ? { chamferEnd: 0.8 } : { chamferStart: 0.8 }), finish: (q, n) => (Math.abs(n.z) > 0.8 && Math.abs(q.z - f.z) < 1 ? 1 : 0) }))
     }
-    for (const [x, z] of S.coverScrews) solids.push(moved(rod('y', 7, high - 30, high, 0, machined, 28), x, 0, z))
+    for (const [x, z] of S.coverScrews) solids.push(moved(rod('y', 5.6, high - 30, high, 0, machined, 28), x, 0, z))
     solids.push(...S.solids)
     const own = { 1: cylinderTools(1), [-1]: cylinderTools(-1) } as Record<Side, BufferGeometry[]>
     const tools: BufferGeometry[] = [

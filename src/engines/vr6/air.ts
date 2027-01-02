@@ -82,7 +82,7 @@ export function vrAir(L: Vr, P: VrPorts, W: VrAirways, screws: Readonly<Record<'
   const own = (n: 1 | 2) => L.cylinders.filter((c) => (n === 1 ? c <= 3 : c > 3))
   const studs = (n: 1 | 2) => screws.exhaust.filter(([x]) => (n === 1 ? x < 0 : x > 0))
   const flangeOut = { near: fe.z - 1.55, far: fe.z - 11 }
-  const collar = (k: VrAirways['cat'][number]): Point[] => [0.6, 2.7, 4.8].map((a) => [k.x + 46 * Math.sin(a), k.z + 46 * Math.cos(a)])
+  const collar = (k: VrAirways['cat'][number]): Point[] => [0.6, 2.7, 4.8].map((a) => [k.x + 50 * Math.sin(a), k.z + 50 * Math.cos(a)])
   const ringArea = (k: VrAirways['cat'][number]) => [k.x - 70, k.x + 70, k.z - 70, k.z + 70] as const
   const exhaustManifold = (n: 1 | 2) => {
     const k = W.cat[n - 1]!

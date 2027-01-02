@@ -12,7 +12,7 @@ import type { VrPorts } from './ports'
 const coilSeat = 196
 export const fillerX = 65
 /** Screws of the cover in the head, as [x, z] */
-export const coverScrewsOf = (L: Vr): Point[] => L.boltX.flatMap((x): Point[] => [[x + 18, -110], [x + 18, 110]])
+export const coverScrewsOf = (L: Vr): Point[] => L.cylinders.map(L.cylinderX).flatMap((x): Point[] => [[x, -110], [x, 110]])
 
 /** Cover of the head with its coils, plugs and small parts. It also closes the room for the chains at the top. */
 export function vrTop(L: Vr, P: VrPorts, out: number) {
@@ -25,7 +25,7 @@ export function vrTop(L: Vr, P: VrPorts, out: number) {
   const spark = sparkPlug(0)
   const plugAt = (s: 1 | -1, g: BufferGeometry) => g.applyMatrix4(P.plugAt(s, 0, -12))
   const plugs = (s: 1 | -1) => ({ metal: plugAt(s, spark.metal.clone()), ceramic: plugAt(s, spark.ceramic.clone()) })
-  const coil = (s: 1 | -1) => plugAt(s, ignitionCoil(31.05, coilSeat + 0.1))
+  const coil = (s: 1 | -1) => plugAt(s, ignitionCoil(31.05, coilSeat + 0.1).rotateY(s > 0 ? 0 : Math.PI))
   const wells = (r: number, from: number, to: number) => L.cylinders.map((c) => rod('y', r, from, to, 0, 1, 48).applyMatrix4(P.plugAt(L.rowOf(c), L.cylinderX(c), -12)))
   const cover = () => {
     const below = extrude(trace(box(-200, 200, y - 200, y), [-210, 210, y - 210, y + 10], 5), 'x', -400, 400)

@@ -134,7 +134,7 @@ export function vrChainEnd(L: Vr, C: VrChains) {
   const controlBolts = () => set(controlScrews.map((p) => screwAt(housingEnd + 0.05, p, 6, 24, 13)))
   const topRailScrews = () => set(pins.top.map((p) => screwAt(X.cams + 4.55, p, 5, 14, 10)))
   const controlValve = ([z, y]: Point) => moved(combine([
-    revolve([[0, wall + 4], [8.9, wall + 4], [8.9, housingEnd + 0.05], [13, housingEnd + 0.05], [13, housingEnd + 3], [12, housingEnd + 4], [12, coverOut + 17], [0, coverOut + 17]], 'x', { segments: 48, finish: 0.3 }), aim(plug(12, 9, 14), [coverOut + 11, -11, 0], [coverOut + 11, -50, 0]),
+    revolve([[0, wall + 4], [8.9, wall + 4], [8.9, housingEnd + 0.05], [11.9, housingEnd + 0.05], [11.9, coverOut + 17], [0, coverOut + 17]], 'x', { segments: 48, finish: 0.3 }), aim(plug(12, 9, 14), [coverOut + 11, -11, 0], [coverOut + 11, -50, 0]),
   ]), 0, y, z)
 
   // ------------------------------------------------------------ castings around the chains, and their covers
@@ -157,13 +157,13 @@ export function vrChainEnd(L: Vr, C: VrChains) {
     ]), extrude(trace(dome.shape, face), 'x', plane - 4, dome.out), ...holes.map((h) => moved(rod('x', h.r, plane - 4, 320, 0, 1, 64), 0, h.at[1], h.at[0])), ...screws.map((p) => along(3.3, plane - 4, plane + 20, p)))
   }
   const fan = (c: Point, angles: readonly number[], a: number, b: number) => angles.map((t) => bar([c[0] + a * Math.sin(t), c[1] + a * Math.cos(t)], [c[0] + b * Math.sin(t), c[1] + b * Math.cos(t)], 1.6))
-  const lowCover = () => cover(between(sump + 0.3, L.deck - 0.4), lowCoverScrews, { shape: circle(...C.shaft, 30), out: 268 }, [{ at: [0, 0], r: 39, neck: 4, to: 269 }], [...fan([0, 0], [0.3, 0.9, 1.5, 2.1, 4, 4.6, 5.2], 46, 190), ...fan(C.shaft, [0.6, 1.6, 2.6, 3.6, 4.7, 5.7], 36, 70)])
+  const lowCover = () => cover(between(sump + 0.3, L.deck - 0.4), lowCoverScrews, { shape: circle(...C.shaft, 30), out: 268 }, [{ at: [0, 0], r: 49, neck: 4, to: 269 }], [...fan([0, 0], [0.3, 0.9, 1.5, 2.1, 4, 4.6, 5.2], 55, 190), ...fan(C.shaft, [0.6, 1.6, 2.6, 3.6, 4.7, 5.7], 36, 70)])
   const hall: [Point, Point] = [[cz, cy - 2], [-cz, cy - 2]]
   /** The dome leaves room for the adjusters. Both control valves and the two Hall senders pass through it. */
-  const topCover = (valves: readonly Point[]) => cover(between(L.deck + 0.4, cy - 0.3), topCoverScrews, { shape: blend(8, circle(cz, cy, 41), circle(-cz, cy, 41), box(-70, 70, 318, cy + 30, 8)), out: coverOut - 3 }, [...valves.map((at) => ({ at, r: 12.3, neck: 3.5, to: coverOut + 3 })), ...[1, -1].map((s) => ({ at: [s * (cz + 22), cy - 24] as Point, r: 6.1, neck: 4, to: coverOut }))], [bar([-90, 252], [-60, 312], 1.6), bar([90, 252], [60, 312], 1.6), bar([0, 250], [0, 312], 1.6)])
+  const topCover = (valves: readonly Point[]) => cover(between(L.deck + 0.4, cy - 0.3), topCoverScrews, { shape: blend(8, circle(cz, cy, 41), circle(-cz, cy, 41), box(-70, 70, 318, cy + 30, 8)), out: coverOut - 3 }, [...valves.map((at) => ({ at, r: 12.5, neck: 3.5, to: coverOut + 3 })), ...[1, -1].map((s) => ({ at: [s * (cz + 22), cy - 24] as Point, r: 6.1, neck: 4, to: coverOut }))], [bar([-90, 252], [-60, 312], 1.6), bar([90, 252], [60, 312], 1.6), bar([0, 250], [0, 312], 1.6)])
   const lowCoverBolts = () => set(lowCoverScrews.map((p) => screwAt(plane + 7.05, p, 6, 24, 13)))
   const topCoverBolts = () => set(topCoverScrews.map((p) => screwAt(plane + 7.05, p, 6, 24, 13)))
-  const rearSeal = () => combine([tube('x', 34.5, 38.95, 262.5, 268.6, 0.5, 0.3, 96), revolve([[32.04, 266], [34.6, 268.4], [34.6, 264], [33.2, 263.4]], 'x', { segments: 96 })])
+  const rearSeal = () => combine([tube('x', 44.5, 48.88, 262.5, 268.6, 0.5, 0.3, 96), revolve([[42.04, 266], [44.6, 268.4], [44.6, 264], [43.2, 263.4]], 'x', { segments: 96 })])
   return {
     case: K, linkInner: links.inner, linkOuter: links.outer, crankWheel, shaftWheels, shaftBolt, adjusterHousing, adjusterCover, adjusterRotor, adjusterBolt, camTensionRail, primaryTensionRail, camGuideRail, lowGuideRail, topRail, camRailPin, primaryRailPin, camGuideScrews,
     lowGuideScrews, camTensioner, camTensionerPiston, camTensionerSpring, lowTensioner, lowTensionerPiston, lowTensionerSpring, lowTensionerScrews, controlHousing, controlBolts, topRailScrews, controlValve, rooms, coverThreads, lowCover, topCover, lowCoverBolts, topCoverBolts, rearSeal, pins,

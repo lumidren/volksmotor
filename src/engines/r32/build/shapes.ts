@@ -53,7 +53,7 @@ const spec: VrSpec = {
     ],
   },
   crank: {
-    nose: F.nose, tail: [[0, last - 1], [32, last - 1], [32, 229], [29.02, 229], [29.02, 240], [32, 240], [32, 273], [0, 273]], bore: { radius: 8.1, to: -184 }, more: [E.crankWheel()],
+    nose: F.nose, tail: [[0, last - 1], [32, last - 1], [32, 229], [29.02, 229], [29.02, 240], [32, 254], [42, 256], [42, 273], [0, 273]], bore: { radius: 8.1, to: -184 }, more: [E.crankWheel()],
     flange: { from: 272, to: X.flywheel, radius: 42, bolts: 10, circle: 30, thread: 10 },
   },
   head: {
@@ -68,8 +68,8 @@ const spec: VrSpec = {
   },
   shafts: { intake: { from: -205, to: 230, more: [], bore: { radius: 5.1, from: 190, to: 240 } }, exhaust: { from: -205, to: 230, more: [], bore: { radius: 5.1, from: 190, to: 240 } } },
 }
-/** Hole in the baffle plate for the oil pump and its pipe */
-const baffleHoles: Point[][] = [[[170, -94], [232, -94], [232, 76], [170, 76]], [[104, -66], [170, -66], [170, -12], [104, -12]]]
+/** The baffle plate ends where the oil pump and its pipe begin */
+const baffleHoles: Point[][] = [[[104, -94], [240, -94], [240, 94], [104, 94]]]
 
 export const builders = {
   ...vrBuilders(L, P, spec), ...vrOuterBuilders({ E, F, U, A, T, W, M, valves: controlValves, knock, baffleHoles }),

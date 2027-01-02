@@ -1,7 +1,7 @@
 import type { Removal, Step } from '../../core/apart'
 
 /** Part, direction, what it sits on, and what has to go first. `#` stands for the number in the id. */
-export type Row = [id: string, towards: Removal['towards'], on: string, needs?: string[]]
+export type Row = [id: string, towards: Removal['towards'] | ((number: string) => Removal['towards']), on: string, needs?: string[]]
 
 export const up = [0, 1, 0] as const
 export const down = [0, -1, 0] as const
@@ -44,13 +44,14 @@ export const coreRows = (crankNeeds: string[], capNeeds: string[], camshafts: Ro
   ['main-shells-#', down, block, ['crankshaft']],
 ]
 
-const numbers = (id: string): string[] => {
-  if (/^(intake|exhaust)-(valve|spring|retainer|lifter|follower)/.test(id)) return [1, 2, 3, 4].flatMap((c) => [`${c}a`, `${c}b`])
-  return id.startsWith('main') ? ['1', '2', '3', '4', '5'] : ['1', '2', '3', '4']
+const upTo = (n: number) => Array.from({ length: n }, (_, i) => String(i + 1))
+const numbers = (id: string, cylinders: number): string[] => {
+  if (/^(intake|exhaust)-(valve|spring|retainer|lifter|follower)/.test(id)) return upTo(cylinders).flatMap((c) => [`${c}a`, `${c}b`])
+  return upTo(id.startsWith('main') ? cylinders + 1 : cylinders)
 }
 /** Writes out every step. `aside` moves whole assemblies beside the block in the end, so that everything fits on a screen. */
-export const steps = (rows: readonly Row[], aside: Readonly<Record<string, readonly [number, number, number]>>): Step[] =>
-  rows.flatMap(([id, towards, on, needs = []]) => (id.includes('#') ? numbers(id) : ['']).map((n): Step => {
+export const steps = (rows: readonly Row[], aside: Readonly<Record<string, readonly [number, number, number]>>, cylinders = 4): Step[] =>
+  rows.flatMap(([id, towards, on, needs = []]) => (id.includes('#') ? numbers(id, cylinders) : ['']).map((n): Step => {
     const own = (s: string) => s.replace('#', n)
-    return { id: own(id), towards, on: own(on), ...(id in aside ? { aside: aside[id]! } : {}), needs: needs.map(own) }
+    return { id: own(id), towards: typeof towards === 'function' ? towards(n) : towards, on: own(on), ...(id in aside ? { aside: aside[id]! } : {}), needs: needs.map(own) }
   }))

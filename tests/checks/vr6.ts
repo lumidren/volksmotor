@@ -30,3 +30,21 @@ export const vrBody = (id: string): string => {
   if (/^(oil-pump-(gear-2|outer-rotor)|alternator-rotor|ribbed-belt-(roller|idler)|thermostat(-spring)?|cam-chain|primary-chain|throttle-plate|intake-barrel|fuel-pump-(tappet|plunger|spring|shaft|sprocket))$/.test(id)) return id
   return 'block'
 }
+
+/** What slides or presses on something else on its way off: what moves, what it touches, and why. */
+export const vrSliding: readonly (readonly [RegExp, RegExp, string])[] = [
+  [/(bolts?|nuts|screws?|pin|plug)(-\d)?$/, /^(cylinder-(block|head)|sump|exhaust-manifold-\d|oil-pump-housing|crankshaft|control-housing|intermediate-shaft|alternator-bracket|inlet-camshaft|exhaust-camshaft|coolant-pump-impeller|intake-manifold|oil-filter-holder)$/, 'threads and bolt holes'],
+  [/^ribbed-belt$/, /(pulley|roller|rotor|idler)$/, 'the belt lies on its wheels'],
+  [/-(roller|pulley|idler|rotor)$/, /^ribbed-belt$/, 'the belt lies on its wheels'],
+  [/-adjuster-(housing|rotor)$/, /-adjuster-(housing|rotor)$/, 'vanes in their chambers'],
+  [/-chain$/, /sprockets$|-adjuster-housing$|-rail$|^crankshaft$/, 'the chain comes off over the teeth'],
+  [/-chain-(guide-|top-)?rail$/, /-chain$/, 'rails lie against their chain'],
+  [/^(main|rod)-shells-\d$|^crankshaft$/, /^(main|rod)-shells-\d$|^crankshaft$/, 'the shaft lies in its bearings'],
+  [/-(retainer|spring)-\d[ab]$/, /-valve-\d[ab]$/, 'slide along the valve stem'],
+  [/^(ring-|piston|rod)/, /^cylinder-block$/, 'rings touch the bore all the way up'],
+  [/^oil-pump-(gear-\d|drive-(gear|shaft))$/, /^oil-pump-(gear-\d|drive-(gear|shaft))$/, 'gears run in each other'],
+  [/^(intake-pipe|coolant-hoses|coolant-pipe)$/, /./, 'hose ends are pushed onto pipes'],
+  [/^fuel-rail$/, /^injector-\d$/, 'pushed together with a seal'],
+  [/^(oil-pump-drive-(gear|shaft)|intermediate-sprockets|(inlet|exhaust)-adjuster-rotor|coolant-pump-pulley)$/, /^(intermediate-shaft|(inlet|exhaust)-camshaft|oil-pump-gear-1|coolant-pump-impeller)$/, 'pushed onto the shaft'],
+  [/^thermostat-spring$/, /^thermostat$/, 'springs on what they press'],
+]
