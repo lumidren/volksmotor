@@ -1,6 +1,7 @@
 export type Trust = 'A' | 'B' | 'C' | 'estimated' | 'unconfirmed'
 
-export type EngineCode = 'BLF' | 'BAG' | 'BLP'
+/** Engine codes that a fact can be documented for */
+export type EngineCode = 'BLF' | 'BAG' | 'BLP' | 'BWA' | 'AXX' | 'CCZA' | 'CCZB' | 'CCTA' | 'CBFA' | 'CAWB' | 'BUB' | 'BWS' | 'BLV' | 'BHK'
 
 export interface Fact {
   id: string

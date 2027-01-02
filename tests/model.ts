@@ -3,20 +3,24 @@ import { gunzipSync } from 'node:zlib'
 import { BufferAttribute, BufferGeometry } from 'three'
 import { exactModel } from '../scripts/geometry'
 import { unpack } from '../src/core/pack'
-import { assemble } from '../src/engines/blf/build'
-import type { Shapes } from '../src/engines/blf/build/shapes'
+import type { EngineModel } from '../src/core/model'
+import { assemble as blf } from '../src/engines/blf/build'
+import { assemble as bwa } from '../src/engines/bwa/build'
 
 const buffer = (b: Buffer) => b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength) as ArrayBuffer
 
+/** How each engine is put together. */
+const assemble = { blf, bwa } as unknown as Record<string, (shapes: Record<string, BufferGeometry>) => EngineModel>
+
 /** The engine exactly as the browser gets it. */
-export const loadModel = () => assemble(unpack(buffer(gunzipSync(readFileSync('src/engines/blf/generated/geometry.bin')))) as Shapes)
+export const loadModel = (engine = 'blf') => assemble[engine]!(unpack(buffer(gunzipSync(readFileSync(`src/engines/${engine}/generated/geometry.bin`)))) as Record<string, BufferGeometry>)
 
 /** Shapes of one of the two models that the browser loads. */
-export const loadShapes = (light = false) => unpack(buffer(gunzipSync(readFileSync(`src/engines/blf/generated/geometry${light ? '-light' : ''}.bin`))))
+export const loadShapes = (light = false, engine = 'blf') => unpack(buffer(gunzipSync(readFileSync(`src/engines/${engine}/generated/geometry${light ? '-light' : ''}.bin`))))
 
 /** The engine as it was built, before its triangles were reduced. */
-export function loadExactModel() {
-  const file = readFileSync(exactModel('blf'))
+export function loadExactModel(engine = 'blf') {
+  const file = readFileSync(exactModel(engine))
   const all = new Float32Array(buffer(file), 16384)
   let at = 0
   const shapes = (JSON.parse(file.subarray(0, 16384).toString()) as [string, number][]).map(([name, size]) => {
@@ -26,5 +30,5 @@ export function loadExactModel() {
     at += size
     return [name, g] as const
   })
-  return assemble(Object.fromEntries(shapes) as Shapes)
+  return assemble[engine]!(Object.fromEntries(shapes))
 }

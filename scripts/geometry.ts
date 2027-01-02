@@ -10,13 +10,15 @@ import { build, type Plugin } from 'vite'
 /** Every folder of an engine that builds a model */
 const engines = readdirSync('src/engines').filter((e) => existsSync(`src/engines/${e}/build/shapes.ts`))
 /** Everything the shape of an engine depends on. */
-const shared = ['src/core', 'src/engines/types.ts', 'scripts/simplify.ts', 'scripts/geometry.worker.ts']
-const own = (engine: string) => [`src/engines/${engine}/facts.ts`, `src/engines/${engine}/build`]
+const shared = ['src/core', 'src/engines/types.ts', 'src/engines/factMakers.ts', 'scripts/simplify.ts', 'scripts/geometry.worker.ts']
+/** Folders with builders that several engines share */
+const families: Record<string, string> = { bwa: 'fours', ccz: 'fours' }
+const own = (engine: string) => [`src/engines/${engine}/facts.ts`, `src/engines/${engine}/build`, ...(families[engine] ? [`src/engines/${families[engine]}`] : [])]
 const workshop = 'node_modules/.cache/volksmotor'
 /** Exact positions for the collision test, whose gaps are smaller than the simplifying error. Not shipped. */
 export const exactModel = (engine: string) => `node_modules/.cache/volksmotor-${engine}-exact.bin`
 /** The slow ones go first, so that no worker ends up alone with them. */
-const slow = ['head', 'headInside', 'block', 'headCylinder', 'camHousing', 'upperManifold', 'alternator', 'exhaustManifold', 'lowerManifold', 'distribution', 'fuelRail']
+const slow = ['head', 'headInside', 'block', 'camCover', 'headCylinder', 'camHousing', 'upperManifold', 'alternator', 'exhaustManifold', 'lowerManifold', 'distribution', 'fuelRail']
 
 const filesIn = (path: string): string[] =>
   statSync(path).isDirectory() ? readdirSync(path).sort().flatMap((f) => filesIn(join(path, f))) : [path]
