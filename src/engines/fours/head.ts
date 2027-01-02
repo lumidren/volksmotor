@@ -191,7 +191,7 @@ export function headParts(L: Four, P: Ports, S: HeadSpec) {
     if (split !== undefined) {
       // Cross bars tie the wells of the coils to the bearings, and a spine ties them to each other
       for (const b of bores) for (const k of [-1, 1]) solids.push(extrude(trace(box(Math.min(k * 14, k * 40), Math.max(k * 14, k * 40), y, y + 12, 1), face), 'x', b - 2.5, b + 2.5, { finish: fit }))
-      solids.push(...[[front + 5, bores[0]! - 13], ...bores.slice(0, 3).map((b) => [b + 13, b + L.spacing - 13]), [bores[3]! + 13, Math.min(rear - 5, (S.drive?.from ?? rear) - 7)]].map(([a, b]) => extrude(trace(box(-3, 3, y, y + 12, 1), face), 'x', a!, b!, { finish: fit })))
+      solids.push(...[[front + 5, bores[0]! - 13], ...bores.slice(0, 3).map((b) => [b + 13, b + L.spacing - 13]), [bores[3]! + 13, Math.min(rear - 5, (S.drive?.from ?? rear) - 16)]].map(([a, b]) => extrude(trace(box(-3, 3, y, y + 12, 1), face), 'x', a!, b!, { finish: fit })))
     }
     const whole = split === undefined ? weld([...solids, ...more]) : weld([drill(weld(solids), slab(high + split, high + 90)), ...bridges(y), ...more])
     return drill(whole,
@@ -218,11 +218,14 @@ export function headParts(L: Four, P: Ports, S: HeadSpec) {
       ...bores.map((b) => moved(tube('y', 11.8, 16, y, y + 21, 0.8, 0, 48), b, 0, 0)),
       ...screws.map(([x, z]) => moved(rod('y', 7.2, y, y + 9, 0.8, (_, n) => (Math.abs(n.y) > 0.7 ? 1 : 0), 28), x, 0, z)),
     ]
-    solids.push(...drive((S.drive?.r ?? 0) + 4).map((g) => drill(g, slab(high - 90, y), between(high + 24))))
+    solids.push(...drive((S.drive?.r ?? 0) + 2.3).map((g) => drill(g, slab(high - 90, y), between(high + 24))))
+    // The chain runs high between the two camshafts
+    const hood = (by: number) => (S.drive ? [extrude(trace(box(-L.camZ, L.camZ, high + by, high + S.drive.r - 1.5 + by * 0.75, 4), face), 'x', S.drive.from - 3 - by, S.drive.to + by)] : [])
+    solids.push(...hood(4).map((g) => drill(g, slab(high - 90, y))))
     const ribbed = overlap(cut(grow(arch, 2.4), grow(arch, -1.5)), (_, v) => y + 9 - v)
     for (const x of [-154, -110, -66, -22, 22, 66, 110]) solids.push(moved(extrude(trace(ribbed, face), 'x', -1.4, 1.4, { chamferStart: 0.6, chamferEnd: 0.6 }), x))
     return drill(weld([...solids, ...more]),
-      ...drive(S.drive?.r ?? 0),
+      ...drive(S.drive?.r ?? 0), ...hood(0),
       ...bores.map((b) => moved(rod('y', 11.8, y - 3, y + 60, 0, 1, 48), b, 0, 0)),
       ...S.ends.map(([side, end, r]) => moved(rod('x', r, end === 'front' ? front - 4 : rear - 14, end === 'front' ? front + 14 : rear + 4, 0, 1, 72), 0, high, L[side].s * L.camZ)),
       ...screws.map(([x, z]) => moved(revolve([[0, y - 3], [3.3, y - 3], [3.3, y + 9], [7.3, y + 9], [7.3, y + 60], [0, y + 60]], 'y', { segments: 32, finish: 1 }), x, 0, z)),

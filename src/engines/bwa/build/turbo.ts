@@ -182,11 +182,9 @@ export const oilReturn = () => combine([
   pipe([[-2, T.y - 29, T.z], ...turboOilOut.slice(1)], 8, 6.8, 24, 0.8),
   moved(rod('z', 10.5, turboOilOut[4]![2] - 3, turboOilOut[4]![2] + 10.9, 0.8, 0.6, 32), 0, 20, 0),
 ])
-export const waterLines = () => combine([
-  pipe(turboWaterIn, 5.5, 4.3, 20, 1), pipe(turboWaterOut, 5.5, 4.3, 20, 1),
-  moved(tube('z', 5.55, 9.5, -90, -83, 0.6, 1, 6), -44, 120, 0),
-  ...[1, -1].map((s) => moved(tube('z', 5.55, 8, Math.min(T.z + s * 27.05, T.z + s * 33), Math.max(T.z + s * 27.05, T.z + s * 33), 0.6, 1, 6), -2, T.y - 3, 0)),
-])
+const union = (s: 1 | -1) => moved(tube('z', 5.55, 8, Math.min(T.z + s * 27.05, T.z + s * 33), Math.max(T.z + s * 27.05, T.z + s * 33), 0.6, 1, 6), -2, T.y - 3, 0)
+export const waterIn = () => combine([pipe(turboWaterIn, 5.5, 4.3, 20, 1), moved(tube('z', 5.55, 9.5, -90, -83, 0.6, 1, 6), -44, 120, 0), union(1)])
+export const waterOut = () => combine([pipe(turboWaterOut, 5.5, 4.3, 20, 1), union(-1)])
 /** Hose with folds between the air filter and the compressor. */
 export const intakeHose = () => combine([pipe(airHose, 30.5, 27.1, 36), ...[0.2, 0.28, 0.36, 0.44].map((t) => {
   const a = airHose[0]!

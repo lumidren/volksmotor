@@ -39,13 +39,10 @@ export function bracket(): BufferGeometry {
     extrude(trace(ear, face), 'x', -171.9, -160, { chamferStart: 0.8, chamferEnd: 0.8, finish: (_, n) => (Math.abs(n.x) > 0.8 ? 1 : 0) }),
   ]), ...bracketScrews.map(([x, y]) => moved(rod('z', 4.4, 90, 160, 0, 1, 28), x, y, 0)), ...ears.map(([z, y]) => moved(rod('x', 4.3, -200, -150, 0, 1, 28), 0, y, z)))
 }
-export const bracketBolts = () => {
-  const [az, ay] = ribbed.alternator
-  return set([
-    ...bracketScrews.map(([x, y]) => moved(bolt({ thread: 8, length: 26, head: 13, headHeight: 7, flange: 17 }).applyMatrix4(toFront), x, y, bracketZ + 9.05)),
-    ...lugs.map(([z, y]) => bolt({ thread: 8, length: 44, head: 13, headHeight: 7, flange: 17 }).applyMatrix4(toPulley).translate(-196.05, ay + y, az + z)),
-  ])
-}
+/** Screws between block and bracket. */
+export const bracketBolts = () => set(bracketScrews.map(([x, y]) => moved(bolt({ thread: 8, length: 26, head: 13, headHeight: 7, flange: 17 }).applyMatrix4(toFront), x, y, bracketZ + 9.05)))
+/** Long screws through the ears of the alternator. */
+export const alternatorBolts = () => set(lugs.map(([z, y]) => bolt({ thread: 8, length: 35, head: 13, headHeight: 7, flange: 17 }).applyMatrix4(toPulley).translate(-196.05, ribbed.alternator[1] + y, ribbed.alternator[0] + z)))
 // Sprung arm with its roller. Its post stands on the block, inside the loop of the belt
 const arm = { pivot: [92, 44] as Point }
 export function ribTensioner(): BufferGeometry {

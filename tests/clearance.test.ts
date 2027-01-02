@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest'
-import { collisions, type Touching } from './clearance'
+import { collisions, type Touching } from './checks/clearance'
 
 /** Surfaces that touch on purpose, with the reason. */
 const touching: Touching = [

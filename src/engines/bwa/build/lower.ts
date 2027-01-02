@@ -44,9 +44,7 @@ export function oilPan(): BufferGeometry {
   const fins = [-66, -33, 0, 33, 66].map((z) => moved(extrude(trace(box(-198, -44, floorY, floorY + 4, 1), across), 'z', -2, 2, { chamferStart: 0.8, chamferEnd: 0.8 }), 0, 0, z))
   const { x, y, z } = drainPlug
   const boss = moved(rod('z', 13, z - 3, z + 10, 0.8, (p, n) => (n.z < -0.8 && p.z < z - 2 ? 1 : 0), 40), x, y, 0)
-  // Rails that stop the oil from running away in curves
-  const walls = [-104, -44].map((w) => extrude(trace(cut(box(-84, 84, floorY + 4, -116, 4), box(-76, 76, -150, -100, 6)), face), 'x', w - 1.8, w + 1.8))
-  return drill(weld([drill(bowl, inner), flange, ...fins, boss, ...walls.map((w) => drill(w, moved(rod('x', 30, -400, 400), 0, -150, 46)))]), moved(rod('z', 7.05, z - 10, z + 20, 0, 1, 32), x, y, 0))
+  return drill(weld([drill(bowl, inner), flange, ...fins, boss]), moved(rod('z', 7.05, z - 10, z + 20, 0, 1, 32), x, y, 0))
 }
 export const oilPanBolts = () => set(sumpBolts.map(([x, z]) => moved(bolt({ thread: 6.6, length: 24, head: 9, headHeight: 6, flange: 13 }), x, joint - 8.05, z)))
 export const drainScrew = () => moved(bolt({ thread: 14, length: 12, head: 19, headHeight: 8, flange: 24 }).applyMatrix4(new Matrix4().makeRotationX(Math.PI / 2)), drainPlug.x, drainPlug.y, drainPlug.z - 3.05)

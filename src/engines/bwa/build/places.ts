@@ -45,7 +45,7 @@ export const ribbed = { alternator: [192, 62] as Point, roller: [98, 108] as Poi
 /** Thermostat housing on the intake side of the block */
 export const thermostat = { x: -178, y: 127, z: 104, screws: [[-150, 143], [-154, 104]] as Point[] }
 /** Oil filter holder: the filter stands upright and is opened from below */
-export const filter = { x: 130, z: 158, low: -4, top: 104, switchY: 92, screws: [[34, 112], [118, 14], [18, 28], [118, 96]] as Point[] }
+export const filter = { x: 130, z: 158, low: -4, top: 104, switchY: 92, screws: [[34, 112], [80, 12], [18, 28], [80, 112]] as Point[] }
 export const cooler = { x: 54, y: 62, from: 128, plates: 9 }
 const outletY = L.headBottom + 42
 /** Coolant pipes outside the engine. The flows run along the same lines. */

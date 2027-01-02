@@ -1,10 +1,11 @@
 import { expect, it } from 'vitest'
-import { collisions, type Touching } from './clearance'
+import { collisions, type Touching } from './checks/clearance'
 
 const touching: Touching = [
   [/camshaft$/, /follower/, 'the cam rolls on the roller'],
   [/follower/, /valve-\d/, 'the finger presses on the valve stem'],
   [/follower/, /lifter/, 'the finger rests on the ball of the lifter'],
+  [/-chain$/, /sprocket$|adjuster-housing$|-rail$|-shoe$/, 'the chains run on their teeth and rails'],
   [/^timing-belt$/, /sprocket$|roller$|impeller$/, 'the belt runs on its wheels'],
   [/^ribbed-belt$/, /pulley$|roller$|alternator-rotor/, 'the belt runs on its wheels'],
   [/^balance-(shaft-\d|drive-shaft)$/, /^balance-(shaft-\d|drive-shaft)$/, 'their gears mesh'],
@@ -30,10 +31,10 @@ const body = (id: string): string => {
   if (/^(turbine|compressor)-wheel/.test(id)) return 'turbo shaft'
   if (/^oil-pump-(inner|sprocket)/.test(id)) return 'oil pump shaft'
   if (/^balance-drive/.test(id)) return 'balance drive'
-  if (/^(balance-shaft-\d|oil-pump-outer-rotor|belt-(tensioner|guide)-roller|alternator-rotor|ribbed-belt-roller|coolant-pump-impeller|thermostat(-spring)?|timing-belt|fuel-pump-(tappet|plunger|spring)|intake-flaps|throttle-plate)$/.test(id)) return id
+  if (/^(balance-shaft-\d|oil-pump-outer-rotor|belt-(tensioner|guide)-roller|alternator-rotor|ribbed-belt-roller|coolant-pump-impeller|thermostat(-spring)?|timing-belt|cam-chain|oil-pump-chain|fuel-pump-(tappet|plunger|spring)|intake-flaps|throttle-plate)$/.test(id)) return id
   return 'block'
 }
 
 it('BWA: no two parts pass through each other at any crank angle', { timeout: 60000 }, () => {
-  expect(collisions('bwa', touching, body).join('\n')).toBe('')
+  expect(collisions('bwa', touching, body, true).join('\n')).toBe('')
 })

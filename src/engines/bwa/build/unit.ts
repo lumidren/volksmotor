@@ -25,23 +25,24 @@ const weight = 17.6
 const body = { from: -140, to: -18 }
 const walls: [number, number][] = [[-140, -130], [-84, -74], [-30, -20]]
 /** Screws that hold pump and housing together, and the legs at the bearing walls of the block */
-const through: Point[] = [[-50, -111], [0, -91], [-10, -165], [76, -124]]
+const through: Point[] = [[-50, -111], [0, -91], [-10, -165], [58, -108]]
 const coverScrews: Point[] = [0.4, 1.9, 3.3, 4.9].map((a) => [U.pump[0] + 30.5 * Math.sin(a), U.pump[1] + 30.5 * Math.cos(a)])
 const legX = [-174.3, -88, 0]
-const legZ = 66
+/** The legs at the pulley end stand further out, so that their screws pass the oil pump */
+const legsAt = (x: number): [number, number] => (x < -100 ? [-76, 77] : [-66, 66])
 
 const front: Outline = blend(8, circle(...U.pump, 32), circle(...U.input, 17), bar(U.a, U.b, 15), bar(U.pump, U.input, 9), bar(U.input, U.a, 9), ...through.map(([z, y]) => circle(z, y, 7)))
-const shafts = blend(8, circle(...U.a, bearing + 5), circle(...U.b, bearing + 5), circle(...U.input, 15), bar(U.input, U.a, 8), ...through.map(([z, y]) => circle(z, y, 7)), bar([76, -124], U.b, 5), bar([-10, -165], [0, -130], 5))
+const shafts = blend(8, circle(...U.a, bearing + 5), circle(...U.b, bearing + 5), circle(...U.input, 15), bar(U.input, U.a, 8), ...through.map(([z, y]) => circle(z, y, 7)), bar([58, -108], U.b, 5), bar([-10, -165], [0, -130], 5))
 
 /** Front half: oil pump and the front bearings of the shafts. */
 export function pumpHousing(): BufferGeometry {
   const holes = [circleLoop(...U.input, 9.03, 48), ...through.map(([z, y]) => circleLoop(z, y, 3.3, 28))]
   const plate = extrude(withHoles(trace(front, face), holes), 'x', -188.1, rotors.to, { finish: 1 })
   const floor = extrude(withHoles(trace(front, face), holes), 'x', rotors.to - 0.1, -160)
-  const foot = [-1, 1].map((s) => moved(rod('y', 8.4, -100, -36.07, 1, (_, n) => (Math.abs(n.y) > 0.8 ? 1 : 0), 40), legX[0]!, 0, s * legZ))
-  const arms = [-1, 1].map((s) => extrude(trace(blend(6, bar([s * legZ, -96], s > 0 ? U.pump : U.input, 9), circle(s * legZ, -96, 11)), face), 'x', -186, -166, { chamferStart: 1, chamferEnd: 1 }))
+  const foot = legsAt(legX[0]!).map((z) => moved(rod('y', 8.4, -100, -36.07, 1, (_, n) => (Math.abs(n.y) > 0.8 ? 1 : 0), 40), legX[0]!, 0, z))
+  const arms = legsAt(legX[0]!).map((z) => extrude(trace(bar([z, -96], z > 0 ? U.pump : U.input, 8.6), face), 'x', -186, -166, { chamferStart: 1, chamferEnd: 1 }))
   return drill(weld([plate, floor, ...foot, ...arms]),
-    ...[-1, 1].map((s) => moved(revolve([[0, -220], [8.2, -220], [8.2, -86], [4.3, -86], [4.3, 5], [0, 5]], 'y', { segments: 28, finish: 1 }), legX[0]!, 0, s * legZ)),
+    ...legsAt(legX[0]!).map((z) => moved(revolve([[0, -220], [6.9, -220], [6.9, -86], [4.3, -86], [4.3, 5], [0, 5]], 'y', { segments: 28, finish: 1 }), legX[0]!, 0, z)),
     moved(rod('x', rotors.outer + 0.06, -200, rotors.to, 0, 1, 72), 0, U.pump[1] + rotors.offset, U.pump[0]),
     moved(rod('x', 5.56, -172, -150, 0, 1, 32), 0, U.pump[1], U.pump[0]),
     ...coverScrews.map(([z, y]) => moved(rod('x', 2.55, -192, -181, 0, 1, 20), 0, y, z)),
@@ -57,7 +58,7 @@ export function pumpCover(): BufferGeometry {
   const [z, y] = U.pump
   const screws = coverScrews.map(([a, b]) => circleLoop(a, b, 2.7, 24))
   const shape = blend(5, circle(z, y, 31), ...coverScrews.map(([a, b]) => circle(a, b, 6)))
-  return extrude(withHoles(trace(shape, face), [circleLoop(z, y, 7.55, 48), ...screws]), 'x', -194, -188.13, { chamferStart: 0.8, finish: 1 })
+  return extrude(withHoles(trace(shape, face), [circleLoop(z, y, 10.15, 48), ...screws]), 'x', -194, -188.13, { chamferStart: 0.8, finish: 1 })
 }
 export const pumpCoverBolts = () => set(coverScrews.map(([z, y]) => bolt({ thread: 5, length: 12, head: 7, headHeight: 4, flange: 9 }).applyMatrix4(toPulley).translate(-194.05, y, z)))
 export const pumpOuterRotor = () => outerRotor(rotors)
@@ -76,22 +77,23 @@ export function balanceHousing(): BufferGeometry {
   const gears = join(circle(...U.input, 32.6), circle(...U.a, 22.6), circle(...U.b, 22.6))
   solids.push(extrude(withHoles(trace(overlap(cut(grow(gears, 3), gears), halfPlane(0, 1, -100)), face), []), 'x', -159.95, body.from + 1))
   solids.push(...through.map(([z, y]) => moved(tube('x', 3.3, 6.6, -159.95, body.from + 1, 0, 1, 32), 0, y, z)))
-  for (const x of legX.slice(1)) for (const s of [-1, 1]) {
+  for (const x of legX.slice(1)) for (const z of legsAt(x)) {
+    const s = Math.sign(z)
     const pad = x + (x === 0 ? -25 : 9)
-    solids.push(moved(rod('y', 10, -102, -36.07, 1, (_, n) => (Math.abs(n.y) > 0.8 ? 1 : 0), 40), x, 0, s * legZ))
-    solids.push(sweep([new Vector3(x, -96, s * legZ), new Vector3((x + pad) / 2, -98, s * 54), new Vector3(pad, -100, s * 36)], 8, 24))
+    solids.push(moved(rod('y', 10, -102, -36.07, 1, (_, n) => (Math.abs(n.y) > 0.8 ? 1 : 0), 40), x, 0, z))
+    solids.push(sweep([new Vector3(x, -96, z), new Vector3((x + pad) / 2, -98, s * 54), new Vector3(pad, -100, s * 36)], 8, 24))
   }
   return drill(weld(solids),
     ...[U.a, U.b].map(([z, y]) => moved(rod('x', bearing + 0.03, body.from - 4, body.to + 4, 0, 1, 64), 0, y, z)),
     moved(rod('x', 9.03, body.from - 4, -130.5, 0, 1, 48), 0, U.input[1], U.input[0]),
     ...holes.length ? through.map(([z, y]) => moved(rod('x', 3.3, -170, -132, 0, 1, 28), 0, y, z)) : [],
-    ...legX.slice(1).flatMap((x) => [-1, 1].map((s) => moved(revolve([[0, -220], [8.2, -220], [8.2, -88], [4.3, -88], [4.3, 5], [0, 5]], 'y', { segments: 28, finish: 1 }), x, 0, s * legZ))))
+    ...legX.slice(1).flatMap((x) => legsAt(x).map((z) => moved(revolve([[0, -220], [8.2, -220], [8.2, -88], [4.3, -88], [4.3, 5], [0, 5]], 'y', { segments: 28, finish: 1 }), x, 0, z))))
 }
 export const housingBolts = () => set(through.map(([z, y]) => bolt({ thread: 6, length: 46, head: 8, headHeight: 5, flange: 12 }).applyMatrix4(toPulley).translate(-188.15, y, z)))
 /** Long screws into the bearing walls of the block. */
-export const unitBolts = () => set([...[-1, 1].map((s) => moved(bolt({ thread: 8, length: 76, head: 10.5, headHeight: 7, flange: 15 }), legX[0]!, -86.05, s * legZ)), ...legX.slice(1).flatMap((x) => [-1, 1].map((s) => moved(bolt({ thread: 8, length: 78, head: 10.5, headHeight: 7, flange: 15 }), x, -88.05, s * legZ)))])
+export const unitBolts = () => set(legX.flatMap((x) => legsAt(x).map((z) => moved(bolt({ thread: 8, length: x < -100 ? 76 : 78, head: 9, headHeight: 7, flange: 13 }), x, x < -100 ? -86.05 : -88.05, z))))
 /** Threads in the block for these screws, as [x, z]. */
-export const unitThreads: Point[] = legX.flatMap((x): Point[] => [[x, -legZ], [x, legZ]])
+export const unitThreads: Point[] = legX.flatMap((x) => legsAt(x).map((z): Point => [x, z]))
 
 // ------------------------------------------------------------ shafts
 /** Balance shaft with its weights hanging down at crank angle 0. It turns twice as fast as the crankshaft. */

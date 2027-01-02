@@ -12,6 +12,8 @@ const buffer = (b: Buffer) => b.buffer.slice(b.byteOffset, b.byteOffset + b.byte
 /** How each engine is put together. */
 const assemble = { blf, bwa } as unknown as Record<string, (shapes: Record<string, BufferGeometry>) => EngineModel>
 
+export const build = (engine: string, shapes: Record<string, BufferGeometry>) => assemble[engine]!(shapes)
+
 /** The engine exactly as the browser gets it. */
 export const loadModel = (engine = 'blf') => assemble[engine]!(unpack(buffer(gunzipSync(readFileSync(`src/engines/${engine}/generated/geometry.bin`)))) as Record<string, BufferGeometry>)
 

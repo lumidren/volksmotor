@@ -55,7 +55,7 @@ export const camChain = (() => {
 // ------------------------------------------------------------ oil pump and balance shafts
 export const unit = {
   /** Balance shafts, the shaft that drives them, and the oil pump, as [z, y] */
-  a: [-20, -112] as Point, b: [20, -112] as Point, input: [-50, -152] as Point, pump: [46, -150] as Point,
+  a: [-20, -112] as Point, b: [20, -112] as Point, input: [-50, -152] as Point, pump: [45, -150] as Point,
   gear: { drive: 30, driven: 20, module: 2, from: -158, to: -144 },
 }
 export const unitChain = (() => {

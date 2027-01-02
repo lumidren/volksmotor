@@ -1,6 +1,5 @@
-import { Mesh, Vector3 } from 'three'
+import { Vector3 } from 'three'
 import { Assembly } from '../../../core/assembly'
-import { material } from '../../../core/materials'
 import type { EngineModel } from '../../../core/model'
 import { addCore } from '../../fours/assemble'
 import { tappetHeight } from '../../fours/valvetrain'
@@ -136,7 +135,8 @@ export function assemble(shapes: Shapes): EngineModel {
   const alternatorRotor = A.group(0, 0, 0, alternator)
   add('alternator-rotor', shapes.alternatorRotor, 'polishedSteel', 'pulleys', alternatorRotor)
   add('alternator-bracket', shapes.bracket, 'castAluminium', 'covers')
-  add('alternator-bolts', shapes.bracketBolts, 'boltSteel', 'bolts', A.root, false)
+  add('alternator-bolts', shapes.alternatorBolts, 'boltSteel', 'bolts', A.root, false)
+  add('alternator-bracket-bolts', shapes.bracketBolts, 'boltSteel', 'bolts', A.root, false)
   add('ribbed-belt', shapes.ribBelt, 'rubber', 'rubber')
   add('ribbed-belt-tensioner', shapes.ribTensioner, 'castAluminium', 'covers')
   add('ribbed-belt-tensioner-bolt', shapes.ribTensionerBolt, 'boltSteel', 'bolts', A.root, false)
@@ -176,11 +176,8 @@ export function assemble(shapes: Shapes): EngineModel {
   for (const c of L.cylinders) {
     const x = L.cylinderX(c)
     const plug = add(`spark-plug-${c}`, shapes.sparkPlug, 'polishedSteel', 'plugs', A.root, false)
-    const ceramic = new Mesh(shapes.sparkPlugCeramic, material('ceramic'))
-    ceramic.name = `spark-plug-${c}`
-    plug.add(ceramic)
     plug.position.x = x
-    A.parts[A.parts.length - 1]!.more = [ceramic]
+    add(`spark-plug-insulator-${c}`, shapes.sparkPlugCeramic, 'ceramic', 'ceramic', A.root, false).position.x = x
     add(`ignition-coil-${c}`, shapes.coil, 'blackPlastic', 'plastic').position.x = x
     add(`injector-${c}`, shapes.injector, 'polishedSteel', 'injectors').position.x = x
   }
@@ -209,7 +206,8 @@ export function assemble(shapes: Shapes): EngineModel {
   add('valve-n75', shapes.n75, 'blackPlastic', 'plastic')
   add('turbo-oil-feed', shapes.oilFeed, 'polishedSteel', 'small-parts')
   add('turbo-oil-return', shapes.oilReturn, 'gasketSteel', 'small-parts')
-  add('turbo-coolant-lines', shapes.waterLines, 'polishedSteel', 'small-parts')
+  add('turbo-coolant-feed', shapes.waterIn, 'polishedSteel', 'small-parts')
+  add('turbo-coolant-return', shapes.waterOut, 'polishedSteel', 'small-parts')
   add('catalyst', shapes.catalyst, 'exhaustSteel', 'catalyst')
   add('catalyst-core', shapes.catalystCore, 'ceramic', 'catalyst-core', A.root, false)
   add('catalyst-nuts', shapes.catalystNuts, 'boltSteel', 'bolts', A.root, false)

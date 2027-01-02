@@ -1,5 +1,5 @@
 import type { BufferGeometry } from 'three'
-import { bar, box, circle, blend, trace, type Point } from '../../../core/geometry/outline'
+import { box, circle, blend, trace, type Point } from '../../../core/geometry/outline'
 import { extrude, moved, revolve, rod } from '../../../core/geometry/solid'
 import { coreBuilders, once, type CoreSpec } from '../../fours/core'
 import { headParts } from '../../fours/head'
@@ -31,12 +31,10 @@ const pumpSeat = () => {
   const plan = [130, 200, 20, 110] as const
   const y = L.camY
   return [
-    extrude(trace(blend(5, box(X.pumpCam - 22, X.pumpCam + 22, 33, 95, 7)), plan), 'y', y + 28, y + 40, { chamferEnd: 1, finish: (p, n) => (n.y > 0.8 && p.y > y + 39 ? 1 : 0) }),
-    extrude(trace(box(X.pumpCam - 22, X.pumpCam + 22, 86, 95, 3), plan), 'y', y + 0.03, y + 29),
+    extrude(trace(blend(5, box(X.pumpCam - 22, X.pumpCam + 20, 33, 95, 7)), plan), 'y', y + 28, y + 40, { chamferEnd: 1, finish: (p, n) => (n.y > 0.8 && p.y > y + 39 ? 1 : 0) }),
+    extrude(trace(box(X.pumpCam - 22, X.pumpCam + 20, 86, 95, 3), plan), 'y', y + 0.03, y + 29),
   ]
 }
-/** Bar between the rear bearings that carries the chain tensioner. */
-const tensionerSeat = () => [extrude(trace(bar([-38, L.camY + 9], [38, L.camY + 9], 6), [-60, 60, 340, 400]), 'x', 180, X.camChain - 9.05, { chamferStart: 0.8, finish: (_, n) => (n.x > 0.8 ? 1 : 0) })]
 const n205Shapes = once(R.n205Parts)
 const spark = once(R.spark)
 const knock = (i: 0 | 1) => {
@@ -80,7 +78,7 @@ const spec: CoreSpec = {
       ...[...water.outletScrews, ...vacuumScrews].map(([z, y]) => moved(rod('x', 3.05, X.headRear - 12, X.headRear + 4, 0, 1, 24), 0, y, z)),
     ],
   },
-  frame: { split: frameTop, more: [...pumpSeat(), ...tensionerSeat(), ...coverScrews.map(([x, z]) => moved(rod('y', 6.8, L.camY + 0.03, y0, 0, (_, n) => (n.y > 0.8 ? 1 : 0), 28), x, 0, z)), moved(rod('y', 13.5, L.camY + 0.03, L.camY + 44, 1, (_, n) => (n.y > 0.8 ? 1 : 0), 48), n205.x, 0, n205.z)], holes: [...coverScrews.map(([x, z]) => moved(rod('y', 3.05, L.camY + 2, y0 + 3, 0, 1, 20), x, 0, z)), ...pumpFeet.map(([x, z]) => moved(rod('y', 3.05, L.camY + 29.5, L.camY + 45, 0, 1, 20), x, 0, z)), moved(rod('y', 10.53, L.camY + 8, L.camY + 60, 0, 1, 48), n205.x, 0, n205.z), ...[-17, 17].map((z) => moved(rod('x', 3.05, 170, 198, 0, 1, 24), 0, L.camY + 10, z)), moved(rod('y', 14.03, L.camY + 8, L.camY + 50, 0, 2, 64), X.pumpCam, 0, L.camZ)] },
+  frame: { split: frameTop, more: [...pumpSeat(), ...coverScrews.map(([x, z]) => moved(rod('y', 6.8, L.camY + 0.03, y0, 0, (_, n) => (n.y > 0.8 ? 1 : 0), 28), x, 0, z)), moved(rod('y', 13.5, L.camY + 0.03, L.camY + 44, 1, (_, n) => (n.y > 0.8 ? 1 : 0), 48), n205.x, 0, n205.z)], holes: [...coverScrews.map(([x, z]) => moved(rod('y', 3.05, L.camY + 2, y0 + 3, 0, 1, 20), x, 0, z)), ...pumpFeet.map(([x, z]) => moved(rod('y', 3.05, L.camY + 29.5, L.camY + 45, 0, 1, 20), x, 0, z)), moved(rod('y', 10.53, L.camY + 8, L.camY + 60, 0, 1, 48), n205.x, 0, n205.z), moved(rod('y', 14.03, L.camY + 8, L.camY + 50, 0, 2, 64), X.pumpCam, 0, L.camZ)] },
   shafts: { intake: shaft('intake'), exhaust: shaft('exhaust') },
 }
 const core = coreBuilders(L, P, spec)
@@ -88,7 +86,7 @@ const head = headParts(L, P, spec.head)
 /** Cover over the camshafts. The coils and the valve of the cam adjuster stand in its openings. */
 const camCover = () => head.cover(frameTop, coverScrews,
   coverStuds.map(([x, z]) => moved(rod('y', 7, y0 + 0.03, L.camY + 30, 0.8, (_, n) => (n.y > 0.8 ? 1 : 0), 32), x, 0, z)),
-  [moved(rod('y', 14.2, y0 - 5, y0 + 80, 0, 0, 44), n205.x, 0, n205.z), extrude(trace(box(X.pumpCam - 22.6, X.pumpCam + 22.6, 32.4, 120, 2), [130, 200, 20, 130]), 'y', y0 - 5, y0 + 80)])
+  [moved(rod('y', 14.2, y0 - 5, y0 + 80, 0, 0, 44), n205.x, 0, n205.z), extrude(trace(box(X.pumpCam - 22.6, X.pumpCam + 20.6, 32.4, 120, 2), [130, 200, 20, 130]), 'y', y0 - 5, y0 + 80)])
 
 export const builders = {
   ...core,
@@ -106,7 +104,7 @@ export const builders = {
   frontFlange: E.frontFlange, flangeBolts: E.flangeBolts, frontSeal: E.frontSeal, oilPan: E.oilPan, oilPanBolts: E.oilPanBolts, drainScrew: E.drainScrew, rearFlange: E.rearFlange, rearFlangeBolts: E.rearFlangeBolts,
   flywheel: E.flywheel, flywheelSecond: E.flywheelSecond, flywheelSprings: E.flywheelSprings, flywheelBolts: E.flywheelBolts, crankPulley: E.crankPulley, crankPulleyBolts: E.crankPulleyBolts,
   // ------------------------------------------------------------ outside
-  ribBelt: O.ribBelt, alternator: O.alternatorHousing, alternatorRotor: O.alternatorRotor, bracket: O.bracket, bracketBolts: O.bracketBolts, ribTensioner: O.ribTensioner, ribRoller: O.ribRoller, ribTensionerBolt: O.ribTensionerBolt, ribPost: O.ribPost,
+  ribBelt: O.ribBelt, alternator: O.alternatorHousing, alternatorRotor: O.alternatorRotor, bracket: O.bracket, bracketBolts: O.bracketBolts, alternatorBolts: O.alternatorBolts, ribTensioner: O.ribTensioner, ribRoller: O.ribRoller, ribTensionerBolt: O.ribTensionerBolt, ribPost: O.ribPost,
   coolantPump: O.coolantPump, coolantPumpBolts: O.coolantPumpBolts, impeller: O.impeller, thermostatHousing: O.thermostatHousing, thermostatBolts: O.thermostatBolts, thermostatValve: O.thermostatValve, thermostatSpring: O.thermostatSpring,
   outlet: O.outlet, outletBolts: O.outletBolts, coolantPipe: O.coolantPipe, hoses: O.hoses, filterHolder: O.filterHolder, filterHolderBolts: O.filterHolderBolts, filterInsert: O.filterInsert, filterCap: O.filterCap,
   oilCooler: O.oilCooler, oilSwitch: O.oilSwitch,
@@ -114,7 +112,7 @@ export const builders = {
   // ------------------------------------------------------------ exhaust and turbocharger
   exhaustManifold: H.manifold, clampBar: H.clampBar, exhaustGasket: H.manifoldGasket, exhaustNuts: H.manifoldNuts, bearingHousing: H.bearingHousing, turbineShaft: H.turbineShaft, compressorWheel: H.compressorWheel,
   compressorHousing: H.compressorHousing, backPlate: H.backPlate, turboClamp: H.turboClamp, wastegateUnit: H.wastegateUnit, wastegateLever: H.wastegateLever, n249: H.n249, n249Plunger: H.n249Plunger, n249Spring: H.n249Spring,
-  n75: H.n75, oilFeed: H.oilFeed, oilReturn: H.oilReturn, waterLines: H.waterLines, intakeHose: H.intakeHose, catalyst: H.catalyst, catalystCore: H.catalystCore, catalystNuts: H.catalystNuts, probeOne: () => H.probe(0), probeTwo: () => H.probe(1),
+  n75: H.n75, oilFeed: H.oilFeed, oilReturn: H.oilReturn, waterIn: H.waterIn, waterOut: H.waterOut, intakeHose: H.intakeHose, catalyst: H.catalyst, catalystCore: H.catalystCore, catalystNuts: H.catalystNuts, probeOne: () => H.probe(0), probeTwo: () => H.probe(1),
   // ------------------------------------------------------------ intake
   intakeManifold: I.manifold, intakeGasket: I.manifoldGasket, intakeScrews: I.manifoldScrews, flaps: I.flaps, flapMotor: I.flapMotor, g336: I.g336, g42: I.g42, throttleBody: I.throttleBody, throttleLid: I.throttleLid,
   throttlePlate: I.throttlePlate, throttleScrews: I.throttleScrews, chargePipe: I.chargePipe, engineCover: I.cover, engineCoverBase: I.coverBase, airFilter: I.airFilter, coverMounts: () => I.coverMounts(L.camY + 30.05), airHoseClip: I.airHoseClip,

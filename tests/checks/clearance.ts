@@ -1,7 +1,7 @@
 import { Box3, InstancedMesh, Matrix4, type BufferGeometry } from 'three'
-import { meshesOf } from '../src/core/model'
+import { meshesOf } from '../../src/core/model'
 import { MeshBVH } from 'three-mesh-bvh'
-import { loadExactModel } from './model'
+import { loadExactModel } from '../model'
 
 /** Surfaces that touch on purpose, with the reason. */
 export type Touching = readonly (readonly [RegExp, RegExp, string])[]
@@ -10,10 +10,10 @@ export type Touching = readonly (readonly [RegExp, RegExp, string])[]
  * Looks for parts that pass through each other during two turns. `body` names
  * what a part moves with: parts of one body are compared once.
  */
-export function collisions(engine: string, touching: Touching, body: (id: string) => string): string[] {
+export function collisions(engine: string, touching: Touching, body: (id: string) => string, chains = false): string[] {
   const model = loadExactModel(engine)
-  // Every solid thing in the engine; chain links are covered by timing.test.ts
-  const things = model.parts.filter((p) => !p.id.endsWith('-chain')).flatMap((p) =>
+  // Every solid thing in the engine. Chains take long, because every link moves
+  const things = model.parts.filter((p) => chains || !p.id.endsWith('-chain')).flatMap((p) =>
     meshesOf(p).flatMap((mesh) => {
       if (!(mesh instanceof InstancedMesh)) return [{ id: p.id, geometry: mesh.geometry as BufferGeometry, place: () => mesh.matrixWorld }]
       return Array.from({ length: mesh.count }, (_, i) => {

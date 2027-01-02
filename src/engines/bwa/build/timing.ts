@@ -9,7 +9,6 @@ import { layout as L } from './layout'
 import { camDrive, X } from './places'
 
 const toPulley = new Matrix4().makeRotationZ(-Math.PI / 2)
-const toFlywheel = new Matrix4().makeRotationZ(Math.PI / 2)
 const face = [-200, 200, -80, 480] as const
 /** A screw whose head points to the pulley end, with the seat of its head at x. */
 const screw = (x: number, [z, y]: Point, thread: number, length: number, flange = thread * 2) =>
@@ -107,26 +106,29 @@ export function exhaustChainSprocket(): BufferGeometry {
 }
 /** The adjuster sits at the end of the inlet camshaft and faces the gearbox. It is drawn the other way round and turned. */
 const vane = adjuster({
-  teeth: C.teeth, radius: C.radius, chainX: 0, rear: -4.2, front: -19, cover: -22, hub: 16, vane: 27.5, outer: camDrive.outer, face: 6, travel: -22,
+  teeth: C.teeth, radius: C.radius, chainX: 0, rear: -5.3, front: -20, cover: -23, hub: 16, vane: 27.5, outer: camDrive.outer, face: 6, travel: -22,
   sprocket: (holes) => rollerDisc(C.teeth, C.pitch, 3.15, -half, half, 13.55, holes.slice(1)),
 })
 const turned = (g: BufferGeometry) => g.applyMatrix4(new Matrix4().makeRotationY(Math.PI)).translate(X.camChain, 0, 0)
 export const adjusterHousing = () => turned(vane.housing())
 export const adjusterCover = () => turned(vane.cover())
 export const adjusterRotor = () => turned(vane.rotor())
-export const adjusterBolt = () => turned(moved(bolt({ thread: 10, length: 52, head: 14, headHeight: 8, flange: 22 }).applyMatrix4(toPulley), -18.95, 0, 0))
+export const adjusterBolt = () => turned(moved(bolt({ thread: 10, length: 52, head: 14, headHeight: 8, flange: 22 }).applyMatrix4(toPulley), -19.95, 0, 0))
 
 const [, shoeY] = C.shoeCentre
 const under = C.shoe - 3.9
-export const chainTensionerBolts: Point[] = [[197, -13], [197, 13]]
+/** Posts in the head on both sides of the chain, where the tensioner is screwed down */
+export const tensionerPosts = [X.camChain - 14, X.camChain + 14] as const
 /** Tensioner between the two runs: oil pressure pushes the shoe against the lower run. */
 export function camTensioner(): BufferGeometry {
   const y = L.camY
   const body = weld([
-    extrude(trace(blend(3, box(-12, 12, y - 14, y + 16, 3), box(-22, 22, y + 4, y + 16, 3)), face), 'x', X.camChain - 9, X.camChain + 9, { chamferStart: 0.8, chamferEnd: 0.8 }),
+    extrude(trace(blend(3, box(-12, 12, y - 14, y + 16, 3), box(-22, 22, y + 4, y + 16, 3)), face), 'x', X.camChain - 8.5, X.camChain + 8.5, { chamferStart: 0.8, chamferEnd: 0.8 }),
+    ...tensionerPosts.map((x) => moved(rod('y', 6.5, y - 14, y - 5, 0.6, (_, n) => (Math.abs(n.y) > 0.8 ? 1 : 0), 32), x, 0, 0)),
+    extrude(trace(box(tensionerPosts[0], tensionerPosts[1], -6, 6), [150, 230, -20, 20]), 'y', y - 14, y - 5),
     extrude(trace(box(-22, 22, y + 15, y + C.radius - 4.2, 2), face), 'x', X.camChain - 6, X.camChain + 6, { chamferStart: 0.8, chamferEnd: 0.8 }),
   ])
-  return drill(body, moved(rod('y', 7.05, y - 30, y + 2, 0, 1, 40), X.camChain, 0, 0), ...[-17, 17].map((z) => moved(rod('x', 3.3, X.camChain - 20, X.camChain + 20, 0, 1, 28), 0, y + 10, z)))
+  return drill(body, moved(rod('y', 7.05, y - 30, y + 2, 0, 1, 40), X.camChain, 0, 0), ...tensionerPosts.map((x) => moved(rod('y', 3.3, y - 20, y + 40, 0, 1, 28), x, 0, 0)))
 }
 export function camTensionerShoe(): BufferGeometry {
   const y = L.camY
@@ -134,4 +136,4 @@ export function camTensionerShoe(): BufferGeometry {
   return combine([extrude(trace(shape, face, 0.5, 0.01), 'x', X.camChain - 5, X.camChain + 5, { chamferStart: 0.6, chamferEnd: 0.6 }), moved(rod('y', 7, shoeY - under + 5, y - 1, 0.6, 1, 40), X.camChain, 0, 0)])
 }
 export const camTensionerSpring = () => moved(spring(4.5, 1.2, 1.9, 3), X.camChain, L.camY - 1, 0)
-export const camTensionerBolts = () => set([-17, 17].map((z) => bolt({ thread: 6, length: 30, head: 8, headHeight: 5, flange: 11 }).applyMatrix4(toFlywheel).translate(X.camChain + 9.05, L.camY + 10, z)))
+export const camTensionerBolts = () => set(tensionerPosts.map((x) => moved(bolt({ thread: 6, length: 30, head: 8, headHeight: 5, flange: 11 }).applyMatrix4(new Matrix4().makeRotationX(Math.PI)), x, L.camY - 4.95, 0)))
