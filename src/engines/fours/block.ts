@@ -31,6 +31,10 @@ export interface BlockSpec {
   /** Balance shafts that run inside the walls of the crankcase */
   tunnels?: readonly { z: number; y: number; r: number; from: number; to: number }[]
   sumpBolts: readonly Point[]
+  /** Threads from below into the bearing walls, as [x, z] */
+  lowThreads?: readonly Point[]
+  /** Further cuts */
+  tools?: readonly BufferGeometry[]
 }
 
 /** Cast-iron block: real bores, a coolant jacket closed at the top, a crankcase with bearing walls. */
@@ -115,7 +119,7 @@ export function ironBlock(L: Four, S: BlockSpec) {
     const below = halfPlane(0, 1, deck)
     const above = halfPlane(0, -1, -sump)
     const pocket = S.pocket ? [circle(S.pocket.z, S.pocket.y, S.pocket.r + 7)] : []
-    const outline = overlap(blend(8, silhouette, box(-top, top, 130, deck + 20, 6), ...pocket, ...S.frontBolts.map(([z, y]) => circle(z, y, 9))), below, above)
+    const outline = overlap(blend(8, silhouette, box(-top, top, 130, deck + 20, 6), ...pocket, ...S.frontBolts.map(([z, y]) => circle(z, y, 9)), ...S.frontPins.map(([z, y, r]) => circle(z, y, r + 4.5))), below, above)
     const holes = [...S.frontBolts.map(([z, y]) => circleLoop(z, y, 3.4, 32)), ...S.frontPins.map(([z, y, r]) => circleLoop(z, y, r, 32))]
     const clear = circle(0, 0, S.frontHole)
     const pinPads = S.frontPins.map(([z, y, r]) => circle(z, y, r + 4.5))
@@ -199,7 +203,11 @@ export function ironBlock(L: Four, S: BlockSpec) {
     const d = details()
     const tunnels = S.tunnels ?? []
     const open = [
-      ...d.tools,
+      ...d.tools, ...(S.tools ?? []),
+      // Screws at both ends also pass the flange for the sump
+      ...[...S.frontPins, ...S.frontBolts.map(([z, y]) => [z, y, 3.4] as const)].map(([z, y, r]) => moved(rod('x', r, front - 14, front, 0, 1, 24), 0, y, z)),
+      ...Array.from({ length: 6 }, (_, i) => moved(rod('x', 2.9, rear + 4, rear + 14, 0, 1, 16), 0, 59 * Math.cos((i + 0.5) * 1.0472), 59 * Math.sin((i + 0.5) * 1.0472))),
+      ...(S.lowThreads ?? []).map(([x, z]) => moved(rod('y', 4.05, -40, -4, 0, 1, 24), x, 0, z)),
       ...headBolts.map(([x, z]) => moved(rod('y', L.dim('head-bolt-thread') / 2 + 0.3, deck - 76, deck + 1, 0, 1, 32), x, 0, z)),
       extrude(drains.flatMap((o) => trace(o, plan)), 'y', drainBottom - 10, deck + 1),
       ...(S.pocket ? [moved(rod('x', S.pocket.r, front - 12, front + S.pocket.depth, 0, 1, 64), 0, S.pocket.y, S.pocket.z)] : []),

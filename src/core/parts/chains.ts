@@ -30,6 +30,21 @@ export const toothedOuterLink = (): BufferGeometry =>
 // ------------------------------------------------------------ roller chain
 
 /** Roller chain links. */
+/** Links of a roller chain of any pitch: an inner link with its two rollers, and an outer link with its pins. */
+export function rollerLinks(pitch: number, roller: number, half: number, more = { roller: 14, plate: 0.05 }) {
+  const h = pitch / 2
+  const plate = (r: number) => trace(bar([-h, 0], [h, 0], r), [-pitch - 2, pitch + 2, -7, 7], 0.3, more.plate)
+  return {
+    inner: () => combine([
+      ...[-half, half].map((w) => extrude(plate(pitch * 0.4), 'x', w - 0.45, w + 0.45, { finish: 0.6 })),
+      ...[-h, h].map((z) => moved(rod('x', roller, 0.35 - half + 0.1, half - 0.45, 0, 1, more.roller), 0, 0, z)),
+    ]),
+    outer: () => combine([
+      ...[-half - 0.95, half + 0.95].map((w) => extrude(plate(pitch * 0.4), 'x', w - 0.45, w + 0.45, { finish: 0.6 })),
+      ...[-h, h].map((z) => moved(rod('x', roller * 0.6, -half - 1.7, half + 1.7, 0.2, 1, 12), 0, 0, z)),
+    ]),
+  }
+}
 export const rollerInnerLink = (): BufferGeometry => {
   const plate = trace(bar([-4, 0], [4, 0], 3.3), [-10, 10, -7, 7], 0.3, 0.05)
   return combine([
@@ -84,7 +99,6 @@ export function rollerDisc(teeth: number, pitch: number, roller: number, from: n
 
 /** Angle of each vane in degrees from the top, and half its width. One is wide, as on the real part. */
 const vanes: [number, number][] = [[0, 9], [91, 9.5], [184, 25], [281, 10]]
-const travel = 20
 const spot = (a: number, r: number): Point => [r * Math.sin((a * Math.PI) / 180), r * Math.cos((a * Math.PI) / 180)]
 /** Sector between two radii, edges along the radius. */
 const sector = (from: number, to: number, outer: number): Outline => {
@@ -107,20 +121,25 @@ export interface AdjusterSize {
   outer: number
   /** End of the camshaft that the rotor sits against */
   face: number
+  /** How far the rotor can turn, in degrees. Negative for the other direction */
+  travel?: number
+  /** Another kind of sprocket than one for a toothed chain, with holes for the screws */
+  sprocket?: (holes: Point[][]) => BufferGeometry
 }
 /** Cam adjuster that turns the inlet camshaft against its sprocket with oil pressure. The sprocket is behind the ring. */
-export function adjuster({ teeth, radius, chainX, ...A }: AdjusterSize) {
+export function adjuster({ teeth, radius, chainX, sprocket, travel = 20, ...A }: AdjusterSize) {
   function housing(): BufferGeometry {
     const bounds = [-60, 60, -60, 60] as const
-    const rooms = vanes.map(([a, w]) => sector(a - w - 0.6, a + w + travel + 0.6, A.vane + 0.05))
+    const rooms = vanes.map(([a, w]) => sector(a - w - 0.6 + Math.min(0, travel), a + w + 0.6 + Math.max(0, travel), A.vane + 0.05))
     const lobes = cut(circle(0, 0, A.outer), circle(0, 0, A.hub + 0.05), ...rooms)
     // Screws that hold the cover, one through each block between the chambers
     const screws = vanes.map(([a, w], i) => {
       const next = vanes[(i + 1) % vanes.length]!
       const end = next[0] + (i === vanes.length - 1 ? 360 : 0) - next[1]
-      return circleLoop(...spot((a + w + travel + end) / 2, 29.5), 2.4, 20)
+      return circleLoop(...spot((a + w + travel + end) / 2, (A.hub + A.vane) / 2 + 1), 2.4, 20)
     })
-    const back = toothedDisc(teeth, radius, chainX - 5, chainX + 5, [circleLoop(0, 0, 13.55, 64), ...screws])
+    const holes = [circleLoop(0, 0, 13.55, 64), ...screws]
+    const back = sprocket ? sprocket(holes) : toothedDisc(teeth, radius, chainX - 5, chainX + 5, holes)
     const ring = extrude(withHoles(trace(lobes, bounds, 0.6, 0.008), screws), 'x', A.front + 0.02, A.rear, { finish: 1 })
     return combine([back, ring])
   }
@@ -130,7 +149,7 @@ export function adjuster({ teeth, radius, chainX, ...A }: AdjusterSize) {
     const heads = vanes.map(([a, w], i) => {
       const next = vanes[(i + 1) % vanes.length]!
       const end = next[0] + (i === vanes.length - 1 ? 360 : 0) - next[1]
-      const [z, y] = spot((a + w + travel + end) / 2, 29.5)
+      const [z, y] = spot((a + w + travel + end) / 2, (A.hub + A.vane) / 2 + 1)
       return moved(revolve([[0, -3.5], [3.6, -3.5], [4.2, -2.9], [4.2, 0.2], [0, 0.2]], 'x', { segments: 28, finish: 0.3 }), A.cover, y, z)
     })
     return combine([plate, ...heads])

@@ -152,6 +152,15 @@ const model: Fact[] = [
   row('belt-crank-teeth', 'Teeth of the crank sprocket', 23, undefined, estimate('The ratio to the cam sprocket is 1 to 2. The number is chosen to fit the size in VW’s drawing.', ['ssp821503'])),
   row('belt-cam-teeth', 'Teeth of the cam sprocket', 46, undefined, estimate('The ratio to the crank sprocket is 1 to 2. The number is chosen to fit the size in VW’s drawing.', ['ssp821503'])),
   row('belt-pump-teeth', 'Teeth of the coolant pump', 19, undefined, estimate('Chosen to fit the size in VW’s drawing.', ['ssp821503'])),
+  row('belt-teeth', 'Teeth of the timing belt', 138, undefined, shape('Follows from the pitch and the places of the wheels in the drawing.')),
+  row('cam-chain-pitch', 'Cam chain pitch', 9.525, 'mm', shape('A usual pitch for a roller chain.')),
+  row('cam-chain-teeth', 'Teeth of the cam chain sprockets', 20, undefined, shape()),
+  row('cam-chain-links', 'Links of the cam chain', 44, undefined, shape()),
+  row('unit-chain-pitch', 'Oil pump chain pitch', 8, 'mm', shape('A usual pitch for a roller chain.')),
+  row('unit-chain-links', 'Links of the oil pump chain', 74, undefined, shape()),
+  row('unit-crank-teeth', 'Oil pump chain, teeth on the crankshaft', 24, undefined, shape()),
+  row('unit-pump-teeth', 'Teeth of the oil pump sprocket', 20, undefined, shape()),
+  row('unit-balance-teeth', 'Teeth of the balance shaft sprocket', 18, undefined, shape('With the gears behind it the balance shafts turn twice as fast as the crankshaft.')),
 ]
 
 export const facts: readonly Fact[] = [...documented, ...model]

@@ -96,7 +96,12 @@ export function headParts(L: Four, P: Ports, S: HeadSpec) {
   const headBolts: Point[] = L.boltX.flatMap((x): Point[] => [[x, L.boltZ], [x, -L.boltZ]])
 
   /** Two cylinders around the camshafts, where their drive runs */
-  const drive = (r: number) => (S.drive ? [-1, 1].map((k) => moved(rod('x', r, S.drive!.from - (r > S.drive!.r ? 4 : 0), S.drive!.to + (r > S.drive!.r ? 4 : 0), 0, 0, 72), 0, high, k * L.camZ)) : [])
+  const drive = (r: number): BufferGeometry[] => (S.drive ? [-1, 1].map((k) => moved(rod('x', r, S.drive!.from - (r > S.drive!.r ? 4 : 0), S.drive!.to + (r > S.drive!.r ? 4 : 0), 0, 0, 72), 0, high, k * L.camZ)) : [])
+
+  /** Everything between two heights, for cutting. */
+  const slab = (from: number, to: number) => extrude(trace(box(-160, 160, from, to), [-170, 170, from - 5, to + 5], 5), 'x', front - 60, rear + 60)
+  /** Everything between the camshafts below a height, for cutting. */
+  const between = (to: number) => extrude(trace(box(-L.camZ, L.camZ, high - 90, to), [-90, 90, high - 95, to + 5], 5), 'x', front - 60, rear + 60)
 
   function head(): { shell: BufferGeometry; inside: BufferGeometry } {
     const inner: BufferGeometry[] = []
@@ -124,7 +129,7 @@ export function headParts(L: Four, P: Ports, S: HeadSpec) {
       solids.push(extrude(trace(shape, [front, rear, -20, 100]), 'z', span[0], span[1], { ...(v.s > 0 ? { chamferEnd: 0.8 } : { chamferStart: 0.8 }), finish: (q, n) => (Math.abs(n.z) > 0.8 && Math.abs(q.z - v.s * 5) < 1 ? 1 : 0) }).applyMatrix4(P.frame(v.s)))
     }
     solids.push(...(S.extra ?? []))
-    if (S.drive) solids.push(...drive(S.drive.r + 6).map((g) => drill(g, extrude(trace(box(-200, 200, high, high + 200), [-210, 210, high - 5, high + 210], 5), 'x', front - 60, rear + 60))))
+    solids.push(...drive((S.drive?.r ?? 0) + 6).map((g) => drill(g, slab(high, high + 90), between(high + 90))))
     const own = cylinderTools()
     const [cy, cz, cr] = S.coolantOut
     const tools: BufferGeometry[] = [
@@ -168,7 +173,9 @@ export function headParts(L: Four, P: Ports, S: HeadSpec) {
     const seat = split === undefined ? 22 : 9
     const above: Outline = (_, v) => y - v
     const arch = blend(9, circle(-L.camZ, high, skin), circle(L.camZ, high, skin), box(-95, 95, y - 10, y + 12), box(-28, 28, y - 10, y + 17))
-    const room = blend(3, circle(-L.camZ, high, tunnel), circle(L.camZ, high, tunnel), box(-87, 87, y - 20, y + 4), box(-24, 24, y - 20, y + 12, 2))
+    const closed = blend(3, circle(-L.camZ, high, tunnel), circle(L.camZ, high, tunnel), box(-87, 87, y - 20, y + 4), box(-24, 24, y - 20, y + 12, 2))
+    // A low frame is open on top, a casting with the cover is not
+    const room = split === undefined ? closed : box(-87, 87, y - 20, y + 90)
     const fit: Finish = (p, n) => (n.y < -0.8 && p.y < y + 0.6 ? 1 : 0)
     const solids: BufferGeometry[] = [
       extrude(trace(cut(overlap(arch, above), room), face), 'x', front + 6, rear - 6, { finish: fit, steps: 9 }),
@@ -180,7 +187,12 @@ export function headParts(L: Four, P: Ports, S: HeadSpec) {
     for (const [x, z] of S.frameBolts) solids.push(moved(rod('y', 7.6, y, y + seat, 0.8, (p, n) => (n.y > 0.7 ? 1 : fit(p, n)), 28), x, 0, z))
     const rib = overlap(cut(grow(arch, 3.2), grow(arch, -1.5)), above, (_, v) => y + 9 - v)
     for (const x of [-88, 0, 88]) solids.push(moved(extrude(trace(rib, face), 'x', -2, 2, { chamferStart: 0.8, chamferEnd: 0.8 }), x))
-    if (S.drive) solids.push(...drive(S.drive.r + 6).map((g) => drill(g, extrude(trace(box(-200, 200, y - 200, y), [-210, 210, y - 210, y + 5], 5), 'x', front - 60, rear + 60))))
+    solids.push(...drive((S.drive?.r ?? 0) + 6).map((g) => drill(g, slab(high - 90, y), between(high + 24))))
+    if (split !== undefined) {
+      // Cross bars tie the wells of the coils to the bearings, and a spine ties them to each other
+      for (const b of bores) for (const k of [-1, 1]) solids.push(extrude(trace(box(Math.min(k * 14, k * 40), Math.max(k * 14, k * 40), y, y + 12, 1), face), 'x', b - 2.5, b + 2.5, { finish: fit }))
+      solids.push(...[[front + 5, bores[0]! - 13], ...bores.slice(0, 3).map((b) => [b + 13, b + L.spacing - 13]), [bores[3]! + 13, Math.min(rear - 5, (S.drive?.from ?? rear) - 7)]].map(([a, b]) => extrude(trace(box(-3, 3, y, y + 12, 1), face), 'x', a!, b!, { finish: fit })))
+    }
     const whole = split === undefined ? weld([...solids, ...more]) : weld([drill(weld(solids), slab(high + split, high + 90)), ...bridges(y), ...more])
     return drill(whole,
       ...drive(S.drive?.r ?? 0),
@@ -190,27 +202,27 @@ export function headParts(L: Four, P: Ports, S: HeadSpec) {
       ...S.ends.map(([side, end, r]) => moved(rod('x', r, end === 'front' ? front - 4 : rear - 14, end === 'front' ? front + 14 : rear + 4, 0, 1, 72), 0, high, L[side].s * L.camZ)),
       ...holes)
   }
-  /** Everything between two heights, for cutting. */
-  const slab = (from: number, to: number) => extrude(trace(box(-160, 160, from, to), [-170, 170, from - 5, to + 5], 5), 'x', front - 60, rear + 60)
   /** Upper halves of the bearings, which stand above the edge of a low frame */
   const bridges = (y: number) => [L.intake, L.exhaust].flatMap((v) => S.bearings[v.name].map(([x, half]) => extrude(trace(overlap(circle(v.s * L.camZ, high, S.journal + 9), (_, h) => y - h), face), 'x', x - half, x + half, { chamferStart: 0.5, chamferEnd: 0.5 })))
 
   /** Separate cover over a low frame. */
   function cover(split: number, screws: readonly Point[], more: readonly BufferGeometry[], holes: readonly BufferGeometry[]): BufferGeometry {
     const y = high + split + 0.03
-    const arch = blend(9, circle(-L.camZ, high, skin), circle(L.camZ, high, skin), box(-95, 95, high, y + 7), box(-28, 28, high, y + 11))
+    const arch = blend(9, circle(-L.camZ, high, skin), circle(L.camZ, high, skin), box(-95, 95, high, y + 7), box(-32, 32, high, y + 18))
     const above: Outline = (_, v) => y - v
-    const room = blend(3, circle(-L.camZ, high, skin - 3.5), circle(L.camZ, high, skin - 3.5), box(-90, 90, high, y + 3.5), box(-24, 24, high, y + 7.5, 2))
+    const room = blend(3, circle(-L.camZ, high, skin - 3.5), circle(L.camZ, high, skin - 3.5), box(-90, 90, high, y + 3.5), box(-28.5, 28.5, high, y + 14.5, 2))
     const solids: BufferGeometry[] = [
       extrude(trace(cut(overlap(arch, above), room), face), 'x', front + 4, rear - 4, { steps: 9 }),
       extrude(trace(overlap(arch, above), face), 'x', front, front + 4.5, { chamferStart: 1 }),
       extrude(trace(overlap(arch, above), face), 'x', rear - 4.5, rear, { chamferEnd: 1 }),
-      ...bores.map((b) => moved(tube('y', 11.8, 16, y, y + 15, 0.8, 0, 48), b, 0, 0)),
+      ...bores.map((b) => moved(tube('y', 11.8, 16, y, y + 21, 0.8, 0, 48), b, 0, 0)),
       ...screws.map(([x, z]) => moved(rod('y', 7.2, y, y + 9, 0.8, (_, n) => (Math.abs(n.y) > 0.7 ? 1 : 0), 28), x, 0, z)),
     ]
+    solids.push(...drive((S.drive?.r ?? 0) + 4).map((g) => drill(g, slab(high - 90, y), between(high + 24))))
     const ribbed = overlap(cut(grow(arch, 2.4), grow(arch, -1.5)), (_, v) => y + 9 - v)
     for (const x of [-154, -110, -66, -22, 22, 66, 110]) solids.push(moved(extrude(trace(ribbed, face), 'x', -1.4, 1.4, { chamferStart: 0.6, chamferEnd: 0.6 }), x))
     return drill(weld([...solids, ...more]),
+      ...drive(S.drive?.r ?? 0),
       ...bores.map((b) => moved(rod('y', 11.8, y - 3, y + 60, 0, 1, 48), b, 0, 0)),
       ...screws.map(([x, z]) => moved(revolve([[0, y - 3], [3.3, y - 3], [3.3, y + 9], [7.3, y + 9], [7.3, y + 60], [0, y + 60]], 'y', { segments: 32, finish: 1 }), x, 0, z)),
       ...holes)

@@ -1,16 +1,23 @@
 import type { BufferGeometry } from 'three'
-import { box, circle, blend, trace, type Point } from '../../../core/geometry/outline'
+import { bar, box, circle, blend, trace, type Point } from '../../../core/geometry/outline'
 import { extrude, moved, revolve, rod } from '../../../core/geometry/solid'
 import { coreBuilders } from '../../fours/core'
 import { layout as L, ports as P } from './layout'
-import { bearings, camDrive, frameBolts, frameTop, journal, pumpCam, sump, sumpBolts, wide, X } from './places'
+import { belt } from './drives'
+import * as E from './lower'
+import * as O from './outer'
+import { bearings, camDrive, filter, flangeScrews, frameBolts, frameTop, journal, n205, pumpCam, pumpScrews, sump, sumpBolts, thermostat, water, wide, X } from './places'
+import * as T from './timing'
+import { lowPosts, topPosts } from './timing'
+import * as U from './unit'
+import { railPivot, unitThreads } from './unit'
 
 const intakeScrews = L.cylinders.flatMap((c): [number, number, number][] => [[L.cylinderX(c) - 33, 76, 3.05], [L.cylinderX(c) + 33, 76, 3.05]])
 const exhaustScrews = [-1, 1].flatMap((k): [number, number, number][] => [[k * 176, 44, 4.05], [k * 88, 70, 4.05], [k * 88, 14, 4.05]]).concat([[0, 70, 4.05], [0, 14, 4.05]])
 const shaft = (side: 'intake' | 'exhaust') => ({
   core: 11, journal, bearings: bearings[side],
   ...(side === 'intake'
-    ? { from: -184, to: 183, pump: pumpCam, ends: [] as BufferGeometry[], bore: [{ radius: 5.1, from: 150, to: 190 }] }
+    ? { from: -184, to: 181.8, pump: pumpCam, ends: [] as BufferGeometry[], bore: [{ radius: 5.1, from: 150, to: 190 }] }
     : { from: -184, to: 183, ends: [revolve([[0, -183], [12.5, -183], [12.5, X.belt + 13], [11, X.belt + 12], [11, X.belt - 8], [5.1, X.belt - 8], [5.1, -200], [0, -197]], 'x', { segments: 48, finish: 1 })] }),
 })
 /** Table over the inlet camshaft that carries the high-pressure pump. It stands on the edge of the frame. */
@@ -22,27 +29,32 @@ const pumpSeat = () => {
     extrude(trace(box(141, 187, 86, 95, 3), plan), 'y', y + 0.03, y + 29),
   ]
 }
+/** Bar between the rear bearings that carries the chain tensioner. */
+const tensionerSeat = () => [extrude(trace(bar([-38, L.camY + 9], [38, L.camY + 9], 6), [-60, 60, 340, 400]), 'x', 172, 178.9, { chamferStart: 0.8, finish: (_, n) => (n.x > 0.8 ? 1 : 0) })]
 const last = L.mainX[0]! - L.mainHalf
 
 export const builders = {
   ...coreBuilders(L, P, {
     block: {
       front: X.blockFront, rear: X.blockRear, sump, wide, wall: L.dim('block-wall'), frontHole: 38, sumpBolts,
-      frontBolts: [[-62, 200], [64, 200], [-70, 120], [-100, 30], [100, 30], [-100, -30], [100, -30]] as Point[],
+      frontBolts: [[-62, 200], [66, 206], [-70, 120], [-100, 30], [100, 30], [-100, -30], [100, -30]] as Point[],
       bellBolts: [[-68, 196], [-114, 158], [-139, 92], [-136, 8], [-112, -44], [68, 196], [114, 158], [139, 92], [136, 8], [112, -44]] as Point[],
-      frontPins: [[-16, 190, 4.05], [44, 180, 4.05]],
+      frontPins: [...flangeScrews, ...pumpScrews, ...lowPosts].map(([z, y]): [number, number, number] => [z, y, 3.05]).concat([[92, 44, 5.05], [railPivot[0], railPivot[1], 4.05]]),
       pocket: { z: 58, y: 127, r: 30, depth: 17 },
       bosses: {
         intake: [[-150, 70, 112, 11], [-150, 4, 112, 11], [-96, 70, 112, 11], [-96, 4, 112, 11], [-52, 40, 12], [0, 132, 14, 11], [88, 138, 14, 11], [-44, -36, 8, 8.5], [148, 60, 16]],
         exhaust: [[-132, 96, 16], [-44, 120, 16], [44, 96, 16], [132, 60, 16], [-88, 20, 10], [0, 20, 10], [88, 20, 10], [-44, -36, 8, 8.5], [44, -36, 8, 8.5]],
       },
+      lowThreads: unitThreads,
+      tools: [moved(rod('z', 15, 72, 120, 0, 0, 40), thermostat.x, thermostat.y, 0)],
       pads: [
+        { s: 1, outline: blend(6, circle(thermostat.x, thermostat.y, 21), ...thermostat.screws.map(([x, y]) => circle(x, y, 8))), bounds: [-215, -130, 85, 165], to: thermostat.z, holes: thermostat.screws.map(([x, y]) => [x, y, 3.05] as const) },
         // Oil filter housing with the cooler
-        { s: 1, outline: blend(6, box(26, 124, 22, 104, 12), circle(34, 112, 9), circle(118, 14, 9)), bounds: [10, 140, 0, 125], to: 108, holes: [[52, 78, 7], [98, 78, 7], [75, 44, 9], [34, 112, 4.05], [118, 14, 4.05], [32, 30, 4.05], [118, 96, 4.05]] },
+        { s: 1, outline: blend(6, box(26, 126, 22, 104, 12), ...filter.screws.map(([x, y]) => circle(x, y, 9))), bounds: [10, 140, 0, 125], to: 108, holes: [[52, 78, 7], [98, 78, 7], ...filter.screws.map(([x, y]) => [x, y, 4.05] as const)] },
       ],
     },
     crank: {
-      nose: [[0, last + 1], [L.mainRadius + 1, last + 1], [L.mainRadius + 1, last - 5], [24, last - 6], [24, -223], [20, -225], [20, -253], [7.1, -253], [7.1, -205], [0, -201]],
+      nose: [[0, last + 1], [L.mainRadius + 1, last + 1], [L.mainRadius + 1, last - 5], [24, last - 6], [24, -224], [16, -224], [16, -249], [7.1, -249], [7.1, -205], [0, -201]],
       flange: { to: X.flywheel, radius: 42, bolts: 6, circle: 30, thread: 10 },
     },
     head: {
@@ -51,11 +63,33 @@ export const builders = {
       drive: { from: 181.5, to: 220.5, r: camDrive.room },
       coolantOut: [42, 0, 15],
       ends: [['exhaust', 'front', 21], ['exhaust', 'rear', 20]],
-      tools: [],
+      tools: [
+        // Threads for the tensioner and the guide roller of the belt, its guards, and the coolant outlet
+        ...[[belt.centre.tensioner[0] + 5, belt.centre.tensioner[1] + 3, 4.05], [...belt.centre.guide, 4.05], ...topPosts.map((p) => [...p, 3.05])].map(([z, y, r]) => moved(rod('x', r!, X.headFront - 4, X.headFront + 14, 0, 1, 28), 0, y, z)),
+        ...water.outletScrews.map(([z, y]) => moved(rod('x', 3.05, X.headRear - 12, X.headRear + 4, 0, 1, 24), 0, y, z)),
+      ],
     },
-    frame: { split: frameTop, more: pumpSeat(), holes: [moved(rod('y', 14.03, L.camY + 8, L.camY + 50, 0, 2, 64), X.pumpCam, 0, L.camZ)] },
+    frame: { split: frameTop, more: [...pumpSeat(), ...tensionerSeat(), moved(rod('y', 13.5, L.camY + 0.03, L.camY + 44, 1, (_, n) => (n.y > 0.8 ? 1 : 0), 48), n205.x, 0, n205.z)], holes: [moved(rod('y', 10.53, L.camY + 8, L.camY + 60, 0, 1, 48), n205.x, 0, n205.z), ...[-17, 17].map((z) => moved(rod('x', 3.05, 165, 190, 0, 1, 24), 0, L.camY + 10, z)), moved(rod('y', 14.03, L.camY + 8, L.camY + 50, 0, 2, 64), X.pumpCam, 0, L.camZ)] },
     shafts: { intake: shaft('intake'), exhaust: shaft('exhaust') },
   }),
+  // ------------------------------------------------------------ timing
+  beltPiece: T.beltPiece, crankSprocket: T.crankSprocket, diamondWasher: T.diamondWasher, crankBolt: T.crankBolt, camSprocket: T.camSprocket, camSprocketBolt: T.camSprocketBolt,
+  tensionerRoller: T.tensionerRoller, tensionerHub: T.tensionerHub, tensionerNut: T.tensionerNut, guideRoller: T.guideRoller, guideBolt: T.guideBolt,
+  topGuard: T.topGuard, lowGuard: T.lowGuard, rearGuard: T.rearGuard, topGuardScrews: T.topGuardScrews, lowGuardScrews: T.lowGuardScrews, camSeal: T.camSeal,
+  camLinkInner: T.camLinkInner, camLinkOuter: T.camLinkOuter, exhaustChainSprocket: T.exhaustChainSprocket, adjusterHousing: T.adjusterHousing, adjusterCover: T.adjusterCover, adjusterRotor: T.adjusterRotor,
+  adjusterBolt: T.adjusterBolt, camTensioner: T.camTensioner, camTensionerShoe: T.camTensionerShoe, camTensionerSpring: T.camTensionerSpring, camTensionerBolts: T.camTensionerBolts,
+  // ------------------------------------------------------------ balance shafts and oil pump
+  pumpHousing: U.pumpHousing, pumpCover: U.pumpCover, pumpCoverBolts: U.pumpCoverBolts, pumpOuterRotor: U.pumpOuterRotor, pumpInnerRotor: U.pumpInnerRotor, balanceHousing: U.balanceHousing,
+  housingBolts: U.housingBolts, unitBolts: U.unitBolts, balanceShaft: U.balanceShaft, inputShaft: U.inputShaft, unitLinkInner: U.unitLinkInner, unitLinkOuter: U.unitLinkOuter, crankChainSprocket: U.crankChainSprocket,
+  pumpSprocket: U.pumpSprocket, pumpSprocketBolt: U.pumpSprocketBolt, balanceSprocket: U.balanceSprocket, balanceSprocketBolt: U.balanceSprocketBolt, unitRail: U.unitRail, unitRailPin: U.unitRailPin, pickup: U.pickup,
+  // ------------------------------------------------------------ both ends and the sump
+  frontFlange: E.frontFlange, flangeBolts: E.flangeBolts, frontSeal: E.frontSeal, oilPan: E.oilPan, oilPanBolts: E.oilPanBolts, drainScrew: E.drainScrew, rearFlange: E.rearFlange, rearFlangeBolts: E.rearFlangeBolts,
+  flywheel: E.flywheel, flywheelSecond: E.flywheelSecond, flywheelSprings: E.flywheelSprings, flywheelBolts: E.flywheelBolts, crankPulley: E.crankPulley, crankPulleyBolts: E.crankPulleyBolts,
+  // ------------------------------------------------------------ outside
+  ribBelt: O.ribBelt, alternator: O.alternatorHousing, alternatorRotor: O.alternatorRotor, bracket: O.bracket, bracketBolts: O.bracketBolts, ribTensioner: O.ribTensioner, ribRoller: O.ribRoller, ribTensionerBolt: O.ribTensionerBolt, ribPost: O.ribPost,
+  coolantPump: O.coolantPump, coolantPumpBolts: O.coolantPumpBolts, impeller: O.impeller, thermostatHousing: O.thermostatHousing, thermostatBolts: O.thermostatBolts, thermostatValve: O.thermostatValve, thermostatSpring: O.thermostatSpring,
+  outlet: O.outlet, outletBolts: O.outletBolts, coolantPipe: O.coolantPipe, hoses: O.hoses, filterHolder: O.filterHolder, filterHolderBolts: O.filterHolderBolts, filterInsert: O.filterInsert, filterCap: O.filterCap,
+  oilCooler: O.oilCooler, oilSwitch: O.oilSwitch,
 } satisfies Record<string, () => BufferGeometry>
 
 export type ShapeName = keyof typeof builders

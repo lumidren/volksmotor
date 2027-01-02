@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto'
-import { existsSync, mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs'
 import { availableParallelism } from 'node:os'
 import { dirname, join, resolve } from 'node:path'
 import { pathToFileURL } from 'node:url'
@@ -14,7 +14,8 @@ const shared = ['src/core', 'src/engines/types.ts', 'src/engines/factMakers.ts',
 /** Folders with builders that several engines share */
 const families: Record<string, string> = { bwa: 'fours', ccz: 'fours' }
 const own = (engine: string) => [`src/engines/${engine}/facts.ts`, `src/engines/${engine}/build`, ...(families[engine] ? [`src/engines/${families[engine]}`] : [])]
-const workshop = 'node_modules/.cache/volksmotor'
+/** Own folder for each process, because the site and the tests may build at the same time */
+const workshop = `node_modules/.cache/volksmotor/${process.pid}`
 /** Exact positions for the collision test, whose gaps are smaller than the simplifying error. Not shipped. */
 export const exactModel = (engine: string) => `node_modules/.cache/volksmotor-${engine}-exact.bin`
 /** The slow ones go first, so that no worker ends up alone with them. */
@@ -93,6 +94,7 @@ async function bakeEngine(engine: string): Promise<void> {
   const sizes = Buffer.from(JSON.stringify(order.map((name) => [name, done.get(name)!.exact.length])).padEnd(16384))
   writeFileSync(exact, Buffer.concat([sizes, ...order.map((name) => Buffer.from(done.get(name)!.exact.buffer))]))
   writeFileSync(mark, now)
+  rmSync(workshop, { recursive: true, force: true })
   const before = [...done.values()].reduce((n, d) => n + d.before, 0)
   const [after, least] = [0, 1].map((level) => [...done.values()].reduce((n, d) => n + d.levels[level]!.arrays[2].length / 3, 0))
   if (process.env['MODEL_SIZES']) console.log([...done.values()].sort((a, b) => b.levels[1]!.arrays[2].length - a.levels[1]!.arrays[2].length).slice(0, 24).map((d) => `${d.name} ${d.before} > ${d.levels.map((l) => l.arrays[2].length / 3).join(' > ')}`).join('\n'))
