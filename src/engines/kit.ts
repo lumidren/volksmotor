@@ -66,6 +66,8 @@ export interface EngineKit {
   families: readonly Family[]
   faults: Readonly<Record<string, Fault>>
   partIds: readonly string[]
+  /** Words that stand for @ in the names of parts, by part id */
+  words?: Readonly<Record<string, string>>
   /** What the texts rest on, in words */
   basis: Record<Basis, string>
   data: DataSpec

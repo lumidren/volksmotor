@@ -15,8 +15,8 @@ export const kit: EngineKit = {
   title: '1.6 FSI, engine code BLF',
   facts, fact, sources, families, faults, partIds, data,
   basis: {
-    bag: 'Documented for the BAG',
-    vw: 'Documented for the BAG, BLP and BLF',
+    training: 'Documented for the BAG',
+    manual: 'Documented for the BAG, BLP and BLF',
     general: 'How such a part works in any engine. Not taken from a document about this engine.',
   },
   idle: middle(text('idle-speed')),

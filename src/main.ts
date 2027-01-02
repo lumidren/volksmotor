@@ -141,7 +141,7 @@ async function route(): Promise<void> {
   try {
     const kit = await entry.load()
     if (turn !== choice) return
-    const info = describe(kit.partIds, kit.families, t.sides)
+    const info = describe(kit.partIds, kit.families, { ...t.sides, ...kit.words })
     const partHref = (id: string) => href({ engine: entry.id, page: 'part', id })
     const library: Library = { info, fact: (id) => kit.fact(id), sources: new Map(kit.sources.map((s) => [s.id, s])), faults: kit.faults, basis: kit.basis, partHref }
     const now: Open = { id: entry.id, kit, library, view: null, list: partList(info, partHref, (id) => now.view?.hint(id === null ? null : now.view.parts.get(id) ?? null)) }

@@ -9,7 +9,7 @@ export function checkParts(engine: string, kit: EngineKit): void {
 const model = loadModel(engine)
 const ids = model.parts.map((p) => p.id)
 const { families, faults, sources, fact } = kit
-  const info = about(ids, families, strings.sides)
+  const info = about(ids, families, { ...strings.sides, ...kit.words })
 const known = new Set(sources.map((s) => s.id))
 const words = (s: string) => s.split(/\s+/).length
 const tokens = (s: string) => [...s.matchAll(/\{([a-z0-9-]+)\}/g)].map((m) => m[1]!)
@@ -36,7 +36,8 @@ test(`${engine.toUpperCase()}: texts are short, sourced and link to parts that e
   for (const f of Object.values(faults)) for (const s of f.sources) expect(known.has(s)).toBe(true)
 })
 test(`${engine.toUpperCase()}: no number stands in a text unless it comes from a fact`, () => {
-  const bare = (s: string) => s.replace(/\{[a-z0-9-]+\}/g, '').match(/\d/)
+  // Codes of components, such as N276, are names
+  const bare = (s: string) => s.replace(/\{[a-z0-9-]+\}/g, '').replace(/\b[FGJNV]\d{1,3}\b/g, '').match(/\d/)
   for (const f of families) for (const s of [f.what, f.how, ...(f.notes ?? []).map((n) => n.text)]) expect(bare(s), `${f.name}: ${s}`).toBeNull()
   for (const f of Object.values(faults)) expect(bare(f.text), f.text).toBeNull()
 })

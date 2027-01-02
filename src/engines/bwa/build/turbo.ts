@@ -177,11 +177,13 @@ export const n75 = () => {
 // ------------------------------------------------------------ lines
 const banjo = (at: Spot, s: 1 | -1) => moved(combine([tube('y', 4, 8.5, s > 0 ? 0.05 : -8, s > 0 ? 8 : -0.05, 0.6, 1, 32), rod('y', 7, s > 0 ? 8.05 : -14, s > 0 ? 14 : -8.05, 0.6, 1, 6)]), ...at)
 export const oilFeed = () => combine([banjo([-2, T.y + 27, T.z], 1), solidPipe([[-2, T.y + 31, T.z - 7], ...turboOilIn.slice(2)], 3.6, 18, 1), moved(tube('z', 3.65, 8.5, turboOilIn[7]![2] - 1, turboOilIn[7]![2] + 6, 0.6, 1, 6), 44, 96, 0)])
-export const oilReturn = () => combine([
-  extrude(trace(cut(blend(3, circle(-2, T.z, 8.3), circle(-2, T.z + 14, 4.5), circle(-2, T.z - 14, 4.5)), circle(-2, T.z, 6.5)), [-20, 24, T.z - 26, T.z + 26], 0.7), 'y', T.y - 31, T.y - 27.05, { chamferStart: 0.8, finish: 0.6 }),
-  pipe([[-2, T.y - 29, T.z], ...turboOilOut.slice(1)], 8, 6.8, 24, 0.8),
-  moved(tube('z', 6.8, 10.5, turboOilOut[4]![2] - 3, turboOilOut[4]![2] + 10.9, 0.8, 0.6, 32), 0, 20, 0),
-])
+export const oilReturn = () => {
+  const way: Spot[] = [[-2, T.y - 27.1, T.z], ...turboOilOut.slice(1)]
+  return drill(weld([
+    extrude(trace(blend(3, circle(-2, T.z, 8.3), circle(-2, T.z + 14, 4.5), circle(-2, T.z - 14, 4.5)), [-20, 24, T.z - 26, T.z + 26], 0.7), 'y', T.y - 31, T.y - 27.05, { chamferStart: 0.8, finish: 0.6 }),
+    solidPipe(way, 8, 24, 0.8), moved(rod('z', 10.5, turboOilOut[4]![2] - 3, turboOilOut[4]![2] + 10.9, 0.8, 0.6, 32), 0, 20, 0),
+  ]), bore(way, 6.6, 14, 24))
+}
 const union = (s: 1 | -1) => moved(tube('z', 5.55, 8, Math.min(T.z + s * 27.05, T.z + s * 33), Math.max(T.z + s * 27.05, T.z + s * 33), 0.6, 1, 6), -2, T.y - 3, 0)
 export const waterIn = () => combine([pipe(turboWaterIn, 5.5, 4.3, 20, 1), moved(tube('z', 5.55, 9.5, -90, -83, 0.6, 1, 6), -44, 120, 0), union(1)])
 export const waterOut = () => combine([pipe(turboWaterOut, 5.5, 4.3, 20, 1), union(-1)])

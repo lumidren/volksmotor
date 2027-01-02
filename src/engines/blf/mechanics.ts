@@ -1,6 +1,6 @@
 import { Box3, Vector3 } from 'three'
 import type { Mechanics } from '../kit'
-import { buildBay } from './bay'
+import { buildBay } from '../bay'
 import { assemble, floorY } from './build'
 import type { Shapes } from './build/shapes'
 import { chambers, crownAt, exhaustOutlet } from './effects'
