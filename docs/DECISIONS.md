@@ -79,4 +79,12 @@
 | 2027-01-02 | CCZ: all three chains have a pitch of 6.35 mm | VW calls them quarter-inch gear chains. The numbers of teeth and links are estimated from the drawing | `ssp824803`, page 13 |
 | 2027-01-02 | CCZ: manifold, turbocharger and catalyst have the shapes of the BWA | VW's drawing shows them from one side only. Their texts say that the shape is estimated |  |
 | 2027-01-02 | CCZ: no air filter, intercooler or air conditioning compressor | They belong to the car. The intake hose ends in the open |  |
+| 2027-01-02 | The size limit of 350 KB now counts what one visitor downloads: the shared code and the largest engine. All four engines together are 363 KB | Each engine has its own files, loaded only when it is chosen. The check prints both numbers |  |
+| 2027-01-02 | R32: only the page with the engine data of VW's Golf 5 manual names the BUB. Values from other pages of the same chapter are labelled BUB too | The chapter covers one engine, the 6-cylinder of this Golf | `vw-data-bub` |
+| 2027-01-02 | R32: the chains are at the gearbox end | VW's document about the later VR6 says so in words. No page that could be opened says it as clearly for the 3.2 with manifold injection | `ssp823603` |
+| 2027-01-02 | R32: the oil pump stands in the sump and is driven by an upright shaft from the intermediate shaft | VW's manual lists these parts. Their places, and straight teeth instead of slanted ones, are estimates | `vw-sump-bub`, `vw-oil-pump-bub` |
+| 2027-01-02 | R32: the speeds at which the intake barrel turns come from the document about the later VR6 and are labelled "V6 FSI" | That document describes the same kind of barrel, and names no engine codes | `ssp823603` |
+| 2027-01-02 | R32: the animation moves only the inlet adjuster | The text of the part says so |  |
+| 2027-01-02 | R32: no secondary air system, no crankcase ventilation hose, no second water pump, no air conditioning compressor | No drawing of their places was found, or they belong to the car. The engine data names the secondary air system, and the reported faults name the second pump |  |
+| 2027-01-02 | R32: no power curve | No source shows one for the BUB |  |
 | 2027-01-02 | Texts that only explain how a part works may be used for several engines. A text that rests on a document may not | So nothing that VW wrote about one engine is shown for another |  |

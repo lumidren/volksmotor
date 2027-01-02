@@ -2,7 +2,7 @@
 import { spawnSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs'
-import { join, resolve } from 'node:path'
+import { basename, join, resolve } from 'node:path'
 import { gzipSync } from 'node:zlib'
 
 const started = Date.now()
@@ -31,13 +31,31 @@ run('lint', 'node_modules/eslint/bin/eslint.js', ['.'])
 run('tests', 'node_modules/vitest/vitest.mjs', ['run'])
 run('build', 'node_modules/vite/bin/vite.js', ['build', '--logLevel', 'warn'])
 
-// Size of the JavaScript a visitor downloads
+// Size of the JavaScript that someone downloads who opens one engine. Each engine has its own files, which
+// are only loaded when it is chosen. So the largest engine counts, together with everything that all of them share.
 const built = filesIn('dist')
-const jsKb = built
-  .filter((f) => f.endsWith('.js'))
-  .reduce((sum, f) => sum + gzipSync(readFileSync(f)).length / 1024, 0)
-if (jsKb > JS_LIMIT_KB) fail(`JavaScript is ${jsKb.toFixed(0)} KB compressed, the limit is ${JS_LIMIT_KB} KB`)
-console.log(`ok  size: ${jsKb.toFixed(0)} KB of JavaScript, compressed`)
+const scripts = new Map(built.filter((f) => f.endsWith('.js')).map((f) => [basename(f), readFileSync(f, 'utf8')]))
+const size = (names) => [...names].reduce((sum, n) => sum + gzipSync(scripts.get(n)).length / 1024, 0)
+/** Files that a file loads: at once, or later with import() */
+const loads = (name) => [...scripts.get(name).matchAll(/(?:from|import\(?|new URL\()\s*["'`]\.?\/?(?:assets\/)?([\w.-]+\.js)["'`]/g)].map((m) => m[1]).filter((n) => scripts.has(n))
+const isEngine = (name) => name.startsWith('kit-')
+function reach(name, skip, seen = new Set()) {
+  if (seen.has(name) || skip(name)) return seen
+  seen.add(name)
+  for (const n of loads(name)) reach(n, skip, seen)
+  return seen
+}
+const entry = [...scripts.keys()].find((n) => n.startsWith('index-'))
+const shared = reach(entry, isEngine)
+const kits = [...new Set([...shared].flatMap(loads).filter(isEngine))]
+const visits = kits.map((k) => new Set([...shared, ...reach(k, (n) => n !== k && isEngine(n))]))
+const forgotten = [...scripts.keys()].filter((n) => !visits.some((v) => v.has(n)))
+const engineCount = (readFileSync('src/engines/index.ts', 'utf8').match(/import\('\.\/\w+\/kit'\)/g) ?? []).length
+if (kits.length !== engineCount) fail(`found the code of ${kits.length} engines in the build, but ${engineCount} are listed`)
+// A file that nothing seems to load is counted for everyone, so that the result is never too small
+const jsKb = Math.max(...visits.map(size)) + size(forgotten)
+if (jsKb > JS_LIMIT_KB) fail(`JavaScript for one engine is ${jsKb.toFixed(0)} KB compressed, the limit is ${JS_LIMIT_KB} KB`)
+console.log(`ok  size: ${jsKb.toFixed(0)} KB of JavaScript for one engine, compressed. All ${kits.length} engines together: ${size(scripts.keys()).toFixed(0)} KB`)
 
 // No private or foreign documents
 const all = [...filesIn('.', new Set(['node_modules', '.git', 'dist'])), ...built]

@@ -102,15 +102,15 @@ BLF and BWA, three times each way: the number of shapes and textures in memory i
 | 1.6 FSI BLF | Finished and live |
 | 2.0 TFSI BWA | Finished on branch `build`, not live |
 | 2.0 TSI CCZA and CCZB | Finished on branch `build`, not live |
-| R32, code BUB | Next. All measurements are collected, see below |
-| R36, code BWS | After the R32 |
+| R32, 3.2 VR6 BUB | Finished on branch `build`, not live |
+| R36, code BWS | Being built on the same VR6 parts |
 
 The BWA assembled takes 209 draw calls, in x-ray 408. The CCZ takes 198 assembled, with 1,070,000 triangles. Its first drawing in x-ray takes more, because of the shadow.
 Checked in a browser without a graphics card, so the frame rate says nothing.
 
 ## Measurements for the two VR6 engines
 
-Not built yet. Everything is in millimetres, as [z, y] from the middle of the crankshaft or above the deck.
+The R32 is built from these. Everything is in millimetres, as [z, y] from the middle of the crankshaft or above the deck.
 
 - R32, code BUB: VW's Golf 5 manual names it (3189 cc, 84.0 x 95.9, angle 15 degrees, 10.85 to 1, 184 kW at 6300, 320 Nm at 2500 to
   3000, order 1-5-3-6-2-4, main journals 59.958 to 59.978, conrod journals 53.958 to 53.978, head at least 139.9 high).
