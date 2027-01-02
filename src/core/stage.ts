@@ -5,7 +5,8 @@ import {
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js'
 
 import { setGrain } from './materials'
-import { Governor, levelsFor, type Level } from './quality'
+import { GpuClock } from './gpuClock'
+import { costsOf, Governor, levelsFor, type Level } from './quality'
 
 const BACKGROUND = '#0E0F11'
 
@@ -46,6 +47,11 @@ export class Stage {
   readonly governor: Governor
   private readonly levels: readonly Level[]
   private steady = false
+  private readonly clock: GpuClock
+  /** The picture stands still and is drawn with all pixels */
+  private resting = false
+  private streak = 0
+  private restTimer = 0
 
   constructor(
     private readonly host: HTMLElement,
@@ -53,9 +59,10 @@ export class Stage {
     small: boolean,
   ) {
     this.levels = levelsFor(window.devicePixelRatio, small)
-    this.governor = new Governor(0, this.levels.length - 1)
+    this.governor = new Governor(0, this.levels.length - 1, costsOf(this.levels, window.devicePixelRatio))
     this.renderer = new WebGLRenderer({ antialias: true, stencil: true, powerPreference: 'high-performance' })
     const r = this.renderer
+    this.clock = new GpuClock(r)
     r.toneMapping = ACESFilmicToneMapping
     r.toneMappingExposure = 1.0
     r.outputColorSpace = SRGBColorSpace
@@ -263,16 +270,33 @@ export class Stage {
 
   private draw(): void {
     this.beforeDraw()
+    this.clock.begin()
     this.renderer.render(this.scene, this.camera)
     this.afterDraw()
+    this.clock.end()
   }
 
   get level(): Level {
     return this.levels[this.governor.level]!
   }
 
+  private get pixels(): number {
+    return Math.min(window.devicePixelRatio, (this.resting ? this.levels[0]! : this.level).pixels)
+  }
+
+  /** Nothing moves any more: one picture with every pixel, however long it takes. */
+  private rest(): void {
+    if (this.resting || this.wanted || this.level.pixels >= Math.min(window.devicePixelRatio, this.levels[0]!.pixels)) return
+    this.resting = true
+    this.streak = 0
+    this.renderer.setPixelRatio(this.pixels)
+    this.draw()
+    this.clock.forget()
+  }
+
   private applyLevel(): void {
-    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, this.level.pixels))
+    this.clock.forget()
+    this.renderer.setPixelRatio(this.pixels)
     setGrain(this.level.grain)
     this.onLevel(this.level)
   }
@@ -300,17 +324,27 @@ export class Stage {
     if (this.onFrame(seconds)) this.wanted = true
     this.controls.update()
     // Only frames that follow each other directly say something about speed
-    if (this.steady && this.governor.frame(seconds)) this.applyLevel()
+    const work = this.clock.take()
+    // A single picture, such as an outline under the pointer, may keep all its pixels. Movement may not
+    if (this.resting && ++this.streak > 2) {
+      this.resting = false
+      this.applyLevel()
+    } else if (this.steady && !this.resting) {
+      const late = this.governor.frame(seconds, this.clock.works)
+      if (late || (work !== null && this.governor.measured(work))) this.applyLevel()
+    }
     this.steady = this.wanted
     this.draw()
-    if (this.wanted && this.frame === 0) this.frame = requestAnimationFrame(this.tick)
+    clearTimeout(this.restTimer)
+    if (!this.wanted) this.restTimer = window.setTimeout(() => this.rest(), 260)
+    else if (this.frame === 0) this.frame = requestAnimationFrame(this.tick)
   }
 
   resize(): void {
     const { clientWidth: w, clientHeight: h } = this.host
     if (w === 0 || h === 0) return
     // The pixel density changes when someone zooms the page
-    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, this.level.pixels))
+    this.renderer.setPixelRatio(this.pixels)
     this.renderer.setSize(w, h)
     this.camera.aspect = w / h
     if (this.covered > 0) this.camera.setViewOffset(w, h, 0, (h * this.covered) / 2, w, h)
@@ -321,6 +355,7 @@ export class Stage {
 
   dispose(): void {
     cancelAnimationFrame(this.frame)
+    clearTimeout(this.restTimer)
     this.observer.disconnect()
     this.controls.dispose()
     this.scene.environment?.dispose()

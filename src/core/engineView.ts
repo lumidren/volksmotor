@@ -1,5 +1,6 @@
 import { Box3, Vector3, type BufferGeometry, type Material, type Mesh, type Plane } from 'three'
 import { config } from '../config'
+import { Batches } from './batches'
 import type { Bay } from './bay'
 import { Apart, type Step } from './apart'
 import { Drive } from './drive'
@@ -58,6 +59,9 @@ export class EngineView {
   changed: () => void = () => undefined
   /** Called for every drawn frame, for short readings */
   drawn: (seconds: number) => void = () => undefined
+  private readonly batches: Batches
+  /** Light shapes for parts that are see-through. Their faces are hardly visible, only their edges */
+  private readonly lightOf = new Map<BufferGeometry, BufferGeometry>()
   private readonly outline = new Highlight()
   private readonly solid = new Map<Mesh, Material | Material[]>()
   private readonly flights = new Map<string, number>()
@@ -84,6 +88,7 @@ export class EngineView {
     for (const mesh of model.parts.flatMap(meshesOf)) this.range.union(worldBox(mesh))
     this.stage.scene.add(model.root)
     this.section = new Section(this.stage.scene, model)
+    this.batches = new Batches(this.stage.scene, model)
     this.apart = new Apart(model, steps)
     this.drive = new Drive(idle)
     this.stage.frameEngine(this.range, floorY)
@@ -205,6 +210,7 @@ export class EngineView {
       for (const mesh of meshesOf(p)) mesh.visible = !gone && (open || !p.hidden?.includes(mesh))
     }
     this.section.update()
+    this.batches.update(this.section.current === null)
     if (this.pointer) this.hover()
   }
 
@@ -300,11 +306,31 @@ export class EngineView {
         } else mesh.material = this.solid.get(mesh) ?? mesh.material
       }
     }
+    this.thinOut(on)
     this.section.hideFaces(on ? (p) => !p.solid : null)
     this.stage.touchShadows()
     this.stage.invalidate()
     this.changed()
   }
+
+  /** Gives see-through parts their light shapes, or all parts their own ones back. */
+  private thinOut(on: boolean): void {
+    if (on) {
+      for (const p of this.model.parts) {
+        if (p.solid) continue
+        for (const mesh of meshesOf(p)) {
+          const light = this.lightOf.get(mesh.geometry)
+          if (!light) continue
+          this.ownShape.set(mesh, mesh.geometry)
+          mesh.geometry = light
+        }
+      }
+      return
+    }
+    for (const [mesh, own] of this.ownShape) mesh.geometry = own
+    this.ownShape.clear()
+  }
+  private readonly ownShape = new Map<Mesh, BufferGeometry>()
 
   cutAt(axis: CutAxis): Cut {
     return this.lastCut[axis]
@@ -478,12 +504,17 @@ export class EngineView {
   /** Hands over the full model. From now on the picture uses whichever one it can draw in time. */
   useDetail(shown: Record<string, BufferGeometry>, full: Record<string, BufferGeometry>, light: Record<string, BufferGeometry>): void {
     let now = false
+    for (const [name, g] of Object.entries(shown)) this.lightOf.set(g, light[name]!)
+    if (this.glass) this.thinOut(true)
     const choose = ({ full: wanted }: Level) => {
       if (wanted === now) return
       now = wanted
+      const { glass } = this
+      this.thinOut(false)
       this.apart.forget()
       exchange(shown, wanted ? full : light)
       this.detailChanged()
+      if (glass) this.thinOut(true)
     }
     this.stage.onLevel = choose
     choose(this.stage.level)
@@ -507,6 +538,8 @@ export class EngineView {
     for (const e of this.extras) e.dispose?.()
     this.outline.dispose()
     this.section.dispose()
+    this.batches.dispose()
+    for (const g of this.lightOf.values()) g.dispose()
     this.stage.dispose()
     disposeMaterials()
   }

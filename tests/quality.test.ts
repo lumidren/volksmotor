@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest'
-import { Governor, levelsFor, type Level } from '../src/core/quality'
+import { costsOf, Governor, levelsFor, type Level } from '../src/core/quality'
 
 /** Runs for some seconds. Each frame takes as long as the level costs. */
 function run(pixelRatio: number, small: boolean, seconds: number, time: (level: Level, n: number) => number) {
@@ -43,4 +43,37 @@ test('a very slow phone is helped within ten seconds and never gets the full mod
   const { g, levels } = run(3, true, 10, (l) => at60(0.1 * (l.pixels / 1.5) ** 2 * (l.grain ? 1 : 0.6) + 0.003))
   expect(g.fps).toBeGreaterThan(55)
   expect(levels.every((l) => !l.full)).toBe(true)
+})
+
+/** Runs with the time of the graphics chip. The screen still shows at most 60 pictures a second. */
+function timed(pixelRatio: number, seconds: number, chip: (level: Level, t: number) => number) {
+  const levels = levelsFor(pixelRatio, false)
+  const g = new Governor(0, levels.length - 1, costsOf(levels, pixelRatio))
+  const seen: number[] = []
+  let late = 0
+  for (let t = 0; t < seconds; ) {
+    const ms = chip(levels[g.level]!, t)
+    const dt = Math.max(1 / 60, ms / 1000)
+    g.frame(dt, true)
+    g.measured(ms)
+    if (t > 1.5 && ms > 16.7) late += dt
+    if (seen.at(-1) !== g.level) seen.push(g.level)
+    t += dt
+  }
+  return { g, level: levels[g.level]!, seen, late }
+}
+test('the graphics chip: a slow one reaches 60 within a second and a half and stays there', () => {
+  for (const k of [18, 30, 55]) {
+    const { late, seen } = timed(2, 60, (l) => (k * Math.min(2, l.pixels) ** 2 * (l.grain ? 1 : 0.75)) / 4 + 1.5)
+    expect(late, `${k} ms`).toBe(0)
+    expect(seen.length, `${k} ms: ${seen.join()}`).toBeLessThan(5)
+  }
+})
+test('the graphics chip: a fast one keeps every detail', () => {
+  expect(timed(2, 60, () => 6).seen).toEqual([0])
+})
+test('the graphics chip: detail comes back after a heavy moment', () => {
+  const { g, seen } = timed(2, 40, (l, t) => (t > 5 && t < 12 ? 22 : 5) * (Math.min(2, l.pixels) ** 2 / 4))
+  expect(Math.max(...seen)).toBeGreaterThan(0)
+  expect(g.level).toBe(0)
 })

@@ -10,7 +10,8 @@ import { build, type Plugin } from 'vite'
 /** Every folder of an engine that builds a model */
 const engines = readdirSync('src/engines').filter((e) => existsSync(`src/engines/${e}/build/shapes.ts`))
 /** Everything the shape of an engine depends on. */
-const shared = ['src/core', 'src/engines/types.ts', 'src/engines/factMakers.ts', 'scripts/simplify.ts', 'scripts/geometry.worker.ts']
+/** Only what the builders use. A change to the 3D view does not change any shape */
+const shared = [...['geometry', 'parts', 'belt.ts', 'chain.ts', 'kinematics.ts', 'valvetrain.ts', 'pack.ts'].map((f) => `src/core/${f}`), 'src/engines/types.ts', 'src/engines/factMakers.ts', 'scripts/simplify.ts', 'scripts/geometry.worker.ts']
 /** Folders with builders that several engines share */
 const families: Record<string, string> = { bwa: 'fours', ccz: 'fours', r32: 'vr6', r36: 'vr6' }
 const own = (engine: string) => [`src/engines/${engine}/facts.ts`, `src/engines/${engine}/build`, ...(families[engine] ? [`src/engines/${families[engine]}`] : [])]

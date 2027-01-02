@@ -256,23 +256,22 @@ export function material(name: SurfaceName, clipped = false): MeshStandardMateri
         #else
         vec3 side = pow(abs(normalize(vLocalNormal)), vec3(6.0));
         side /= side.x + side.y + side.z;
-        // Two sizes of grain at odd angles, so no pattern repeats on large faces
-        vec3 turned = askew * vLocal;
-        vec3 turnedSide = pow(abs(askew * normalize(vLocalNormal)), vec3(4.0));
-        turnedSide /= turnedSide.x + turnedSide.y + turnedSide.z;
-        vec4 small = across(turned * 0.0231, turnedSide);
-        vec4 large = across(vLocal * 0.0093 + 0.21, side);
-        float fine = mix(small.x, large.x, 0.4);
-        float broad = across(turned * 0.0017 + 0.37, turnedSide).x;
-        // Tool marks: the same grain, stretched along one direction
         float machined = min(vFinish, 1.0);
+        bool turnedFace = machined > 0.5;
+        // Close up: fine grain at an odd angle on castings, or tool marks, which are the same grain stretched along
+        // one direction. One look at the texture serves both, because a face is either one or the other
         vec3 stretch = vFinish > 1.5 ? vec3(0.0035, 0.085, 0.0035) : vec3(0.0035, 0.085, 0.085);
-        vec4 tool = across(vLocal * stretch, side);
-        float marks = tool.x;
-        vec3 rawSlope = small.yzw * askew + large.yzw * 0.7;
-        vec3 toolSlope = tool.yzw * stretch / 0.085;
+        vec3 turned = askew * vLocal, turnedSide = pow(abs(askew * normalize(vLocalNormal)), vec3(4.0));
+        turnedSide /= turnedSide.x + turnedSide.y + turnedSide.z;
+        vec4 near = across(turnedFace ? vLocal * stretch : turned * 0.0231, turnedFace ? side : turnedSide);
+        // From further away: a second size, so that no pattern repeats on large faces
+        vec4 large = across(vLocal * 0.0093 + 0.21, side);
+        float fine = turnedFace ? 0.5 : mix(near.x, large.x, 0.4);
+        float marks = turnedFace ? near.x : 0.5;
+        vec3 rawSlope = turnedFace ? large.yzw * 0.7 : near.yzw * askew + large.yzw * 0.7;
+        vec3 toolSlope = turnedFace ? near.yzw * stretch / 0.085 : vec3(0.0);
         vec3 look = mix(lookRaw, lookMachined, machined);
-        diffuseColor.rgb = mix(colourRaw * (0.86 + 0.28 * broad), colourMachined * (0.95 + 0.1 * marks), machined);
+        diffuseColor.rgb = mix(colourRaw * (0.86 + 0.28 * large.x), colourMachined * (0.95 + 0.1 * marks), machined);
         #endif`,
       )
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = clamp(look.y * mix(0.86 + 0.3 * fine, 0.8 + 0.4 * marks, machined), 0.05, 1.0);')
