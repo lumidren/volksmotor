@@ -1,7 +1,7 @@
 export type Trust = 'A' | 'B' | 'C' | 'estimated' | 'unconfirmed'
 
-/** Engine codes that a fact can be documented for */
-export type EngineCode = 'BLF' | 'BAG' | 'BLP' | 'BWA' | 'AXX' | 'CCZA' | 'CCZB' | 'CCTA' | 'CBFA' | 'CAWB' | 'BUB' | 'BWS' | 'BLV' | 'BHK'
+/** Engine codes that a fact can be documented for. VW’s document about the V6 FSI names no codes */
+export type EngineCode = 'BLF' | 'BAG' | 'BLP' | 'BWA' | 'AXX' | 'CCZA' | 'CCZB' | 'CCTA' | 'CBFA' | 'CAWB' | 'BUB' | 'BWS' | 'BLV' | 'BHK' | 'V6 FSI'
 
 export interface Fact {
   id: string

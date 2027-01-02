@@ -50,6 +50,8 @@ export interface Mechanics {
   crownAt(cylinder: number, degrees: number): number
   /** Open ends of the exhaust. Without a list, every cylinder uses it */
   exhaustOutlets: readonly { at: Vector3; towards: Vector3; cylinders?: readonly number[] }[]
+  /** When the intake flaps or the change-over barrel are closed */
+  flapsClosed?: (rpm: number, load: number) => boolean
   runs: readonly Run[]
   opening(gate: string, view: EngineView): number
   flows: FlowSpec

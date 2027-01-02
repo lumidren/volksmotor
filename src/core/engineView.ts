@@ -76,6 +76,8 @@ export class EngineView {
     idle: number,
     private readonly floorY: number,
     small: boolean,
+    /** Without a documented rule, the flaps close while little air is needed */
+    private readonly flapsClosed: (rpm: number, load: number) => boolean = (rpm, load) => rpm < 3000 && load < 0.6,
   ) {
     this.parts = new Map(model.parts.map((p) => [p.id, p]))
     this.stage = new Stage(host, calm, small)
@@ -146,9 +148,9 @@ export class EngineView {
       this.angle = wrap(next, 720)
       this.frameTime += (seconds - this.frameTime) * 0.2
       this.slowdown += (slowdown - this.slowdown) * 0.3
-      // The throttle follows the load, and the flaps close while little air is needed
+      // The throttle follows the load
       this.state.throttle += (0.06 + this.drive.load * 0.94 - this.state.throttle) * Math.min(1, seconds * 8)
-      this.state.flaps += ((this.drive.firing && this.drive.rpm < 3000 && this.drive.load < 0.6 ? 1 : 0) - this.state.flaps) * Math.min(1, seconds * 4)
+      this.state.flaps += ((this.drive.firing && this.flapsClosed(this.drive.rpm, this.drive.load) ? 1 : 0) - this.state.flaps) * Math.min(1, seconds * 4)
       this.dirty = more = true
       if (this.drive.state !== before) this.changed()
     }

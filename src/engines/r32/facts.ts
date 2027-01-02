@@ -73,6 +73,9 @@ const documented: Fact[] = [
 
   // Oil, coolant, air, exhaust, ignition
   row('oil-capacity', 'Oil capacity with filter', 5.5, 'L', manual('vw-oil-bub', '5.0 L without changing the filter.')),
+  row('oil-grade', 'Oil grade', '5W-30', undefined, list(['mymotorlist-bub'])),
+  row('barrel-low', 'Second intake chamber closes at', 900, 'rpm', from('A', ['V6 FSI'], ['ssp823603'], 'VW’s document about the later VR6 engines describes this barrel. Below this speed the chamber is open.')),
+  row('barrel-high', 'Second intake chamber opens again at', 4100, 'rpm', from('A', ['V6 FSI'], ['ssp823603'], 'VW’s document about the later VR6 engines describes this barrel.')),
   row('oil-relief', 'Oil pump relief valve opens at', '5.3 to 5.7', 'bar', manual('vw-oil-pump-bub')),
   row('oil-pump-play', 'Oil pump gears, play between the teeth at most', 0.2, 'mm', manual('vw-oil-pump-bub', 'End play at most 0.10 mm.')),
   row('oil-switch', 'Oil pressure switch F1', '0.9 bar, 20 Nm', undefined, manual('vw-filter-bub')),
@@ -86,6 +89,12 @@ const documented: Fact[] = [
   row('spark-plug-type', 'Spark plug', '101 905 606 A', undefined, manual('vw-plugs-bub')),
   row('plug-gap', 'Spark plug gap', '0.8 to 0.9', 'mm', manual('vw-plugs-bub')),
   row('torque-spark-plug', 'Spark plugs', '18 Nm', undefined, manual('vw-plugs-bub')),
+
+  // Cars
+  row('car-golf-5', 'Golf 5 R32', '2005 to 2008', undefined, list(['mymotorlist-bub'])),
+  row('car-a3', 'Audi A3', '2005 to 2009', undefined, list(['mymotorlist-bub'])),
+  row('car-tt', 'Audi TT', '2006 to 2010', undefined, list(['mymotorlist-bub'])),
+  row('car-eos', 'Eos', '2005 to 2008', undefined, list(['mymotorlist-bub'])),
 ]
 
 /** Sizes of the model. Each one is an estimate, unless it stands above. */
@@ -117,6 +126,7 @@ const model: Fact[] = [
   row('inlet-peak', 'Inlet full lift after top dead centre', 130, '°', shape('Crank angle, with the adjuster in its basic position.')), row('exhaust-peak', 'Exhaust full lift before top dead centre', 112, '°', shape('Crank angle, with the adjuster in its basic position.')),
   row('adjuster-range-crank', 'Inlet adjuster range at the crankshaft', 52, '°', from('C', ['BUB'], ['motorreviewer-vr6-32'], 'A database gives 52° for the inlet and 22° for the exhaust camshaft.')),
   row('adjuster-range-cam', 'Inlet adjuster range at the camshaft', 26, '°', estimate('Half of the 52° at the crankshaft.', ['motorreviewer-vr6-32'])),
+  row('adjuster-range-exhaust', 'Exhaust adjuster range at the crankshaft', 22, '°', from('C', ['BUB'], ['motorreviewer-vr6-32'], 'A database. The model does not move this adjuster.')),
   row('chain-pitch', 'Chain pitch', 9.525, 'mm', shape('A usual pitch for a roller chain.')),
   row('primary-crank-teeth', 'Lower chain, teeth on the crankshaft', 24, undefined, drive), row('primary-teeth', 'Lower chain, teeth on the intermediate shaft', 32, undefined, drive),
   row('cam-drive-teeth', 'Cam chain, teeth on the intermediate shaft', 18, undefined, estimate('With the other wheels the camshafts turn at half the speed of the crankshaft.', ['ssp823603'])), row('cam-teeth', 'Cam chain, teeth on each adjuster', 27, undefined, drive),
