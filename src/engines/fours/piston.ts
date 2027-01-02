@@ -21,8 +21,8 @@ export function pistonParts(L: Four) {
   const bottom = crown - L.dim('piston-height')
   const plan = [-60, 60, -60, 60] as const
 
-  /** Shape of the bowl, 1 at its deepest. It lies towards the intake side, where the injector is. */
-  const bowl = (x: number, z: number) => smooth((1.15 - Math.hypot(x / 30, (z - 3) / 25)) / 0.62)
+  /** Depth of the bowl. It lies towards the intake side, where the injector is. */
+  const bowl = (x: number, z: number) => 5.2 * smooth((1.15 - Math.hypot(x / 30, (z - 3) / 25)) / 0.62)
   const pocket = (x: number, z: number) => {
     let depth = 0
     for (const v of [L.intake, L.exhaust]) {
@@ -33,24 +33,28 @@ export function pistonParts(L: Four) {
     }
     return Math.max(0, depth)
   }
-  const sink = (x: number, z: number, deep: number) => Math.max(deep * bowl(x, z), pocket(x, z)) * smooth((R - 2.5 - Math.hypot(x, z)) / 2 + 0.5)
+  /** How far the crown lies below its flat rim. Outside the bowl it rises towards the roof of the chamber, up to a gap. */
+  const sink = (x: number, z: number, gap: number) => {
+    const edge = smooth((R - 2.5 - Math.hypot(x, z)) / 4)
+    return Math.max(bowl(x, z), pocket(x, z)) * edge - Math.max(0, L.roofHeight(z) + L.gasket - gap) * edge
+  }
   /** Room above the piston at top dead centre in cubic centimetres. */
-  const volume = (deep: number) => {
+  const volume = (gap: number) => {
     let sum = 0
     const step = 0.75
     const r = L.boreRadius
-    for (let x = -r; x < r; x += step) for (let z = -r; z < r; z += step) if (Math.hypot(x, z) < r) sum += L.gasket + Math.max(0, L.roofHeight(z)) + sink(x, z, deep)
+    for (let x = -r; x < r; x += step) for (let z = -r; z < r; z += step) if (Math.hypot(x, z) < r) sum += L.gasket + Math.max(0, L.roofHeight(z)) + sink(x, z, gap)
     return (sum * step * step) / 1000
   }
-  /** The depth that gives the documented compression ratio */
+  /** The gap that gives the documented compression ratio */
   const wanted = clearanceCc(L.dim('bore'), L.stroke, L.dim('compression'))
-  let [low, high] = [-4, 14]
+  let [low, high] = [1, 22]
   for (let i = 0; i < 22; i++) {
     const middle = (low + high) / 2
     if (volume(middle) < wanted) low = middle
     else high = middle
   }
-  const deep = (low + high) / 2
+  const gap = (low + high) / 2
 
   function piston() {
     const rings = 26
@@ -64,7 +68,7 @@ export function pistonParts(L: Four) {
     const belt = revolve([...crownPoints, ...side, ...under], 'y', {
       segments: 128, finish,
       shape: (p, i) => {
-        if (i <= rings) p.y -= sink(p.x, p.z, deep)
+        if (i <= rings) p.y -= sink(p.x, p.z, gap)
       },
     })
     const skirt = overlap(cut(circle(0, 0, R), circle(0, 0, R - 3.5)), (x, z) => Math.max(Math.abs(x) - 28, 12 - Math.abs(z)))
@@ -81,7 +85,7 @@ export function pistonParts(L: Four) {
     return combine(parts)
   }
   return {
-    piston, volume: () => volume(deep), deep,
+    piston, volume: () => volume(gap), sinkAt: (x: number, z: number) => sink(x, z, gap),
     pin: () => pistonPin(L.pinRadius, L.dim('pin-length')),
     clips: () => pinClips(L.pinRadius, L.dim('pin-length')),
     rings: () => pistonRings(L.boreRadius, crown, grooves),

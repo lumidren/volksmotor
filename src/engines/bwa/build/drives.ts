@@ -70,7 +70,7 @@ export const unitChain = (() => {
     { centre: unit.pump, radius: radius.pump },
     { centre: unit.input, radius: radius.input },
   ]
-  const { t, path } = fit(wheels, 50, 24, count * pitch)
+  const { t, path } = fit(wheels, 50, 19, count * pitch)
   return { pitch, count, teeth, radius, shoe, shoeCentre: [t + shoe, -72] as Point, path, ratio: { pump: teeth.crank / teeth.pump, input: teeth.crank / teeth.input } }
 })()
 
