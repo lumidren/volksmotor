@@ -102,11 +102,33 @@ BLF and BWA, three times each way: the number of shapes and textures in memory i
 | 1.6 FSI BLF | Finished and live |
 | 2.0 TFSI BWA | Finished on branch `build`, not live |
 | 2.0 TSI CCZA and CCZB | Finished on branch `build`, not live |
-| R32, code BUB | Next |
+| R32, code BUB | Next. All measurements are collected, see below |
 | R36, code BWS | After the R32 |
 
 The BWA assembled takes 209 draw calls, in x-ray 408. The CCZ takes 198 assembled, with 1,070,000 triangles. Its first drawing in x-ray takes more, because of the shadow.
 Checked in a browser without a graphics card, so the frame rate says nothing.
+
+## Measurements for the two VR6 engines
+
+Not built yet. Everything is in millimetres, as [z, y] from the middle of the crankshaft or above the deck.
+
+- R32, code BUB: VW's Golf 5 manual names it (3189 cc, 84.0 x 95.9, angle 15 degrees, 10.85 to 1, 184 kW at 6300, 320 Nm at 2500 to
+  3000, order 1-5-3-6-2-4, main journals 59.958 to 59.978, conrod journals 53.958 to 53.978, head at least 139.9 high).
+  https://workshop-manuals.com/volkswagen/golf-mk5/power_unit/6-cylinder_injection_engine/
+- R36, code BWS: no page of VW names it. Self-study program 823603 describes the 3.6 with 89 x 96.4, 10.6 degrees and an offset of 22.
+  Databases disagree about its torque (350 or 400 Nm) and compression (11.4 or 12).
+  https://www.vaglinks.com/Docs/SSP/VWUSA.COM_SSP_823603_3.2L-3.6L_VR6_FSI_Engine.pdf
+- Cylinders: both rows stand outwards from the crankshaft by the offset and lean outwards by half the angle. The deck is flat and level, so
+  the crowns of the pistons are slanted. Cylinders 2, 4 and 6 stand on the intake side, 1, 3 and 5 on the exhaust side.
+- Valves: self-study programme 248 about the W engines, page 25. VW says there that these engines share valves, springs and roller fingers
+  with the VR engines. One camshaft opens all inlet valves, the other all exhaust valves. Each has short valves for the near row and long
+  ones for the far row. Scale from the height of the head, 139.9. Then the rows stand at 44.3 from the middle, which also follows from
+  15 degrees and 12.5 offset with a deck 241 above the crankshaft. So the scale is right.
+  https://www.thedrive.com/uploads/2023/08/02/SSP_248.pdf
+- For one side, above the deck: camshaft [70.4, 139.9]. Short valve: face [61.8, 9.2], tip [89.6, 108.9], roller [66, 115.4], lifter
+  [42.3, 114.8]. Long valve of the other row: face [-26, 8.3], tip [33.7, 134], roller [57, 118.6], lifter [82, 103].
+- Chains at the gearbox end: crankshaft to a large wheel on the oil pump, and from a small wheel on it to both camshaft adjusters. On the
+  3.6 the second chain also drives the high-pressure pump. Page 26 of 823603.
 
 ## Next
 
