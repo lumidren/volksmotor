@@ -44,7 +44,9 @@ interface Done {
 
 /** Runs the builders of every engine for which something has changed. One engine after the other, to save memory. */
 export async function bake(): Promise<void> {
-  for (const engine of engines) await bakeEngine(engine)
+  // While working on one engine: BAKE=r32 leaves the others as they are
+  const wanted = process.env['BAKE']?.split(',') ?? engines
+  for (const engine of engines) if (wanted.includes(engine)) await bakeEngine(engine)
 }
 
 async function bakeEngine(engine: string): Promise<void> {

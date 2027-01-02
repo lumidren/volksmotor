@@ -131,6 +131,10 @@ export function assemble(shapes: Shapes): EngineModel {
   hidden('alternator-bolts', shapes.alternatorBolts, 'boltSteel', 'bolts')
   add('subframe', shapes.subframe, 'castAluminium', 'oil-filter')
   hidden('subframe-bolts', shapes.subframeBolts, 'boltSteel', 'bolts')
+  add('wiring-coils', shapes.wiringCoils, 'rubber', 'rubber')
+  add('wiring-front', shapes.wiringFront, 'rubber', 'rubber')
+  add('dipstick-tube', shapes.dipstickTube, 'boltSteel', 'small-parts')
+  add('dipstick', shapes.dipstick, 'orangePlastic', 'plastic')
   add('ribbed-belt', shapes.ribBelt, 'rubber', 'rubber')
   add('ribbed-belt-tensioner', shapes.ribTensioner, 'castAluminium', 'covers')
   hidden('ribbed-belt-tensioner-bolt', shapes.ribTensionerBolt, 'boltSteel', 'bolts')
@@ -172,7 +176,7 @@ export function assemble(shapes: Shapes): EngineModel {
   }
 
   // ---------------------------------------------------------- turbocharger and exhaust
-  add('exhaust-manifold', shapes.exhaustManifold, 'exhaustSteel', 'exhaust')
+  add('exhaust-manifold', shapes.exhaustManifold, 'hotIron', 'exhaust')
   add('exhaust-manifold-clamp', shapes.clampBar, 'rodSteel', 'covers')
   add('exhaust-manifold-gasket', shapes.exhaustGasket, 'gasketSteel', 'gaskets', A.root, false)
   add('exhaust-manifold-nuts', shapes.exhaustNuts, 'boltSteel', 'bolts', A.root, false)
@@ -220,7 +224,7 @@ export function assemble(shapes: Shapes): EngineModel {
   add('throttle-screws', shapes.throttleScrews, 'boltSteel', 'bolts', A.root, false)
   add('charge-air-pipe', shapes.chargePipe, 'rubber', 'rubber')
   add('air-intake-hose', shapes.intakeHose, 'rubber', 'rubber')
-  add('engine-cover', shapes.engineCover, 'blackPlastic', 'cover')
+  add('engine-cover', shapes.engineCover, 'coverPlastic', 'cover')
   add('engine-cover-mounts', shapes.coverMounts, 'rubber', 'rubber', A.root, false)
 
   // ---------------------------------------------------------- fuel

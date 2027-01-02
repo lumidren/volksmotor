@@ -83,6 +83,9 @@ export class EngineView {
     small: boolean,
     /** Without a documented rule, the flaps close while little air is needed */
     private readonly flapsClosed: (rpm: number, load: number) => boolean = (rpm, load) => rpm < 3000 && load < 0.6,
+    /** Side from which the engine is seen first, and the side of its intake: 1 is the front of the car */
+    best: readonly [number, number, number] = [-0.72, 0.42, -0.86],
+    intake: 1 | -1 = 1,
   ) {
     this.parts = new Map(model.parts.map((p) => [p.id, p]))
     this.stage = new Stage(host, calm, small)
@@ -92,12 +95,13 @@ export class EngineView {
     this.batches = new Batches(this.stage.scene, model)
     this.apart = new Apart(model, steps)
     this.drive = new Drive(idle)
-    this.stage.frameEngine(this.range, floorY)
+    this.stage.frameEngine(this.range, floorY, best, intake)
+    const [nearX, nearZ] = [best[0] > 0 ? 1 : -1, best[2] > 0 ? 1 : -1] as const
     // Each direction starts at a cut that shows something
     this.lastCut = {
-      x: { axis: 'x', at: -123, side: -1 },
+      x: { axis: 'x', at: 123 * nearX, side: nearX },
       y: { axis: 'y', at: 150, side: 1 },
-      z: { axis: 'z', at: 0, side: -1 },
+      z: { axis: 'z', at: 0, side: nearZ },
     }
     this.stage.onFrame = (seconds) => this.step(seconds)
     this.stage.beforeDraw = () => this.place()

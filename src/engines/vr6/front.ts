@@ -6,6 +6,7 @@ import { aim, bore, plug, solidPipe, type Spot } from '../../core/geometry/pipe'
 import { combine, drill, extrude, moved, revolve, rod, set, tube, weld } from '../../core/geometry/solid'
 import { alternator } from '../../core/parts/alternator'
 import { grooves, ribbedBelt, ringHoles, roller } from '../../core/parts/belts'
+import { cooler } from './dress'
 import type { Vr } from './layout'
 import { X } from './places'
 
@@ -13,7 +14,7 @@ const toPulley = new Matrix4().makeRotationZ(-Math.PI / 2)
 const toFront = new Matrix4().makeRotationX(-Math.PI / 2)
 const face = [-130, 270, -90, 320] as const
 const seat = X.front - 9.05
-/** Ribbed belt, as [z, y]: coolant pump, tensioner, idler and alternator at the front side of the engine */
+/** Ribbed belt, as [z, y]: coolant pump, tensioner, idler, alternator and compressor at the front side of the engine */
 export const ribbed = { pump: [72, 176] as Point, tensioner: [150, 218] as Point, idler: [143, 131] as Point, alternator: [212, 92] as Point, pivot: [100, 262] as Point }
 export const pulleyRadius = 76
 export const pumpScrews: Point[] = [[72 - 36, 176 + 16], [72 + 34, 176 + 20], [72 + 24, 176 - 32], [72 - 22, 176 - 33]]
@@ -43,7 +44,7 @@ export function vrFront(L: Vr) {
   const nose: Point[] = [[0, L.mainX[0]! - L.mainHalf + 1], [27, L.mainX[0]! - L.mainHalf + 1], [27, X.pulley + 3.05], [0, X.pulley + 3.05]]
 
   // ------------------------------------------------------------ belt
-  const run = beltPath([{ centre: [0, 0], radius: pulleyRadius }, { centre: ribbed.pump, radius: 46 }, { centre: ribbed.tensioner, radius: 29 }, { centre: ribbed.idler, radius: 27.5, back: true }, { centre: ribbed.alternator, radius: 28 }])
+  const run = beltPath([{ centre: [0, 0], radius: pulleyRadius }, { centre: ribbed.pump, radius: 46 }, { centre: ribbed.tensioner, radius: 29 }, { centre: ribbed.idler, radius: 27.5, back: true }, { centre: ribbed.alternator, radius: 28 }, { centre: cooler.at, radius: cooler.radius }])
   const belt = () => ribbedBelt(run, X.pulley, 6)
   const lugs: Point[] = [[-71, 12], [-56, -43]]
   const made = alternator({ from: -240, to: -130, r: 60, lugs, lugX: [-188, -164], pulley: { radius: 28, x: X.pulley, half: X.pulleyHalf } })

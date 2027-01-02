@@ -1,8 +1,10 @@
 import { BufferGeometry, Matrix4 } from 'three'
 import { bolt } from '../../../core/geometry/bolt'
-import { bar, blend, box, circle, circleLoop, cut, grow, join, overlap, polygon, trace, withHoles, type Outline, type Point } from '../../../core/geometry/outline'
+import { bar, blend, box, circle, circleLoop, cut, grow, join, overlap, trace, withHoles, type Outline, type Point } from '../../../core/geometry/outline'
 import { aim, bore, plug, solidPipe, type Spot } from '../../../core/geometry/pipe'
 import { combine, set, drill, extrude, moved, revolve, rod, solidFromTriangles, tube } from '../../../core/geometry/solid'
+import { letters } from '../../../core/geometry/letters'
+import { curvedCover, flat } from '../../../core/parts/cover'
 import { coverStuds, layout as L, screws, top } from './layout'
 import { intakeJoint as J, plenum as N, throttle as T } from './outerLayout'
 import { places } from './places'
@@ -207,14 +209,28 @@ export function buildCoverBase(): BufferGeometry {
   ]
   return combine(solids.map((g, i) => drill(g, ...(i === 5 ? holes.slice(-1) : holes))))
 }
-/** Upper shell with a raised middle panel. Plain, without any badge. */
+const sq = (v: number) => Math.max(0, v) ** 2
+const capAt: Point = [-229, -52]
+/** Upper shell: it reaches over the whole engine and bends down at the intake side and over the flywheel. A silver band runs across it. */
 export function buildCover(): BufferGeometry {
-  const shell = (by: number, from: number, to: number, chamfer: number) => extrude(trace(grow(coverEdge, by), plan), 'y', from, to, { chamferEnd: chamfer })
-  const body = shell(0, lid.low - 14, lid.high, 15)
-  const room = shell(-3.4, lid.low - 30, lid.high - 3.4, 13.5)
-  const panel = overlap(polygon([[-40, -246], [70, -246], [92, 104], [-58, 104]], 14), grow(coverEdge, -16))
-  const grooves = [-150, -120, -90, 130, 160, 190].map((x) => extrude(trace(box(x - 2, x + 2, -200, 70, 2), plan), 'y', lid.high - 1.6, lid.high + 10))
-  return combine([drill(body, room, ...grooves), extrude(trace(panel, plan), 'y', lid.high - 3, lid.high + 3.5, { chamferEnd: 2.5, finish: 1 })])
+  const edge = blend(34, box(-262, 232, -262, 88, 44), box(-215, 266, -270, 60, 54), box(-190, 190, -250, 112, 40), box(0, 250, -200, 100, 26))
+  const C = curvedCover({
+    edge, area: [-275, 280, -285, 125], wall: 3.2, round: 17,
+    crown: (x, z) => 501 - 0.00016 * sq(Math.abs(x - 10)) - 0.0022 * sq(-150 - z) - 0.0028 * sq(x - 170) - 0.0011 * sq(z - 10),
+    rim: (x, z) => 434 - 0.004 * sq(x - 150) - 0.002 * sq(-130 - z) + 0.0012 * sq(-120 - x),
+  })
+  const way: Point[] = [[26, 74], [32, 20], [44, -60], [62, -140], [84, -215], [104, -290]]
+  const band = blend(1, ...way.slice(1).map((p, i) => bar(way[i]!, p, 41)))
+  const inside = (shape: Outline, by: number) => overlap(shape, grow(edge, -by))
+  const cap = circle(...capAt, 29)
+  const hollow = circle(-60, 52, 21)
+  return C.join(
+    C.shell([{ shape: inside(grow(band, 2.2), 0.5), deep: 2 }, { shape: hollow, deep: 2.4 }], [cap]),
+    C.skin(inside(band, 3), -2.6, 1.6, 1), C.skin(cut(grow(cap, 5), grow(cap, 0.02)), -14, 1.5),
+    C.skin(cut(grow(hollow, 3), hollow), -2, 1.4), C.skin(flat(letters('1.6 FSI', 23, 3.6).shape, -112, -138), -1, 1.3, 1, 0.6),
+    // Mouth of the cold air inlet at the corner over the gearbox
+    drill(moved(rod('z', 25, 95.5, 114, 2, 0, 48), 206, 446, 0), moved(rod('z', 21, 99, 120, 0, 0, 44), 206, 446, 0)),
+  )
 }
 export function buildAirFilter(): BufferGeometry {
   const x0 = -116

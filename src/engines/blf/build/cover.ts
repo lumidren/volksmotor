@@ -54,7 +54,7 @@ export function buildCover(): BufferGeometry {
   }))
   solids.push(extrude(trace(overlap(join(ribs, cut(circle(-top.camZ, top.camY, 51), circle(-top.camZ, top.camY, 47))), grow(edge, -5)), face), 'x', coverFront - 3, coverFront + 1, { chamferStart: 1 }))
   // Neck for the oil filler cap
-  const neck = moved(tube('y', 15, 19.5, 396, 424, 0.8, (_, n) => (n.y > 0.8 ? 1 : 0), 48), -229, 0, -52)
+  const neck = moved(tube('y', 15, 19.5, 396, 469, 0.8, (_, n) => (n.y > 0.8 ? 1 : 0), 48), -229, 0, -52)
   solids.push(neck)
   // Filter housing and the webs that carry it
   const length = filter.length
@@ -67,7 +67,7 @@ export function buildCover(): BufferGeometry {
   // Boss for the belt tensioner
   solids.push(moved(rod('x', 11, coverFront + 1, coverFront + 22, 1, 0, 40), 0, 196, 8))
   const arm = moved(rod('x', 4.55, coverFront - 6, coverFront + 19, 0, 1, 28), 0, 196, 8)
-  const filler = moved(rod('y', 15, 380, 440, 0, 1, 48), -229, 0, -52)
+  const filler = moved(rod('y', 15, 380, 480, 0, 1, 48), -229, 0, -52)
   return combine(solids.map((g) => drill(g, filler, arm)))
 }
 
@@ -84,8 +84,8 @@ export function buildCoverBolts(): BufferGeometry {
 export function buildFillerCap(): BufferGeometry {
   return moved(
     combine([
-      revolve([[0, 424.1], [14.6, 410], [14.8, 424.1], [24, 424.1], [25, 425], [25, 433], [23, 435], [0, 435]].slice(0) as Point[], 'y', { segments: 48 }),
-      extrude(trace(box(-20, 20, -4, 4, 2), [-25, 25, -10, 10], 0.6), 'y', 434, 442, { chamferEnd: 1 }),
+      revolve([[0, 469.1], [14.6, 455], [14.8, 469.1], [24, 469.1], [25, 470], [25, 478], [23, 480], [0, 480]].slice(0) as Point[], 'y', { segments: 48 }),
+      extrude(trace(box(-20, 20, -4, 4, 2), [-25, 25, -10, 10], 0.6), 'y', 479, 487, { chamferEnd: 1 }),
     ]),
     -229, 0, -52,
   )

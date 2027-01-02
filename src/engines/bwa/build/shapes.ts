@@ -1,3 +1,4 @@
+import { fourDress } from '../../fours/dress'
 import type { BufferGeometry } from 'three'
 import { box, circle, blend, trace, type Point } from '../../../core/geometry/outline'
 import { bore } from '../../../core/geometry/pipe'
@@ -60,7 +61,7 @@ const spec: CoreSpec = {
     frontPins: [...flangeScrews, ...pumpScrews, ...lowPosts].map(([z, y]): [number, number, number] => [z, y, 3.05]).concat([[92, 44, 5.05], [railPivot[0], railPivot[1], 4.05]]),
     pocket: { z: 58, y: 127, r: 30, depth: 17 },
     bosses: {
-      intake: [[-150, 70, 112, 11], [-150, 4, 112, 11], [-96, 70, 112, 11], [-96, 4, 112, 11], [-52, 40, 12], ...knockBosses.map(([x, y, face]): [number, number, number, number] => [x, y, face, 11]), [-44, -36, 8, 8.5], [148, 60, 16]],
+      intake: [[-150, 70, 112, 11], [-150, 4, 112, 11], [-96, 70, 112, 11], [-96, 4, 112, 11], [-52, 40, 112, 10.5], ...knockBosses.map(([x, y, face]): [number, number, number, number] => [x, y, face, 11]), [-44, -36, 8, 8.5], [148, 60, 16]],
       exhaust: [[-132, 96, 16], [-44, 120, 16], [44, 96, 16], [132, 60, 16], [-88, 20, 10], [0, 20, 10], [88, 20, 10], [-44, -36, 8, 8.5], [44, -36, 8, 8.5]],
     },
     lowThreads: unitThreads,
@@ -97,6 +98,10 @@ const camCover = () => head.cover(frameTop, coverScrews,
   coverStuds.map(([x, z]) => moved(rod('y', 7, y0 + 0.03, L.camY + 30, 0.8, (_, n) => (n.y > 0.8 ? 1 : 0), 32), x, 0, z)),
   [moved(rod('y', 14.2, y0 - 5, y0 + 80, 0, 0, 44), n205.x, 0, n205.z), extrude(trace(box(X.pumpCam - 22.6, X.pumpCam + 20.6, 32.4, 120, 2), [130, 200, 20, 130]), 'y', y0 - 5, y0 + 80)])
 
+/** Where the tube of the dipstick goes into the block */
+const dipFoot = [-52, 40, 112.7] as const
+const D = fourDress(L, { plug: L.camY + frameTop + 38.1, end: 252, foot: dipFoot, before: [[-58, 62, 138], [-72, 110, 168], [-79, 160, 214]], pressure: [130, 92, 245.2] })
+
 export const builders = {
   ...core,
   // ------------------------------------------------------------ timing
@@ -131,6 +136,7 @@ export const builders = {
   // ------------------------------------------------------------ ignition and sensors
   sparkPlug: () => spark().metal, sparkPlugCeramic: () => spark().ceramic, coil: R.coil, n205Valve: () => n205Shapes().valve, n205Coil: () => n205Shapes().coil, g40: R.g40,
   knockOne: () => knock(0), knockTwo: () => knock(1), senderRing: N.senderRing, g28: N.g28, g62: R.g62, vacuumBody: R.vacuumBody, vacuumRotor: R.vacuumRotor, vacuumBolts: R.vacuumBolts,
+  ...D,
 } satisfies Record<string, () => BufferGeometry>
 
 export type ShapeName = keyof typeof builders

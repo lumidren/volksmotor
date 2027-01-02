@@ -1,11 +1,16 @@
-import { Matrix4 } from 'three'
+import { Matrix4, type BufferGeometry, type Vector3 } from 'three'
 import { bolt } from '../../core/geometry/bolt'
-import { bar, blend, box, circle, circleLoop, cut, trace, withHoles, type Point } from '../../core/geometry/outline'
-import { aim, bore, pipe, plug, solidPipe, type Spot } from '../../core/geometry/pipe'
+import { bar, blend, box, circle, circleLoop, cut, grow, overlap, trace, withHoles, type Point } from '../../core/geometry/outline'
+import { letters } from '../../core/geometry/letters'
+import { aim, bore, duct, pipe, plug, solidPipe, type Spot } from '../../core/geometry/pipe'
 import { combine, drill, extrude, moved, revolve, rod, set, tube, weld } from '../../core/geometry/solid'
 import type { Vr } from './layout'
 import type { VrPorts } from './ports'
 
+const smooth = (a: number, b: number, v: number) => {
+  const t = Math.min(1, Math.max(0, (v - a) / (b - a)))
+  return t * t * (3 - 2 * t)
+}
 type Screws = readonly (readonly [number, number, number])[]
 /** Middle lines and places of everything that air and exhaust gas pass through. `lift` raises the rear chamber above the coils. */
 export function vrAirways(L: Vr, P: VrPorts, lift = 0) {
@@ -36,7 +41,7 @@ export function vrAirways(L: Vr, P: VrPorts, lift = 0) {
 export type VrAirways = ReturnType<typeof vrAirways>
 
 /** Overhead intake manifold with two ways of different length, throttle, and the exhaust side. */
-export function vrAir(L: Vr, P: VrPorts, W: VrAirways, screws: Readonly<Record<'intake' | 'exhaust', Screws>>, change: 'barrel' | 'flaps' = 'barrel') {
+export function vrAir(L: Vr, P: VrPorts, W: VrAirways, screws: Readonly<Record<'intake' | 'exhaust', Screws>>, change: 'barrel' | 'flaps' = 'barrel', name = 'V6') {
   const fi = P.flange.intake
   const fe = P.flange.exhaust
   const low = L.headBottom
@@ -46,15 +51,40 @@ export function vrAir(L: Vr, P: VrPorts, W: VrAirways, screws: Readonly<Record<'
   const outBore = (x: number, r: number) => bar([x - fe.half, fe.y], [x + fe.half, fe.y], r)
   const { plenum: N, power: Q, flap: K, throttle: T } = W
   const flaps = change === 'flaps'
-  const manifold = () => drill(weld([
+  /** Ducts: wide where they wrap around the front, so that they nearly touch, and narrower over the coils */
+  const ductAt = (less: number) => (at: Vector3): [number, number, number] => {
+    const over = smooth(70, 34, at.z) * smooth(L.camY, L.camY + 60, at.y)
+    const low = smooth(300, 236, at.y)
+    const w = 30.6 - 9 * over - 6.4 * low
+    return [w - less, 20.5 - 1.5 * low - less, 13 - 2 * over - less * 0.6]
+  }
+  /** Rear chamber: a round tank that runs out into the ducts */
+  const tank = blend(14, circle(N.z, N.y, N.r), bar([N.z + 14, N.y + 8], [N.z + 42, N.y + 13], 23))
+  const tankArea = [-160, 30, N.y - 70, N.y + 70] as const
+  // Panel with the name, across all ducts
+  const ridge: Point[] = [[40, N.y + 20], [92, N.y + 18], [140, N.y + 6.5], [166, N.y - 2]]
+  const thick = (r: number) => blend(2, ...ridge.slice(1).map((p, i) => bar(ridge[i]!, p, r)))
+  const between = (a: number, b: number) => (u: number) => Math.max(a - u, u - b)
+  const sheet = (a: number, b: number, from: number, to: number) => overlap(cut(thick(to), thick(from)), between(a, b), (_, v) => N.y + 10 - v)
+  const sheetArea = [30, 190, N.y - 10, N.y + 60] as const
+  const lean = Math.atan2(ridge[1]![1] - ridge[2]![1], ridge[2]![0] - ridge[1]![0])
+  const middle: Point = [(ridge[1]![0] + ridge[2]![0]) / 2, (ridge[1]![1] + ridge[2]![1]) / 2]
+  const onPanel = (g: BufferGeometry, out: number) => g.applyMatrix4(new Matrix4().makeRotationX(lean - Math.PI / 2)).translate(0, middle[1] + out * Math.cos(lean), middle[0] + out * Math.sin(lean))
+  const panel = () => [
+    extrude(trace(sheet(44, 158, 15, 25.5), sheetArea), 'x', -187, 187, { chamferStart: 1.5, chamferEnd: 1.5 }),
+    onPanel(extrude(trace(letters(name, 26, 4.6).shape, [-150, 150, -30, 30], 0.6), 'z', 0, 3.4, { chamferEnd: 0.5 }), 22.9),
+  ]
+  /** Dark field around the letters */
+  const field = () => onPanel(extrude(trace(box(-164, 164, -23, 23, 7), [-180, 180, -40, 40]), 'z', 0, 20, { finish: 1 }), 23.5)
+  const manifold = () => combine([drill(weld([
     extrude(trace(blend(7, ...xs.map((x) => inBore(x, fi.r + 6)), ...screws.intake.map(([x, u]) => circle(x, low + u, 8)), bar([xs[0]! - 15, fi.y], [xs[5]! + 15, fi.y], 7)), plan), 'z', fi.z + 1.05, fi.z + 11, { chamferEnd: 1, finish: (p, n) => (n.z < -0.8 && p.z < fi.z + 2 ? 1 : 0) }),
-    ...xs.map((x) => extrude(trace(inBore(x, fi.r + 3.6), plan), 'z', fi.z + 10, fi.z + 22)), ...L.cylinders.map((c) => solidPipe(W.inlet(c), 19, 28)),
-    moved(rod('x', N.r, N.from, N.to, 5, 0, 64), 0, N.y, N.z), moved(rod('x', Q.r, Q.from, Q.to, 4, 0, 48), 0, Q.y, Q.z), ...xs.map((x) => solidPipe([[x, Q.y, Q.z], [x, Q.y + 1, Q.z + 30]], 16, 24)),
-    ...[-160, -95, -30, 35, 100, 165].map((x) => moved(rod('x', N.r + 3, x - 1.6, x + 1.6, 1, 0, 56), 0, N.y, N.z)), moved(rod('x', T.r + 17.5, N.to - 6, N.to + 8, 1, (_, n) => (n.x > 0.8 ? 1 : 0), 64), 0, T.y, T.z),
+    ...xs.map((x) => extrude(trace(inBore(x, fi.r + 3.6), plan), 'z', fi.z + 10, fi.z + 22)), ...L.cylinders.map((c) => duct(W.inlet(c), ductAt(0), { steps: 44 })),
+    extrude(trace(tank, tankArea), 'x', N.from, N.to, { chamferStart: 4, chamferEnd: 4 }), panel()[0]!, moved(rod('x', Q.r, Q.from, Q.to, 4, 0, 48), 0, Q.y, Q.z), ...xs.map((x) => solidPipe([[x, Q.y, Q.z], [x, Q.y + 1, Q.z + 30]], 16, 24)),
+    moved(rod('x', T.r + 17.5, N.to - 6, N.to + 8, 1, (_, n) => (n.x > 0.8 ? 1 : 0), 64), 0, T.y, T.z),
     moved(rod('x', 13, N.from - 5, N.from + 8, 0.8, 0, 40), 0, N.y + 6, N.z), ...(flaps ? [moved(rod('x', 6.5, Q.from, xs[5]! + 20, 0.8, (_, n) => (n.x < -0.8 ? 1 : 0), 36), 0, K.y, K.z)] : []),
-  ]), ...xs.map((x) => extrude(trace(inBore(x, fi.r), plan), 'z', fi.z - 4, fi.z + 23)), ...L.cylinders.map((c) => bore(W.inlet(c), 15.6, 4, 26)), moved(rod('x', N.r - 3.6, N.from + 4, N.to - 4, 3, 0, 60), 0, N.y, N.z), moved(rod('x', T.r, N.to - 10, N.to + 12, 0, 0, 64), 0, T.y, T.z),
+  ]), field(), ...xs.map((x) => extrude(trace(inBore(x, fi.r), plan), 'z', fi.z - 4, fi.z + 23)), ...L.cylinders.map((c) => duct(W.inlet(c), ductAt(3.4), { steps: 44, beyond: 4 })), extrude(trace(grow(tank, -3.6), tankArea), 'x', N.from + 4, N.to - 4), moved(rod('x', T.r, N.to - 10, N.to + 12, 0, 0, 64), 0, T.y, T.z),
   moved(rod('x', Q.r - 3.4, Q.from + 4, flaps ? Q.to - 4 : Q.to + 10, 0, 0, 48), 0, Q.y, Q.z), ...(flaps ? [moved(rod('x', K.r + 0.05, Q.from - 10, xs[5]! + 16, 0, 1, 28), 0, K.y, K.z)] : []), ...xs.map((x) => bore([[x, Q.y, Q.z], [x, Q.y + 1, Q.z + 34]], 12.4, 1, 24)), moved(rod('x', 8.05, N.from - 12, N.from + 12, 0, 1, 32), 0, N.y + 6, N.z),
-  ...screws.intake.map(([x, u]) => moved(revolve([[0, fi.z - 4], [3.4, fi.z - 4], [3.4, fi.z + 11], [7.5, fi.z + 11], [7.5, fi.z + 120], [0, fi.z + 120]], 'z', { segments: 28, finish: 1 }), x, low + u, 0)), ...corners.map(([z, y]) => moved(rod('x', 2.95, N.to - 5, N.to + 12, 0, 1, 20), 0, y, z)))
+  ...screws.intake.map(([x, u]) => moved(revolve([[0, fi.z - 4], [3.4, fi.z - 4], [3.4, fi.z + 11], [7.5, fi.z + 11], [7.5, fi.z + 120], [0, fi.z + 120]], 'z', { segments: 28, finish: 1 }), x, low + u, 0)), ...corners.map(([z, y]) => moved(rod('x', 2.95, N.to - 5, N.to + 12, 0, 1, 20), 0, y, z))), panel()[1]!])
   const corners: Point[] = [0.785, 2.356, 3.927, 5.498].map((a) => [T.z + 43.5 * Math.sin(a), T.y + 43.5 * Math.cos(a)])
   const gasket = () => extrude(trace(cut(blend(6, ...xs.map((x) => inBore(x, fi.r + 5))), ...xs.map((x) => inBore(x, fi.r + 0.5)), ...screws.intake.map(([x, u]) => circle(x, low + u, 3.6))), plan), 'z', fi.z + 0.05, fi.z + 1)
   const manifoldScrews = () => set(screws.intake.map(([x, u]) => moved(bolt({ thread: 6, length: 30, head: 8, headHeight: 5.5, flange: 13 }).applyMatrix4(new Matrix4().makeRotationX(-Math.PI / 2)), x, low + u, fi.z + 11.05)))
@@ -64,14 +94,14 @@ export function vrAir(L: Vr, P: VrPorts, W: VrAirways, screws: Readonly<Record<'
   const flapShaft = () => combine([rod('x', K.r, Q.from - 18, xs[5]! + 15, 0.4, 1, 24), ...xs.map((x) => moved(revolve([[0, -0.9], [12.1, -0.9], [12.1, 0.9], [0, 0.9]], 'z', { segments: 48, finish: 0.4 }), x, 0, 0))])
   /** Vacuum motor at the end of the flap shaft */
   const flapMotor = () => combine([
-    moved(extrude(withHoles(trace(blend(3, circle(0, 0, 7), bar([0, 0], [0, -16], 4)), [-20, 20, -30, 20], 0.5), [circleLoop(0, 0, K.r + 0.05, 24)]), 'x', Q.from - 16, Q.from - 12, { chamferEnd: 0.6, finish: 0.5 }), 0, K.y, K.z), moved(rod('x', 2.6, Q.from - 28, Q.from - 15, 0.4, 1, 18), 0, K.y - 16, K.z),
-    solidPipe([[Q.from - 25, K.y - 16, K.z], [Q.from - 25, K.y - 16, K.z - 22]], 2, 14, 1), aim(revolve([[0, 0], [9, 0], [20, 5], [22, 9], [22, 15], [18, 22], [0, 26]], 'y', { segments: 52 }), [Q.from - 25, K.y - 16, K.z - 22], [Q.from - 25, K.y - 16, K.z - 90]),
+    moved(extrude(withHoles(trace(blend(3, circle(0, 0, 7), bar([0, 0], [0, -16], 4)), [-20, 20, -30, 20], 0.5), [circleLoop(0, 0, K.r + 0.05, 24)]), 'x', Q.from - 16, Q.from - 12, { chamferEnd: 0.6, finish: 0.5 }), 0, K.y, K.z), moved(rod('x', 2.6, Q.from - 37, Q.from - 15, 0.4, 1, 18), 0, K.y - 16, K.z),
+    solidPipe([[Q.from - 34, K.y - 16, K.z], [Q.from - 34, K.y - 16, K.z - 22]], 2, 14, 1), aim(revolve([[0, 0], [9, 0], [20, 5], [22, 9], [22, 15], [18, 22], [0, 26]], 'y', { segments: 52 }), [Q.from - 34, K.y - 16, K.z - 22], [Q.from - 34, K.y - 16, K.z - 90]),
   ])
   /** Vacuum motor at the end of the barrel */
   const motor = () => combine([
     moved(drill(rod('x', Q.r - 0.5, Q.to + 0.05, Q.to + 6, 0.8, 0, 48), rod('x', 4.1, Q.to - 5, Q.to + 20, 0, 1, 24)), 0, Q.y, Q.z), moved(extrude(trace(blend(3, circle(0, 0, 7), bar([0, 0], [0, -16], 4)), [-20, 20, -30, 20], 0.5), 'x', Q.to + 16.1, Q.to + 20, { chamferEnd: 0.6, finish: 0.5 }), 0, Q.y, Q.z),
-    solidPipe([[Q.to + 22, Q.y - 16, Q.z], [Q.to + 22, Q.y - 16, Q.z + 26]], 2, 14, 1), moved(rod('x', 2.6, Q.to + 18, Q.to + 25, 0.4, 1, 18), 0, Q.y - 16, Q.z),
-    aim(revolve([[0, 0], [9, 0], [20, 5], [22, 9], [22, 15], [18, 22], [0, 26]], 'y', { segments: 52 }), [Q.to + 22, Q.y - 16, Q.z + 26], [Q.to + 22, Q.y - 16, Q.z + 90]),
+    solidPipe([[Q.to + 31, Q.y - 16, Q.z], [Q.to + 31, Q.y - 16, Q.z + 26]], 2, 14, 1), moved(rod('x', 2.6, Q.to + 18, Q.to + 34, 0.4, 1, 18), 0, Q.y - 16, Q.z),
+    aim(revolve([[0, 0], [9, 0], [20, 5], [22, 9], [22, 15], [18, 22], [0, 26]], 'y', { segments: 52 }), [Q.to + 31, Q.y - 16, Q.z + 26], [Q.to + 31, Q.y - 16, Q.z + 90]),
   ])
   const airSender = () => {
     const x = N.from - 5.05

@@ -11,7 +11,7 @@ export const vrTouching: Touching = [
   [/^fuel-(rail-)?line$/, /^fuel-(pump|rail-(near|far))$/, 'pipe ends are screwed into their seats'],
   [/^coolant-hoses$/, /^(coolant-pipe|thermostat-housing|cylinder-block)$/, 'hoses are pushed over their pipes'],
   [/^intake-pipe$/, /^throttle-body$/, 'the hose is pushed over the throttle'],
-  [/^ribbed-belt$/, /pulley$|roller$|idler$|alternator-rotor/, 'the belt runs on its wheels'],
+  [/^ribbed-belt$/, /pulley$|roller$|idler$|alternator-rotor|compressor-clutch/, 'the belt runs on its wheels'],
 ]
 /** What a part moves with. */
 export const vrBody = (id: string): string => {
@@ -28,15 +28,16 @@ export const vrBody = (id: string): string => {
   if (/^intermediate-/.test(id) || id === 'oil-pump-drive-gear') return 'intermediate shaft'
   if (/^(oil-pump-drive-shaft|oil-pump-gear-1|oil-pump-inner-rotor)$/.test(id)) return id === 'oil-pump-inner-rotor' ? 'intermediate shaft' : 'oil pump shaft'
   if (/^coolant-pump-(pulley|impeller)/.test(id)) return 'coolant pump shaft'
-  if (/^(oil-pump-(gear-2|outer-rotor)|alternator-rotor|ribbed-belt-(roller|idler)|thermostat(-spring)?|cam-chain|primary-chain|throttle-plate|intake-barrel|fuel-pump-(tappet|plunger|spring|shaft|sprocket))$/.test(id)) return id
+  if (/^(oil-pump-(gear-2|outer-rotor)|alternator-rotor|ac-compressor-clutch|ribbed-belt-(roller|idler)|thermostat(-spring)?|cam-chain|primary-chain|throttle-plate|intake-barrel|fuel-pump-(tappet|plunger|spring|shaft|sprocket))$/.test(id)) return id
   return 'block'
 }
 
 /** What slides or presses on something else on its way off: what moves, what it touches, and why. */
 export const vrSliding: readonly (readonly [RegExp, RegExp, string])[] = [
   [/(bolts?|nuts|screws?|pin|plug)(-\d)?$/, /^(cylinder-(block|head)|sump|exhaust-manifold-\d|oil-pump-housing|crankshaft|control-housing|intermediate-shaft|alternator-bracket|inlet-camshaft|exhaust-camshaft|coolant-pump-impeller|intake-manifold|oil-filter-holder|oil-pump-inner-rotor|fuel-rail-(near|far)|fuel-pump)$/, 'threads and bolt holes'],
-  [/^ribbed-belt$/, /(pulley|roller|rotor|idler)$/, 'the belt lies on its wheels'],
-  [/-(roller|pulley|idler|rotor)$/, /^ribbed-belt$/, 'the belt lies on its wheels'],
+  [/^wiring-/, /./, 'cables bend, and each connector is pulled off its own plug'],
+  [/^ribbed-belt$/, /(pulley|roller|rotor|idler|clutch)$/, 'the belt lies on its wheels'],
+  [/-(roller|pulley|idler|rotor|clutch)$/, /^ribbed-belt$/, 'the belt lies on its wheels'],
   [/-adjuster-(housing|rotor)$/, /-adjuster-(housing|rotor)$/, 'vanes in their chambers'],
   [/-chain$/, /sprockets?$|-adjuster-housing$|-rail$|^crankshaft$/, 'the chain comes off over the teeth'],
   [/-chain-(guide-|top-)?rail$/, /-chain$/, 'rails lie against their chain'],

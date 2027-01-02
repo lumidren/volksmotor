@@ -20,43 +20,58 @@ export interface Surface {
   machined: Look
   /** Colour of a cut face */
   cut: string
+  /** Dirt, rust or heat marks: their colour and how much of them. They gather in the corners */
+  stain?: readonly [string, number]
 }
 
 const surfaces = {
   castAluminium: {
-    raw: { colour: '#a3a7aa', metal: 0.62, rough: 0.5, grain: 1.0 },
+    raw: { colour: '#9a9b9a', metal: 0.72, rough: 0.5, grain: 1.0 },
     machined: { colour: '#bcc0c3', metal: 0.96, rough: 0.36, grain: 0.35 },
     cut: '#b9bec3',
+    stain: ['#2f2a24', 0.62],
   },
   pistonAluminium: {
     raw: { colour: '#b4b2ad', metal: 0.8, rough: 0.52, grain: 0.6 },
     machined: { colour: '#d6d5d1', metal: 0.95, rough: 0.3, grain: 0.3 },
     cut: '#d8d3c6',
   },
+  /** Iron of an exhaust manifold: the heat burns it brown */
+  hotIron: {
+    raw: { colour: '#5d4d43', metal: 0.5, rough: 0.72, grain: 1.1 },
+    machined: { colour: '#8b8580', metal: 0.85, rough: 0.42, grain: 0.2 },
+    cut: '#696e73',
+    stain: ['#40281a', 0.95],
+  },
   forgedSteel: {
     raw: { colour: '#5d5c5b', metal: 0.85, rough: 0.55, grain: 0.75 },
     machined: { colour: '#e3e5e8', metal: 1, rough: 0.12, grain: 0.05 },
     cut: '#7d858e',
+    stain: ['#2b211a', 0.4],
   },
   rodSteel: {
     raw: { colour: '#77736e', metal: 0.88, rough: 0.48, grain: 0.7 },
     machined: { colour: '#d4d6d8', metal: 1, rough: 0.22, grain: 0.1 },
     cut: '#8f8a82',
+    stain: ['#2e2620', 0.35],
   },
   castIron: {
-    raw: { colour: '#6a6b6c', metal: 0.7, rough: 0.66, grain: 0.95 },
+    raw: { colour: '#555657', metal: 0.7, rough: 0.62, grain: 1.0 },
     machined: { colour: '#b6b9bb', metal: 0.95, rough: 0.3, grain: 0.16 },
     cut: '#696e73',
+    stain: ['#2b211a', 0.7],
   },
   polishedSteel: {
     raw: { colour: '#c4c7ca', metal: 1, rough: 0.25, grain: 0.1 },
     machined: { colour: '#e6e8ea', metal: 1, rough: 0.14, grain: 0.04 },
     cut: '#9ba3ab',
+    stain: ['#3a342c', 0.3],
   },
   boltSteel: {
     raw: { colour: '#4a4b4d', metal: 0.85, rough: 0.42, grain: 0.2 },
     machined: { colour: '#55565a', metal: 0.9, rough: 0.36, grain: 0.12 },
     cut: '#5f656c',
+    stain: ['#4a2f1e', 0.45],
   },
   bearingMetal: {
     raw: { colour: '#b5a58c', metal: 0.9, rough: 0.4, grain: 0.1 },
@@ -67,6 +82,7 @@ const surfaces = {
     raw: { colour: '#3f4144', metal: 0.9, rough: 0.34, grain: 0.1 },
     machined: { colour: '#85888c', metal: 0.95, rough: 0.28, grain: 0.06 },
     cut: '#6b7177',
+    stain: ['#1d1a16', 0.4],
   },
   springSteel: {
     raw: { colour: '#6e7378', metal: 0.95, rough: 0.3, grain: 0.06 },
@@ -83,6 +99,24 @@ const surfaces = {
     machined: { colour: '#54575b', metal: 0.2, rough: 0.62, grain: 0.1 },
     cut: '#3a3c40',
   },
+  /** Plastic painted silver. Where it has no paint it is black. */
+  paintedPlastic: {
+    raw: { colour: '#b4b7ba', metal: 0.55, rough: 0.4, grain: 0.1 },
+    machined: { colour: '#1d1f22', metal: 0, rough: 0.55, grain: 0.15 },
+    cut: '#3a3c40',
+    stain: ['#3d3932', 0.35],
+  },
+  /** Engine cover: black with a fine texture, and silver paint */
+  coverPlastic: {
+    raw: { colour: '#1b1d20', metal: 0, rough: 0.56, grain: 0.3 },
+    machined: { colour: '#b9bcbf', metal: 0.55, rough: 0.36, grain: 0.06 },
+    cut: '#3a3c40',
+  },
+  orangePlastic: {
+    raw: { colour: '#e8590c', metal: 0, rough: 0.45, grain: 0.06 },
+    machined: { colour: '#e8590c', metal: 0, rough: 0.4, grain: 0.05 },
+    cut: '#c84a08',
+  },
   railPlastic: {
     raw: { colour: '#3b3327', metal: 0, rough: 0.5, grain: 0.25 },
     machined: { colour: '#54493a', metal: 0, rough: 0.34, grain: 0.1 },
@@ -92,6 +126,7 @@ const surfaces = {
     raw: { colour: '#5e6a72', metal: 0.75, rough: 0.45, grain: 0.08 },
     machined: { colour: '#7b8790', metal: 0.85, rough: 0.35, grain: 0.05 },
     cut: '#4f6b7a',
+    stain: ['#2b241d', 0.4],
   },
   rubber: {
     raw: { colour: '#151617', metal: 0, rough: 0.78, grain: 0.25 },
@@ -102,16 +137,19 @@ const surfaces = {
     raw: { colour: '#a8683f', metal: 0.95, rough: 0.36, grain: 0.1 },
     machined: { colour: '#c78355', metal: 1, rough: 0.24, grain: 0.05 },
     cut: '#c07a4c',
+    stain: ['#3b2415', 0.5],
   },
   brass: {
     raw: { colour: '#9c8350', metal: 0.9, rough: 0.36, grain: 0.1 },
     machined: { colour: '#c9b07a', metal: 1, rough: 0.22, grain: 0.05 },
     cut: '#bfa266',
+    stain: ['#3f2f14', 0.4],
   },
   exhaustSteel: {
-    raw: { colour: '#8d8378', metal: 0.9, rough: 0.42, grain: 0.2 },
+    raw: { colour: '#8f857a', metal: 0.92, rough: 0.38, grain: 0.2 },
     machined: { colour: '#a79d92', metal: 0.95, rough: 0.34, grain: 0.1 },
     cut: '#8d857c',
+    stain: ['#5c3c22', 0.8],
   },
   ceramic: {
     raw: { colour: '#b9ab93', metal: 0, rough: 0.8, grain: 0.3 },
@@ -203,7 +241,7 @@ export function material(name: SurfaceName, clipped = false): MeshStandardMateri
   const known = cache.get(key)
   if (known) return known
   grain ??= noiseTexture()
-  const { raw, machined } = surfaces[name]
+  const { raw, machined, stain = ['#000000', 0] }: Surface = surfaces[name]
   const result = new MeshStandardMaterial({ color: '#ffffff', metalness: 1, roughness: 1 })
   result.name = name
   if (clipped) {
@@ -217,6 +255,7 @@ export function material(name: SurfaceName, clipped = false): MeshStandardMateri
     colourMachined: { value: new Color(machined.colour) },
     lookRaw: { value: [raw.metal, raw.rough, raw.grain * 0.15] },
     lookMachined: { value: [machined.metal, machined.rough, machined.grain * 0.4] },
+    stainColour: { value: new Color(stain[0]) }, stainAmount: { value: stain[1] },
     shadeMap: shading.map, shadeMin: shading.min, shadeSize: shading.size, shadeReach: shading.reach, shadeStrength: shading.strength,
   }
   result.onBeforeCompile = (shader, renderer) => {
@@ -236,7 +275,14 @@ export function material(name: SurfaceName, clipped = false): MeshStandardMateri
         varying vec3 vLocal, vLocalNormal, vPlace;
         uniform mediump sampler3D shadeMap;
         uniform vec3 shadeMin, shadeSize;
-        uniform float shadeReach, shadeStrength;
+        uniform float shadeReach, shadeStrength, stainAmount;
+        uniform vec3 stainColour;
+        // How open the place is, a little in front of the surface, where the map knows it
+        float openness(vec3 n) {
+          if (shadeStrength <= 0.0) return 1.0;
+          vec3 out3 = inverseTransformDirection(normalize(n), viewMatrix) * (gl_FrontFacing ? 1.0 : -1.0);
+          return texture(shadeMap, (vPlace + out3 * shadeReach * 1.1 - shadeMin) / shadeSize).r;
+        }
         uniform mat3 normalMatrix;
         // Height in x, slope along the three axes in yzw
         vec4 across(vec3 p, vec3 w) {
@@ -253,11 +299,12 @@ export function material(name: SurfaceName, clipped = false): MeshStandardMateri
       .replace(
         '#include <color_fragment>',
         `#include <color_fragment>
+        float open = openness(vNormal);
         #ifdef PLAIN
         float machined = min(vFinish, 1.0);
         vec3 look = mix(lookRaw, lookMachined, machined);
         diffuseColor.rgb = mix(colourRaw, colourMachined, machined);
-        float fine = 0.5, marks = 0.5;
+        float fine = 0.5, marks = 0.5, patchy = 0.5;
         #else
         vec3 side = pow(abs(normalize(vLocalNormal)), vec3(6.0));
         side /= side.x + side.y + side.z;
@@ -277,10 +324,14 @@ export function material(name: SurfaceName, clipped = false): MeshStandardMateri
         vec3 toolSlope = turnedFace ? near.yzw * stretch / 0.085 : vec3(0.0);
         vec3 look = mix(lookRaw, lookMachined, machined);
         diffuseColor.rgb = mix(colourRaw * (0.86 + 0.28 * large.x), colourMachined * (0.95 + 0.1 * marks), machined);
-        #endif`,
+        float patchy = large.x;
+        #endif
+        // Dirt and rust sit in the corners and in patches, and much less on machined faces
+        float stained = clamp((1.15 * (1.0 - open) + 0.5 * smoothstep(0.4, 0.85, patchy)) * stainAmount * (1.0 - 0.65 * machined), 0.0, 0.92);
+        diffuseColor.rgb = mix(diffuseColor.rgb, stainColour, stained);`,
       )
-      .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = clamp(look.y * mix(0.86 + 0.3 * fine, 0.8 + 0.4 * marks, machined), 0.05, 1.0);')
-      .replace('#include <metalnessmap_fragment>', 'float metalnessFactor = look.x;')
+      .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = clamp(look.y * mix(0.86 + 0.3 * fine, 0.8 + 0.4 * marks, machined) + 0.22 * stained, 0.05, 1.0);')
+      .replace('#include <metalnessmap_fragment>', 'float metalnessFactor = look.x * (1.0 - 0.75 * stained);')
       .replace(
         '#include <normal_fragment_maps>',
         `#include <normal_fragment_maps>
@@ -291,11 +342,7 @@ export function material(name: SurfaceName, clipped = false): MeshStandardMateri
       .replace(
         '#include <aomap_fragment>',
         `if (shadeStrength > 0.0) {
-          // A little in front of the surface, where the map knows how open the room is
-          vec3 out3 = inverseTransformDirection(normalize(vNormal), viewMatrix) * (gl_FrontFacing ? 1.0 : -1.0);
-          float open = texture(shadeMap, (vPlace + out3 * shadeReach * 1.1 - shadeMin) / shadeSize).r;
-          open = pow(open, 1.4);
-          float dim = mix(1.0, open, shadeStrength);
+          float dim = mix(1.0, pow(open, 1.6), shadeStrength);
           reflectedLight.indirectDiffuse *= dim;
           reflectedLight.indirectSpecular *= dim * mix(1.0, dim, 0.4);
           float shy = mix(1.0, dim, 0.55);

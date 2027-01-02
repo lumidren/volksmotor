@@ -33,6 +33,10 @@ export function vrRemoval(L: Vr, own: { shaft: string; manifold?: Row[1]; boltNe
     ]
   })
   const rows: Row[] = [
+    // Dipstick and cables
+    ['dipstick', up, 'dipstick-tube'],
+    ['dipstick-tube', front, block, ['dipstick']],
+    ['wiring-front', front, block, ['dipstick-tube']],
     // Intake
     ['intake-pipe', gearbox, 'throttle-body'],
     ['throttle-screws', gearbox, 'throttle-body', ['intake-pipe']],
@@ -42,17 +46,21 @@ export function vrRemoval(L: Vr, own: { shaft: string; manifold?: Row[1]; boltNe
     ['sensor-g42', pulley, 'intake-manifold'],
     ...own.first,
     ['intake-manifold-screws', front, 'intake-manifold'],
-    ['intake-manifold', own.manifold ?? upFront, head, ['intake-manifold-screws', 'throttle-body']],
+    ['intake-manifold', own.manifold ?? upFront, head, ['intake-manifold-screws', 'throttle-body', 'dipstick', 'dipstick-tube']],
     ['intake-manifold-gasket', front, head, ['intake-manifold']],
     ...own.fuel,
     // Top
     ['oil-filler-cap', up, 'cylinder-head-cover', ['intake-manifold']],
-    ['ignition-coil-#', plug, 'cylinder-head-cover', ['intake-manifold']],
+    ['wiring-rear', [0.8, 0.6, 0], 'cylinder-head-cover', ['intake-manifold']],
+    ['ignition-coil-#', plug, 'cylinder-head-cover', ['intake-manifold', 'wiring-rear']],
     ['spark-plug-insulator-#', plug, 'spark-plug-#', ['ignition-coil-#']],
     ['spark-plug-#', plug, head, ['ignition-coil-#', 'spark-plug-insulator-#', 'intake-manifold']],
     // Ribbed belt and alternator
     ['ribbed-belt', pulley, block, ['ribbed-belt-tensioner']],
     ['ribbed-belt-tensioner-bolt', pulley, 'ribbed-belt-tensioner'],
+    ['ac-compressor-clutch', pulley, 'ac-compressor', ['ribbed-belt']],
+    ['ac-compressor-bolts', front, 'ac-compressor'],
+    ['ac-compressor', front, block, ['ribbed-belt', 'ac-compressor-bolts', 'ac-compressor-clutch']],
     ['ribbed-belt-roller', pulley, 'ribbed-belt-tensioner', ['ribbed-belt-tensioner']],
     ['ribbed-belt-tensioner', pulley, head, ['ribbed-belt-tensioner-bolt']],
     ['ribbed-belt-idler-bolt', pulley, 'ribbed-belt-idler', ['ribbed-belt']],
@@ -63,12 +71,12 @@ export function vrRemoval(L: Vr, own: { shaft: string; manifold?: Row[1]; boltNe
     ['alternator-bracket-bolts', front, 'alternator-bracket', ['alternator']],
     ['alternator-bracket', front, block, ['alternator', 'alternator-bracket-bolts', 'ribbed-belt-idler', 'ribbed-belt']],
     // Oil filter and cooler
-    ['oil-pressure-switch', front, 'oil-filter-holder'],
+    ['oil-pressure-switch', front, 'oil-filter-holder', ['wiring-front']],
     ['oil-filter-cap', down, 'oil-filter-holder'],
     ['oil-filter', down, 'oil-filter-holder', ['oil-filter-cap']],
     ['oil-cooler', front, 'oil-filter-holder'],
     ['oil-filter-holder-bolts', front, 'oil-filter-holder', ['oil-cooler', 'oil-filter', 'oil-filter-cap']],
-    ['oil-filter-holder', front, block, ['oil-filter-holder-bolts', 'oil-cooler']],
+    ['oil-filter-holder', front, block, ['oil-filter-holder-bolts', 'oil-cooler', 'wiring-front', 'dipstick-tube']],
     // Exhaust
     ['lambda-probe-#', probeOut, 'catalyst-1'],
     ['catalyst-bolts-1', down, 'catalyst-1'], ['catalyst-bolts-2', down, 'catalyst-2'],
@@ -97,8 +105,8 @@ export function vrRemoval(L: Vr, own: { shaft: string; manifold?: Row[1]; boltNe
     ['crank-seal-front', pulley, 'front-flange', ['crank-pulley']],
     ['front-flange', pulley, block, ['front-flange-screws', 'crank-pulley']],
     // Sensors
-    ['sensor-g61', front, block], ['sensor-g66', back, block, ['catalyst-1']], ['sensor-g28', front, block],
-    ['sensor-g40', gearbox, 'chain-cover-top'], ['sensor-g163', gearbox, 'chain-cover-top'],
+    ['sensor-g61', front, block, ['wiring-front']], ['sensor-g66', back, block, ['catalyst-1']], ['sensor-g28', front, block, ['wiring-rear']],
+    ['sensor-g40', gearbox, 'chain-cover-top', ['wiring-rear']], ['sensor-g163', gearbox, 'chain-cover-top', ['wiring-rear']],
     // Cover of the head
     ['cylinder-head-cover-screws', up, 'cylinder-head-cover', ['intake-manifold']],
     ['cylinder-head-cover', up, head, ['cylinder-head-cover-screws', 'intake-manifold', ...coils]],
@@ -107,7 +115,7 @@ export function vrRemoval(L: Vr, own: { shaft: string; manifold?: Row[1]; boltNe
     ['flywheel-springs', gearbox, 'flywheel', ['flywheel-second-mass']],
     ['flywheel-bolts', gearbox, 'flywheel', ['flywheel-second-mass']],
     ['flywheel', gearbox, block, ['flywheel-bolts']],
-    ['chain-cover-top-screws', gearbox, 'chain-cover-top', ['flywheel']],
+    ['chain-cover-top-screws', gearbox, 'chain-cover-top', ['flywheel', 'wiring-rear']],
     ['inlet-control-valve', gearbox, 'control-housing'],
     ['exhaust-control-valve', gearbox, 'control-housing'],
     ['chain-cover-top', gearbox, head, ['chain-cover-top-screws', 'cylinder-head-cover', 'inlet-control-valve', 'exhaust-control-valve', 'flywheel']],

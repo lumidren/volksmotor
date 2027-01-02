@@ -25,7 +25,7 @@ export interface Setup {
 /** Builds the 3D view with its controls. Loaded only where WebGL works. */
 export async function mount({ kit, info, host, below, shapes, small }: Setup) {
   const m = await kit.mechanics()
-  const view = new EngineView(host, m.assemble(shapes), m.removal, kit.idle, m.floorY, small, m.flapsClosed)
+  const view = new EngineView(host, m.assemble(shapes), m.removal, kit.idle, m.floorY, small, m.flapsClosed, m.best, m.intake)
   const { stage } = view
   const sound = new Sound(kit.order)
   const flows = new Flows(stage.scene, m.runs, m.opening)

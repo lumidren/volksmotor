@@ -4,6 +4,7 @@ import { blocked, type Sliding } from './checks/removal'
 
 /** Pairs that slide or press on each other on the way out. */
 const sliding: Sliding = [
+  [/^wiring-/, /./, 'cables bend, and each connector is pulled off its own plug'],
   [/(bolts|nuts|screws)(-\d)?$/, /^(cylinder-(block|head)|exhaust-manifold)$/, 'threads and bolt holes'],
   [/^belt$/, /pulley$|^alternator-rotor$/, 'the belt lies in the grooves'],
   [/^cam-adjuster-(housing|rotor)$/, /^cam-adjuster-(housing|rotor)$/, 'vanes in their chambers'],

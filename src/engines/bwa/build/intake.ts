@@ -1,12 +1,18 @@
 import { BufferGeometry } from 'three'
-import { blend, box, circle, cut, grow, join, overlap, polygon, trace, type Outline, type Point } from '../../../core/geometry/outline'
+import { blend, box, circle, cut, grow, join, trace, type Outline, type Point } from '../../../core/geometry/outline'
 import { aim, clip } from '../../../core/geometry/pipe'
 import { combine, drill, extrude, moved, revolve, rod, set, weld } from '../../../core/geometry/solid'
+import { letters } from '../../../core/geometry/letters'
+import { curvedCover, flat } from '../../../core/parts/cover'
 import { coverStuds } from './places'
 import { airHose } from './routes'
 
+const smooth = (a: number, b: number, v: number) => {
+  const t = Math.min(1, Math.max(0, (v - a) / (b - a)))
+  return t * t * (3 - 2 * t)
+}
 // ------------------------------------------------------------ engine cover, which is also the air filter housing
-const lid = { low: 441, high: 487 }
+const lid = { low: 441 }
 const area = [-260, 180, -170, 180] as const
 const edge: Outline = blend(22, box(-206, 117, -118, 128, 34), box(-180, 100, -126, 136, 34))
 const filterRoom = box(-150, 84, -60, 78, 10)
@@ -28,12 +34,22 @@ export function coverBase(): BufferGeometry {
   extrude(trace(box(70, 112, -20, 40, 4), area), 'y', y + 8, y + 30),
   ...coverStuds.map(([x, z]) => moved(rod('y', 5.2, y - 10, y + 10, 0, 0, 24), x, 0, z)))
 }
-/** Plain cover without any badge. */
+const sq = (v: number) => Math.max(0, v) ** 2
+/** Upper shell. It reaches over the whole engine, and bends down at the front. Plain letters, no badge. */
 export function cover(): BufferGeometry {
-  const shell = (by: number, from: number, to: number, chamfer: number) => extrude(trace(grow(edge, by), area), 'y', from, to, { chamferEnd: chamfer })
-  const panel = overlap(polygon([[-196, 2], [107, 2], [107, 60], [-196, 60]], 10), grow(edge, -14))
-  const lines = [-44, -30, -16, 78, 92, 106].map((z) => extrude(trace(box(-180, 94, z - 1.6, z + 1.6, 1.5), area), 'y', lid.high - 1.8, lid.high + 10))
-  return combine([drill(shell(0, lid.low - 10, lid.high, 14), shell(-3.4, lid.low - 30, lid.high - 3.4, 12.5), ...lines, moved(rod('y', 38, lid.low - 40, lid.low + 38, 0, 0, 64), hx, 0, hz)), extrude(trace(panel, area), 'y', lid.high - 2.6, lid.high + 3, { chamferEnd: 2.2, finish: 1 })])
+  const whole = blend(30, box(-214, 196, -132, 140, 36), box(-176, 214, -118, 118, 40), box(-196, 176, -100, 172, 46))
+  const C = curvedCover({
+    edge: whole, area: [-230, 230, -150, 185], wall: 3.2, round: 15,
+    crown: (x, z) => 496 - 0.00014 * sq(Math.abs(x)) - 0.0034 * sq(z - 100) - 0.0016 * sq(-90 - z),
+    rim: (x, z) => 432 + 26 * smooth(108, 128, x) - 0.0016 * sq(z - 120),
+  })
+  const middle = box(-94, 112, -96, 104, 12)
+  const ribs = [-78, -52, -26, 0, 26].map((z) => box(-82, 100, z - 9.5, z + 9.5, 4))
+  return C.join(
+    drill(C.shell([{ shape: cut(grow(middle, 2.4), middle), deep: 2.2 }, ...[-196, 196].flatMap((e) => [-36, 0, 36].map((z) => ({ shape: box(e < 0 ? -180 : 128, e < 0 ? -112 : 180, z - 1.8, z + 1.8, 1.7), deep: 2 })))]), moved(rod('y', 38, lid.low - 60, lid.low + 38, 0, 0, 64), hx, 0, hz)),
+    ...ribs.map((r) => C.skin(r, -1, 2.6)), C.skin(box(-82, 100, 44, 92, 5), -1, 1.4, 1),
+    C.skin(flat(letters('2.0 TFSI', 24, 4).shape, 9, 68), 1, 3),
+  )
 }
 export function airFilter(): BufferGeometry {
   const [x0, x1] = [-146, 80]

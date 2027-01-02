@@ -71,6 +71,9 @@ export function addOutside(shapes: Shapes, add: AddPart, root: Object3D, crank: 
   add('alternator-rotor', shapes.alternatorRotor, 'polishedSteel', 'pulleys', alternatorShaft)
   add('alternator-bracket', shapes.alternatorBracket, 'castAluminium', 'covers')
   add('alternator-bolts', shapes.alternatorBolts, 'boltSteel', 'bolts', root, false)
+  add('wiring-front', shapes.wiringFront, 'rubber', 'rubber')
+  add('dipstick-tube', shapes.dipstickTube, 'boltSteel', 'small-parts')
+  add('dipstick', shapes.dipstick, 'orangePlastic', 'plastic')
   add('belt', shapes.belt, 'rubber', 'rubber')
   add('belt-tensioner', shapes.beltTensionerArm, 'castAluminium', 'covers')
   add('belt-tensioner-bolt', shapes.beltTensionerBolt, 'boltSteel', 'bolts', root, false)
@@ -116,7 +119,7 @@ export function addOutside(shapes: Shapes, add: AddPart, root: Object3D, crank: 
   add('throttle-bolts', shapes.throttleBolts, 'boltSteel', 'bolts', root, false)
   const plate = at(places.throttleShaft.x, places.throttleShaft.y, places.throttleShaft.z)
   add('throttle-plate', shapes.throttlePlate, 'brass', 'brass', plate, false)
-  add('engine-cover', shapes.engineCover, 'blackPlastic', 'engine-cover')
+  add('engine-cover', shapes.engineCover, 'coverPlastic', 'engine-cover')
   add('engine-cover-base', shapes.engineCoverBase, 'blackPlastic', 'plastic')
   add('engine-cover-mounts', shapes.coverMounts, 'rubber', 'rubber', root, false)
   add('air-filter', shapes.airFilter, 'filterPaper', 'paper', root, false)
@@ -141,7 +144,7 @@ export function addOutside(shapes: Shapes, add: AddPart, root: Object3D, crank: 
   add('sensor-g247', shapes.g247, 'brass', 'small-parts')
 
   // ---------------------------------------------------------- exhaust
-  add('exhaust-manifold', shapes.exhaustManifold, 'castIron', 'exhaust')
+  add('exhaust-manifold', shapes.exhaustManifold, 'hotIron', 'exhaust')
   add('exhaust-manifold-nuts', shapes.manifoldNuts, 'copper', 'small-parts', root, false)
   add('catalyst', shapes.catalyst, 'exhaustSteel', 'catalyst')
   add('catalyst-core', shapes.catalystCore, 'ceramic', 'ceramic', root, false)

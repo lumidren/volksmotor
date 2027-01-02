@@ -29,6 +29,10 @@ const steps: [id: string, towards: Removal['towards'], on: string, needs?: strin
   ['engine-cover-base', up, cams, ['engine-cover', 'air-filter', 'sensor-g299', 'hot-air-regulator']],
   ['engine-cover-mounts', up, cams, ['engine-cover-base']],
   ['oil-filler-cap', up, 'timing-cover', []],
+  // Cables and dipstick
+  ['dipstick', up, 'dipstick-tube'],
+  ['dipstick-tube', exhaust, block, ['dipstick']],
+  ['wiring-front', exhaust, block, ['dipstick-tube']],
   // Ignition
   ['ignition-coil-#', up, head, ['engine-cover-base']],
   ['spark-plug-insulator-#', up, 'spark-plug-#', ['ignition-coil-#']],
@@ -48,7 +52,7 @@ const steps: [id: string, towards: Removal['towards'], on: string, needs?: strin
   ['catalyst-core', up, 'catalyst', ['exhaust-manifold', 'lambda-probe-g39']],
   ['catalyst', exhaust, block, ['catalyst-bolts', 'lambda-probe-g39']],
   ['exhaust-manifold-nuts', exhaust, 'exhaust-manifold'],
-  ['exhaust-manifold', exhaust, head, ['exhaust-manifold-nuts', 'catalyst-bolts']],
+  ['exhaust-manifold', exhaust, head, ['exhaust-manifold-nuts', 'catalyst-bolts', 'wiring-front']],
   // Exhaust gas recirculation and coolant at the flywheel end
   ['egr-pipe', upAndBack, head, ['engine-cover-base', 'intake-manifold-upper']],
   ['egr-sensor-g212', up, 'egr-valve-n18', ['engine-cover-base']],
@@ -110,7 +114,7 @@ const steps: [id: string, towards: Removal['towards'], on: string, needs?: strin
   ['crank-pulley', pulley, block, ['belt', 'crank-pulley-bolt']],
   ['crank-seal', pulley, 'timing-cover', ['crank-pulley']],
   ['timing-cover-bolts', pulley, 'timing-cover', ['belt']],
-  ['timing-cover', pulley, block, ['timing-cover-bolts', 'crank-pulley', 'belt-tensioner', 'coolant-pump-pulley', 'alternator']],
+  ['timing-cover', pulley, block, ['timing-cover-bolts', 'crank-pulley', 'belt-tensioner', 'coolant-pump-pulley', 'alternator', 'engine-cover']],
   ['timing-cover-gasket', pulley, block, ['timing-cover']],
   ['crank-pulley-bush', pulley, block, ['crank-pulley']],
   ['cam-adjuster-valve-coil', up, cams, ['engine-cover-base']],

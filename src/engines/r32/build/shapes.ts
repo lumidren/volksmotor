@@ -6,6 +6,7 @@ import { vrAir } from '../../vr6/air'
 import { vrChainEnd, lowCoverScrews, topCoverScrews } from '../../vr6/chainEnd'
 import { vrCooling } from '../../vr6/cooling'
 import { vrBuilders, type VrSpec } from '../../vr6/core'
+import { cooler, dipFoot, vrDress } from '../../vr6/dress'
 import { bracketScrews, bracketZ, filterModule, flangeScrews, pumpBranch, pumpDuct, pumpScrews, ribbed, vrFront } from '../../vr6/front'
 import { vrOuterBuilders } from '../../vr6/outer'
 import { bearingHalf, journal, sump, sumpBolts, wide, X } from '../../vr6/places'
@@ -24,6 +25,7 @@ const A = vrAir(L, P, airways, screws)
 const T = vrTop(L, P, E.coverOut)
 const W = vrCooling(L)
 const M = filterModule(filter)
+const D = vrDress(L, { valves: controlValves, knock, coverOut: E.coverOut, filter })
 const last = L.mainX[6]! + L.mainHalf
 const along = (r: number, a: number, b: number, [z, y]: Point, finish = 1) => moved(rod('x', r, a, b, 0, finish, 96), 0, y, z)
 const deckUp = topCoverScrews
@@ -36,7 +38,7 @@ const spec: VrSpec = {
     frontPins: [...flangeScrews, ...pumpScrews].map(([z, y]): [number, number, number] => [z, y, 3.05]),
     rearPins: [[...E.pins.cam, 4.05], [...E.pins.primary, 4.05], [...E.pins.camGuide[1]!, 3.05], ...E.pins.lowGuide.map(([z, y]): [number, number, number] => [z, y, 3.05]), ...E.pushes.tensioner.map(([z, y]): [number, number, number] => [z, y, 3.05])],
     rearOpen: [circle(0, 0, 45)], pocket: { z: ribbed.pump[0], y: ribbed.pump[1], r: 30, depth: 18 },
-    bosses: { intake: [...bracketScrews.map(([x, y]): [number, number, number, number] => [x, y, bracketZ - 0.05, 11]), [knock.x, knock.y, knock.face, 11], [120, 60, 14], [170, 120, 14]], exhaust: [[knock.x, knock.y, knock.face, 11], [-150, 60, 14], [-60, 40, 14], [40, 60, 14], [110, 40, 14]] },
+    bosses: { intake: [...bracketScrews.map(([x, y]): [number, number, number, number] => [x, y, bracketZ - 0.05, 11]), [knock.x, knock.y, knock.face, 11], ...cooler.screws.map(([x, y]): [number, number, number, number] => [x, y, cooler.face, 11]), [dipFoot[0], dipFoot[1], dipFoot[2] - 0.05, 11], [170, 120, 14]], exhaust: [[knock.x, knock.y, knock.face, 11], [-150, 60, 14], [-60, 40, 14], [40, 60, 14], [110, 40, 14]] },
     pads: [{ s: 1, outline: blend(6, box(-40, 62, 44, 128, 12), ...filter.screws.map((p) => circle(...p, 9))), bounds: [-70, 80, 10, 160], to: filter.pad - 0.05, holes: [[28, 102, 7], [-14, 104, 7], ...filter.screws.map(([x, y]) => [x, y, 4.05] as const)] }],
     solids: [
       ...E.rooms(sump, L.deck, lowCoverScrews, [circle(0, 0, 45), shaftHole]), ...O.driveSolids(),
@@ -72,7 +74,7 @@ const spec: VrSpec = {
 const baffleHoles: Point[][] = [[[104, -94], [240, -94], [240, 94], [104, 94]]]
 
 export const builders = {
-  ...vrBuilders(L, P, spec), ...vrOuterBuilders({ E, F, U, A, T, W, M, valves: controlValves, knock, baffleHoles }),
+  ...vrBuilders(L, P, spec), ...vrOuterBuilders({ E, F, U, A, T, W, M, D, valves: controlValves, knock, baffleHoles }),
   intermediateShaft: O.intermediateShaft, shaftGear: O.shaftGear, pumpDriveShaft: O.pumpDriveShaft, driveCover: O.driveCover, oilPumpBody: O.pumpBody, oilPumpLid: O.pumpLid, oilPumpLidScrews: O.lidScrews, pumpGearOne: O.pumpGearOne, pumpGearTwo: O.pumpGearTwo,
   oilPumpScrews: O.pumpScrews, pickup: O.pickup, injector: G.injector, fuelRail: G.railBody, bleedValve: G.bleedValve,
 } satisfies Record<string, () => BufferGeometry>

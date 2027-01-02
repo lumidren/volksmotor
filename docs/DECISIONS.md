@@ -103,3 +103,9 @@
 | 2027-01-02 | The rev counter ends at 6000 rpm because the speed control does. It has no red area | No source for a redline |  |
 | 2027-01-02 | A fact shows its value and how far it can be trusted. Code, note and source open with a click | The data page was too long to read |  |
 | 2027-01-02 | R36: power and torque, on which two car magazines agree, have trust A. Values from one magazine and a general database stay at B | The label of trust A is "VW document or two sources" | `goauto-r36`, `km77-r36` |
+| 2027-01-02 | The outside of all engines follows the pictures in VW's training documents more closely: silver intake manifold over the whole VR6, wide curved covers on the four-cylinder engines | Owner: the engines did not look like real ones. The pictures were only looked at, nothing was copied | `ssp823603`, `ssp296`, `ssp821503`, `ssp824803` |
+| 2027-01-02 | Both VR6 engines now have a compressor for the air conditioning, and the ribbed belt runs around it. This replaces the earlier row about the R32. Shape and place are estimates | VW's picture of the V6 FSI shows it low on the front side | `ssp823603` |
+| 2027-01-02 | Cables, connectors and a dipstick on every engine. Their ways are estimates, and the texts say so | Without them an engine looks bare |  |
+| 2027-01-02 | Covers carry plain letters such as "2.0 TSI" and "V6", in strokes made for this project. No logo and no badge | Real covers carry a name | |
+| 2027-01-02 | Metal shows dirt in its corners, and exhaust parts show rust and heat marks. It uses the map for soft shading that was there already | No extra work for the graphics chip |  |
+| 2027-01-02 | The views "Intake side" and "Exhaust side" were the wrong way round for BWA, CCZ, R32 and R36. Corrected, and a test compares them with the model | Mistake in the site |  |

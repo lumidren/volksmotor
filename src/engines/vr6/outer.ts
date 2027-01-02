@@ -5,6 +5,7 @@ import { phase } from '../fours/phase'
 import type { vrAir } from './air'
 import type { vrChainEnd } from './chainEnd'
 import type { vrCooling } from './cooling'
+import { cooler, type vrDress } from './dress'
 import { ribbed, type filterModule, type vrFront } from './front'
 import type { Vr } from './layout'
 import { X, type VrChains } from './places'
@@ -20,12 +21,13 @@ interface Shared {
   T: ReturnType<typeof vrTop>
   W: ReturnType<typeof vrCooling>
   M: ReturnType<typeof filterModule>
+  D: ReturnType<typeof vrDress>
   valves: readonly [Point, Point]
   knock: { x: number; y: number; face: number }
   baffleHoles: readonly Point[][]
 }
 /** Builders for the outside of both VR6 engines */
-export const vrOuterBuilders = ({ E, F, U, A, T, W, M, valves, knock, baffleHoles }: Shared) => ({
+export const vrOuterBuilders = ({ E, F, U, A, T, W, M, D, valves, knock, baffleHoles }: Shared) => ({
   linkInner: E.linkInner, linkOuter: E.linkOuter, shaftWheels: E.shaftWheels, shaftBolt: E.shaftBolt, adjusterHousing: E.adjusterHousing, adjusterCover: E.adjusterCover, adjusterRotor: E.adjusterRotor, adjusterBolt: E.adjusterBolt,
   camTensionRail: E.camTensionRail, primaryTensionRail: E.primaryTensionRail, camGuideRail: E.camGuideRail, lowGuideRail: E.lowGuideRail, topRail: E.topRail, camRailPin: E.camRailPin, primaryRailPin: E.primaryRailPin, camGuideScrews: E.camGuideScrews,
   lowGuideScrews: E.lowGuideScrews, camTensioner: E.camTensioner, camTensionerPiston: E.camTensionerPiston, camTensionerSpring: E.camTensionerSpring, lowTensioner: E.lowTensioner, lowTensionerPiston: E.lowTensionerPiston, lowTensionerSpring: E.lowTensionerSpring,
@@ -40,7 +42,7 @@ export const vrOuterBuilders = ({ E, F, U, A, T, W, M, valves, knock, baffleHole
   plugNear: () => T.plugs(1).metal, plugFar: () => T.plugs(-1).metal, ceramicNear: () => T.plugs(1).ceramic, ceramicFar: () => T.plugs(-1).ceramic, coilNear: () => T.coil(1), coilFar: () => T.coil(-1), headCover: T.cover, headCoverScrews: T.coverScrews, fillerCap: T.fillerCap,
   hallInlet: () => T.hall(1, E.coverOut + 0.05), hallExhaust: () => T.hall(-1, E.coverOut + 0.05), g28: () => T.g28(208.7), knockFront: () => T.knock(knock.x, knock.y, knock.face, 1), knockBack: () => T.knock(knock.x, knock.y, knock.face, -1),
   coolantHousing: W.housing, coolantHousingScrews: W.housingScrews, coolantPipe: W.downPipe, coolantHoses: W.hoses, thermostatElement: W.element, thermostatSpring: W.elementSpring, g62: W.sender,
-  filterHolder: M.holder, filterBolts: M.bolts, filterInsert: M.insert, filterCap: M.cap, oilCooler: M.plates, oilSwitch: M.pressureSwitch,
+  filterHolder: M.holder, filterBolts: M.bolts, filterInsert: M.insert, filterCap: M.cap, oilCooler: M.plates, oilSwitch: M.pressureSwitch, ...D,
 }) satisfies Record<string, () => BufferGeometry>
 export type VrOuter = Record<keyof ReturnType<typeof vrOuterBuilders>, BufferGeometry>
 
@@ -109,6 +111,15 @@ export function addVrOuter(A: Assembly, L: Vr, C: VrChains, s: VrOuter, turn: { 
   add('coolant-pump-impeller', s.pumpWheel, 'polishedSteel', 'pulleys', pump, false)
   add('coolant-pump-pulley', s.pumpPulley, 'rodSteel', 'pulleys', pump)
   add('coolant-pump-pulley-bolts', s.pumpPulleyBolts, 'boltSteel', 'bolts', pump, false)
+  const clutch = spin(0, cooler.at)
+  add('ac-compressor', s.compressorBody, 'castAluminium', 'alternator', clutch)
+  const clutchPlate = A.group(0, 0, 0, clutch)
+  add('ac-compressor-clutch', s.compressorClutch, 'rodSteel', 'pulleys', clutchPlate)
+  add('ac-compressor-bolts', s.compressorBolts, 'boltSteel', 'bolts')
+  add('dipstick-tube', s.dipstickTube, 'boltSteel', 'small-parts')
+  add('dipstick', s.dipstick, 'orangePlastic', 'plastic')
+  add('wiring-rear', s.rearLoom, 'rubber', 'rubber')
+  add('wiring-front', s.frontLoom, 'rubber', 'rubber')
   // ---------------------------------------------------------- below
   add('sump', s.oilPan, 'castAluminium', 'sump')
   hidden('sump-bolts', s.oilPanBolts, 'boltSteel', 'bolts')
@@ -127,7 +138,7 @@ export function addVrOuter(A: Assembly, L: Vr, C: VrChains, s: VrOuter, turn: { 
   add('oil-cooler', s.oilCooler, 'polishedSteel', 'oil-cooler')
   add('oil-pressure-switch', s.oilSwitch, 'blackPlastic', 'plastic')
   // ---------------------------------------------------------- air and exhaust
-  add('intake-manifold', s.intakeManifold, 'blackPlastic', 'intake')
+  add('intake-manifold', s.intakeManifold, 'paintedPlastic', 'intake')
   hidden('intake-manifold-gasket', s.intakeGasket, 'rubber', 'gaskets')
   hidden('intake-manifold-screws', s.intakeScrews, 'boltSteel', 'bolts')
   const barrel = A.group(0, places.power.y, places.power.z)
@@ -140,8 +151,8 @@ export function addVrOuter(A: Assembly, L: Vr, C: VrChains, s: VrOuter, turn: { 
   add('throttle-plate', s.throttlePlate, 'brass', 'brass', plate, false)
   hidden('throttle-screws', s.throttleScrews, 'boltSteel', 'bolts')
   add('intake-pipe', s.airPipe, 'rubber', 'rubber')
-  add('exhaust-manifold-1', s.exhaustOne, 'castIron', 'exhaust')
-  add('exhaust-manifold-2', s.exhaustTwo, 'castIron', 'exhaust')
+  add('exhaust-manifold-1', s.exhaustOne, 'hotIron', 'exhaust')
+  add('exhaust-manifold-2', s.exhaustTwo, 'hotIron', 'exhaust')
   hidden('exhaust-manifold-gasket', s.exhaustGasket, 'gasketSteel', 'gaskets')
   hidden('exhaust-manifold-nuts-1', s.exhaustNutsOne, 'boltSteel', 'bolts')
   hidden('exhaust-manifold-nuts-2', s.exhaustNutsTwo, 'boltSteel', 'bolts')
@@ -190,6 +201,7 @@ export function addVrOuter(A: Assembly, L: Vr, C: VrChains, s: VrOuter, turn: { 
     moveCams((degrees / 720) * C.teeth.cam * C.pitch)
     const belt = whole * RAD * 76
     rotor.rotation.x = belt / 28
+    clutchPlate.rotation.x = belt / cooler.radius
     pump.rotation.x = belt / 46
     roller.rotation.x = belt / 29
     idler.rotation.x = -belt / 27.5

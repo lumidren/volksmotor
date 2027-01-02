@@ -19,8 +19,9 @@ const directions: Record<ViewName, Vector3> = {
   bay: new Vector3(-0.05, 0.84, 1),
   front: new Vector3(-1, 0.06, 0),
   back: new Vector3(1, 0.06, 0),
-  intake: new Vector3(0, 0.06, -1),
-  exhaust: new Vector3(0, 0.06, 1),
+  // For an engine with its intake at the front of the car
+  intake: new Vector3(0, 0.06, 1),
+  exhaust: new Vector3(0, 0.06, -1),
   top: new Vector3(0, 1, -0.0015),
 }
 
@@ -30,6 +31,11 @@ export class Stage {
   readonly camera = new PerspectiveCamera(26, 1, 20, 40000)
   readonly controls: OrbitControls
   private readonly key: DirectionalLight
+  private readonly rim = new DirectionalLight('#eef3fa', 2.1)
+  private readonly fill = new DirectionalLight('#ffffff', 0.75)
+  /** The side that an engine shows first. The main light comes from there */
+  private best = directions.start
+  private intake: 1 | -1 = 1
   /** What the views show */
   private boxes: readonly Box3[] = []
   private flight: { from: Vector3; to: Vector3; targetFrom: Vector3; targetTo: Vector3; start: number; direction: Vector3 } | null = null
@@ -79,17 +85,13 @@ export class Stage {
     this.scene.environmentIntensity = 0.78
 
     // Key from the front left, a cool rim from behind, and a little fill
-    this.key = new DirectionalLight('#fff3e4', 1.9)
+    this.key = new DirectionalLight('#fff4e8', 2.7)
     this.key.castShadow = true
     this.key.shadow.mapSize.set(2048, 2048)
     this.key.shadow.radius = 5
     this.key.shadow.bias = -0.0004
     this.key.shadow.normalBias = 0.6
-    const rim = new DirectionalLight('#eef3fa', 1.9)
-    rim.position.set(600, 420, 700)
-    const fill = new DirectionalLight('#ffffff', 0.7)
-    fill.position.set(700, 120, -500)
-    this.scene.add(this.key, this.key.target, rim, fill, new AmbientLight('#ffffff', 0.12))
+    this.scene.add(this.key, this.key.target, this.rim, this.fill, new AmbientLight('#ffffff', 0.06))
 
     this.controls = new OrbitControls(this.camera, r.domElement)
     const c = this.controls
@@ -112,12 +114,17 @@ export class Stage {
   }
 
   /** Puts the floor and lights around the engine and frames it. */
-  frameEngine(box: Box3, floorY: number): void {
+  frameEngine(box: Box3, floorY: number, best: readonly [number, number, number], intake: 1 | -1): void {
+    this.best = new Vector3(...best)
+    this.intake = intake
+    const { x, z } = this.best
     this.boxes = [box]
     const centre = box.getCenter(new Vector3())
     const size = box.getSize(new Vector3()).length()
     this.size = size
-    this.key.position.copy(centre).add(new Vector3(-0.62, 1.05, -0.78).multiplyScalar(size * 1.6))
+    this.key.position.copy(centre).add(new Vector3(x * 0.86, 1.05, z * 0.9).multiplyScalar(size * 1.6))
+    this.rim.position.set(-x * 830, 420, -z * 810)
+    this.fill.position.set(-x * 970, 120, z * 580)
     this.key.target.position.copy(centre)
     const cam = this.key.shadow.camera
     cam.left = cam.bottom = -size * 0.62
@@ -160,14 +167,14 @@ export class Stage {
 
   view(name: ViewName, instantly = false): void {
     if (this.boxes.length === 0) return
-    this.flyTo(directions[name].clone().normalize(), name === 'bay' && this.surroundings ? [this.surroundings] : this.boxes, 1, instantly)
+    this.flyTo(this.towards(name), name === 'bay' && this.surroundings ? [this.surroundings] : this.boxes, 1, instantly)
   }
 
   /** Shows all of the boxes, such as the engine while it comes apart. Keeps the direction, or takes that of a view. */
   follow(boxes: readonly Box3[], from?: ViewName): void {
     this.boxes = boxes
     this.controls.maxDistance = Math.max(6000, boxes.reduce((all, b) => all.union(b), new Box3()).getSize(new Vector3()).length() * 3)
-    this.flyTo(from ? directions[from].clone().normalize() : this.direction(), boxes, 1)
+    this.flyTo(from ? this.towards(from) : this.direction(), boxes, 1)
   }
 
   /** Moves towards one part, without turning the picture. */
@@ -183,6 +190,12 @@ export class Stage {
   private direction(): Vector3 {
     if (this.flight) return this.flight.direction.clone()
     return this.camera.position.clone().sub(this.controls.target).normalize()
+  }
+
+  private towards(name: ViewName): Vector3 {
+    const d = (name === 'start' ? this.best : directions[name]).clone().normalize()
+    if (name === 'intake' || name === 'exhaust') d.z *= this.intake
+    return d
   }
 
   private flyTo(direction: Vector3, boxes: readonly Box3[], room: number, instantly = false): void {

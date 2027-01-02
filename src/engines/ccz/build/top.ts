@@ -1,8 +1,10 @@
 import { BufferGeometry, Matrix4 } from 'three'
 import { bolt } from '../../../core/geometry/bolt'
-import { bar, blend, box, circle, circleLoop, cut, grow, overlap, polygon, trace, withHoles, type Outline } from '../../../core/geometry/outline'
+import { bar, blend, box, circle, circleLoop, cut, grow, trace, withHoles } from '../../../core/geometry/outline'
 import { aim, plug, solidPipe } from '../../../core/geometry/pipe'
 import { combine, drill, extrude, moved, revolve, rod, set } from '../../../core/geometry/solid'
+import { letters } from '../../../core/geometry/letters'
+import { curvedCover, flat } from '../../../core/parts/cover'
 import { ignitionCoil, sparkPlug } from '../../../core/parts/plug'
 import { layout as L, ports as P } from './layout'
 import { coverStuds, fillerX, vacuumScrews, X } from './places'
@@ -41,20 +43,31 @@ export const flapMotor = () => moved(combine([
   aim(revolve([[0, 0], [3, 0], [3, 12], [3.6, 13], [3, 15], [0, 15]], 'y', { segments: 24 }), [193, 25.9, 56.4], [193, 45.9, 78.9]),
 ]), 0, flapAt.up, flapAt.out).applyMatrix4(P.frame(1))
 
-// ------------------------------------------------------------ plain cover without any badge
-const lid = { low: 452, high: 492 }
-const area = [-260, 180, -170, 180] as const
-const edge: Outline = blend(20, box(-184, 128, -104, 104, 26), box(-160, 96, -112, 122, 30))
+// ------------------------------------------------------------ cover, with plain letters and no badge
+const lid = { low: 452 }
+const sq = (v: number) => Math.max(0, v) ** 2
+const smooth = (a: number, b: number, v: number) => {
+  const t = Math.min(1, Math.max(0, (v - a) / (b - a)))
+  return t * t * (3 - 2 * t)
+}
+/** It reaches over the whole engine and bends down far at the front. Four pads lie over the coils. */
 export function cover(): BufferGeometry {
-  const shell = (by: number, from: number, to: number, chamfer: number) => extrude(trace(grow(edge, by), area), 'y', from, to, { chamferEnd: chamfer })
-  const fields = [[-166, -118], [-52, 108]].map(([a, b]) => overlap(polygon([[a!, -84], [b!, -84], [b!, 84], [a!, 84]], 14), grow(edge, -14)))
+  const edge = blend(34, box(-216, 190, -128, 130, 40), box(-180, 214, -112, 110, 44), box(-196, 180, -96, 176, 54))
+  const C = curvedCover({
+    edge, area: [-232, 230, -145, 190], wall: 3.2, round: 16,
+    crown: (x, z) => 502 - 0.00016 * sq(Math.abs(x)) - 0.0042 * sq(z - 92) - 0.0018 * sq(-80 - z) - 0.0012 * sq(x - 150),
+    rim: (x, z) => 446 + 14 * smooth(108, 128, x) * smooth(150, 120, z) - 26 * smooth(118, 160, z) + 14 * smooth(-178, -196, x),
+  })
   const filler = circle(fillerX, 0, 24)
-  return combine([
-    drill(shell(0, lid.low - 8, lid.high, 16), shell(-3.2, lid.low - 30, lid.high - 3.2, 14.5), extrude(trace(filler, area), 'y', lid.low - 20, lid.high + 20), ...[-60, -36, -12, 12, 36, 60].map((z) => extrude(trace(box(-170, 104, z - 1.4, z + 1.4, 1.3), area), 'y', lid.high - 1.6, lid.high + 10))),
-    extrude(trace(overlap(cut(fields[1]!, grow(fields[1]!, -5))), area), 'y', lid.high - 2, lid.high + 2, { chamferEnd: 1.2, finish: 0.4 }),
-    extrude(trace(cut(grow(filler, 4), grow(filler, 0.05)), area), 'y', lid.high - 12, lid.high + 1.5, { chamferEnd: 1 }),
-    ...coverStuds.map(([x, z]) => moved(drill(rod('y', 9, lid.low + 1, lid.high - 3, 0.5, 0, 28), rod('y', 5.2, lid.low - 5, lid.low + 14, 0, 0, 24)), x, 0, z)),
-  ])
+  const pads = [-132, -44, 44, 132].map((x) => box(x - 27, x + 27, -96, -44, 10))
+  const middle = box(-46, 184, -22, 66, 14)
+  return C.join(
+    C.shell([...pads.map((p) => ({ shape: cut(grow(p, 2), grow(p, -0.6)), deep: 2 })), { shape: cut(grow(middle, 2), middle), deep: 2.2 }, ...[-176, -160, -144].map((x) => ({ shape: box(x - 1.7, x + 1.7, -20, 92, 1.6), deep: 2 }))], [filler]),
+    ...pads.flatMap((p, i) => [C.skin(grow(p, -3), -1, 2.2), C.skin(box(-132 + i * 88 - 13, -132 + i * 88 + 13, -84, -74, 4), 1, 4.2)]),
+    ...[-8, 8].map((z) => C.skin(box(-32, 170, z - 5, z + 5, 4), -1, 2)), C.skin(cut(grow(filler, 5), grow(filler, 0.05)), -14, 1.6),
+    C.skin(flat(letters('2.0 TSI', 25, 4).shape, 69, 41), -1, 1.6, 1, 0.6),
+    ...coverStuds.map(([x, z]) => moved(drill(rod('y', 9, lid.low + 1, C.top(x, z) - 3, 0.5, 0, 28), rod('y', 5.2, lid.low - 5, lid.low + 14, 0, 0, 24)), x, 0, z)),
+  )
 }
 export const coverMounts = (from: number) => set(coverStuds.map(([x, z]) => moved(combine([
   revolve([[0, from], [6, from], [6, from + 7], [3.2, from + 8], [3.2, lid.low + 2], [5, lid.low + 5], [5, lid.low + 12], [4, lid.low + 13], [0, lid.low + 13]], 'y', { segments: 24, finish: 1 }),

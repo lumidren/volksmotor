@@ -1,6 +1,6 @@
 import { BufferGeometry, CatmullRomCurve3, Matrix4, Quaternion, Vector3 } from 'three'
 import { box, circleLoop, trace, withHoles, type Point } from './outline'
-import { combine, drill, extrude, moved, revolve, sweep, type Finish } from './solid'
+import { combine, drill, extrude, moved, revolve, solidFromTriangles, sweep, type Finish } from './solid'
 
 export type Spot = readonly [number, number, number]
 const v = ([x, y, z]: Spot) => new Vector3(x, y, z)
@@ -18,6 +18,42 @@ const longer = (path: readonly Vector3[], by: number): Vector3[] => {
     ...path,
     last.clone().addScaledVector(last.clone().sub(path[path.length - 2]!).normalize(), by),
   ]
+}
+
+/**
+ * Duct with a rounded rectangle as its section, along a path that stays in one plane across the x axis.
+ * `section` gives half the width along x, half the height, and the radius of the corners. `beyond` makes it longer at both ends.
+ */
+export function duct(points: readonly Spot[], section: (at: Vector3, t: number) => readonly [number, number, number], { steps = points.length * 4, beyond = 0, corner = 5, finish = 0 as Finish } = {}): BufferGeometry {
+  const path = beyond > 0 ? longer(curve(points, steps), beyond) : curve(points, steps)
+  const n = path.length
+  const side = new Vector3(1, 0, 0)
+  const rings = path.map((at, i) => {
+    const along = path[Math.min(i + 1, n - 1)]!.clone().sub(path[Math.max(i - 1, 0)]!).normalize()
+    const up = along.clone().cross(side).normalize()
+    const [w, h, r] = section(at, i / (n - 1))
+    const loop: Vector3[] = []
+    for (const [a, sx, sy] of [[0, 1, 1], [1, -1, 1], [2, -1, -1], [3, 1, -1]] as const)
+      for (let k = 0; k <= corner; k++) {
+        const angle = (a + k / corner) * (Math.PI / 2)
+        loop.push(at.clone().addScaledVector(side, sx * (w - r) + r * Math.cos(angle)).addScaledVector(up, sy * (h - r) + r * Math.sin(angle)))
+      }
+    return loop
+  })
+  const out: number[] = []
+  const tri = (...list: Vector3[]) => out.push(...list.flatMap((q) => [q.x, q.y, q.z]))
+  const m = rings[0]!.length
+  for (let i = 0; i < n - 1; i++)
+    for (let k = 0; k < m; k++) {
+      const [a, b, c, d] = [rings[i]![k]!, rings[i]![(k + 1) % m]!, rings[i + 1]![(k + 1) % m]!, rings[i + 1]![k]!]
+      tri(a, b, c)
+      tri(a, c, d)
+    }
+  for (let k = 0; k < m; k++) {
+    tri(path[0]!, rings[0]![(k + 1) % m]!, rings[0]![k]!)
+    tri(path[n - 1]!, rings[n - 1]![k]!, rings[n - 1]![(k + 1) % m]!)
+  }
+  return solidFromTriangles(out, finish)
 }
 
 /** Room inside a pipe, for cutting. */

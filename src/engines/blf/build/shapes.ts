@@ -1,3 +1,4 @@
+import { buildDipstick, buildDipstickTube, buildFrontWiring } from './dress'
 import type { BufferGeometry } from 'three'
 import { combine, set } from '../../../core/geometry/solid'
 import { buildAlternator, buildAlternatorBolts, buildAlternatorBracket, buildAlternatorRotor, buildBelt, buildBeltTensioner } from './ancillaries'
@@ -173,7 +174,7 @@ export const builders = {
   throttleBody: () => combine([buildThrottleBody(), buildThrottleLid()]),
   throttlePlate: () => buildThrottlePlate(),
   throttleBolts: () => buildThrottleBolts(),
-  engineCover: () => buildCover(),
+  engineCover: () => buildCover(), wiringFront: () => buildFrontWiring(), dipstickTube: () => buildDipstickTube(), dipstick: () => buildDipstick(),
   engineCoverBase: () => buildCoverBase(),
   coverMounts: () => buildCoverMounts(),
   airFilter: () => buildAirFilter(),

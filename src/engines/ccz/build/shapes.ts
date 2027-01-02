@@ -1,3 +1,4 @@
+import { fourDress } from '../../fours/dress'
 import { type BufferGeometry } from 'three'
 import { bar, blend, box, circle, overlap, trace, type Outline, type Point } from '../../../core/geometry/outline'
 import { bore } from '../../../core/geometry/pipe'
@@ -53,7 +54,7 @@ const spec: CoreSpec = {
     front: X.blockFront, rear: X.blockRear, sump, wide, wall: L.dim('block-wall'), frontHole: 38, sumpBolts, frontBolts: [], frontPins: blockPins,
     bellBolts: [[-68, 196], [-114, 158], [-139, 92], [-136, 8], [-112, -44], [68, 196], [114, 158], [139, 92], [136, 8], [112, -44]] as Point[],
     bosses: {
-      intake: [...subframeScrews.map(([x, h]): [number, number, number, number] => [x, h, subframeZ - 0.05, 11]), [knock.x, knock.y, knock.face, 11], [148, 40, 14], [30, 40, 12]],
+      intake: [...subframeScrews.map(([x, h]): [number, number, number, number] => [x, h, subframeZ - 0.05, 11]), [knock.x, knock.y, knock.face, 11], [-52, 50, 110, 10], [148, 40, 14], [30, 40, 12]],
       exhaust: [[-44, 176, 70.9, 9], [44, 62, 101.9, 10], [0, 20, 10], [132, 60, 16], [-132, 40, 14], [88, 20, 10], [-88, 20, 10]],
     },
     lowThreads: pumpLegs,
@@ -114,6 +115,10 @@ const spec: CoreSpec = {
 }
 const core = coreBuilders(L, P, spec)
 
+/** Where the tube of the dipstick goes into the block */
+const dipFoot = [-52, 50, 110.7] as const
+const D = fourDress(L, { plug: L.camY + 44.1, end: 232, foot: dipFoot, before: [[-54, 56, 140], [-66, 84, 184], [-76, 140, 214]], hall: [212.1, 392.2, 62] })
+
 export const builders = {
   ...core,
   // ------------------------------------------------------------ chains
@@ -146,6 +151,7 @@ export const builders = {
   // ------------------------------------------------------------ ignition and sensors
   sparkPlug: () => spark().metal, sparkPlugCeramic: () => spark().ceramic, coil: H.coil, g40: H.g40, knock: () => N.knock(knock.x, knock.y, knock.face), senderRing: N.senderRing, g28: N.g28, vacuumBody: H.vacuumBody, vacuumRotor: H.vacuumRotor,
   vacuumBolts: H.vacuumBolts, fillerCap: H.fillerCap,
+  ...D,
 } satisfies Record<string, () => BufferGeometry>
 
 export type ShapeName = keyof typeof builders

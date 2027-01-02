@@ -56,6 +56,10 @@ export interface Mechanics {
   opening(gate: string, view: EngineView): number
   flows: FlowSpec
   buildBay(): Group
+  /** Direction towards the camera from which the engine is seen first: its best side */
+  best?: readonly [number, number, number]
+  /** Side of the intake: 1 is the front of the car, which is usual here */
+  intake?: 1 | -1
   /** What the view of the engine in the car shows */
   surroundings: Box3
 }

@@ -3,6 +3,7 @@ import { removal } from '../src/engines/bwa/removal'
 import { blocked, type Sliding } from './checks/removal'
 
 const sliding: Sliding = [
+  [/^wiring-/, /./, 'cables bend, and each connector is pulled off its own plug'],
   [/(bolts?|nuts?|screws|screws-\d)(-\d)?$/, /^(cylinder-(block|head)|camshaft-frame|sump|exhaust-manifold|front-flange)$/, 'threads and bolt holes'],
   [/^(timing|ribbed)-belt$/, /(sprocket|pulley|roller|rotor|impeller)$/, 'the belts lie on their wheels'],
   [/-roller$/, /^(timing|ribbed)-belt$/, 'the belts lie on their wheels'],

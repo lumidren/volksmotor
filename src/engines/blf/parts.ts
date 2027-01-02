@@ -851,4 +851,8 @@ export const families: readonly Family[] = [
     what: 'Holds the belt tensioner.', how: 'The arm swings around it.',
     links: ['belt-tensioner'], sources: overview.belt,
   },
+  // ------------------------------------------------------------ cables and dipstick
+  { ids: ['wiring-front'], name: 'Cables along the front', group: 'ancillaries', sources: ['ssp296'], basis: 'general', what: 'Join the alternator to the car.', how: 'They lie in a ribbed tube that protects them from heat and rubbing. Their way in the model is estimated.', links: ['alternator'] },
+  { ids: ['dipstick'], name: 'Dipstick', group: 'oil', sources: ['ssp296'], basis: 'general', what: 'Shows how much oil is in the engine.', how: 'Pull it out, wipe it, put it back and pull it out again. The oil must end between the two marks. Check it with the engine warm and off, and the car level.', links: ['dipstick-tube'] },
+  { ids: ['dipstick-tube'], name: 'Tube of the dipstick', group: 'oil', sources: ['ssp296'], basis: 'general', what: 'Leads the dipstick into the engine.', how: 'It sits in the block and ends where the ring is easy to reach. Its way in the model is estimated.', links: ['dipstick', 'cylinder-block'] },
 ]

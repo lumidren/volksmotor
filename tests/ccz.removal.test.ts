@@ -3,6 +3,7 @@ import { removal } from '../src/engines/ccz/removal'
 import { blocked, type Sliding } from './checks/removal'
 
 const sliding: Sliding = [
+  [/^wiring-/, /./, 'cables bend, and each connector is pulled off its own plug'],
   [/(bolts?|nuts?|nut|screws?|pin|plug)(-\d)?$/, /^(cylinder-(block|head)|camshaft-frame|sump-(upper|lower)|exhaust-manifold|oil-pump-housing|balance-shaft-2|crankshaft|oil-pump-gear-1)$/, 'threads and bolt holes'],
   [/^(coolant|ribbed)-belt$/, /(sprocket|pulley|roller|rotor)$/, 'the belts lie on their wheels'],
   [/-(roller|pulley|belt-sprocket)$/, /^(coolant|ribbed)-belt$/, 'the belts lie on their wheels'],
