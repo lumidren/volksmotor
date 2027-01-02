@@ -35,7 +35,7 @@ const wallBack = X.headFront + 0.5
 const along = (r: number, from: number, to: number, [z, h]: Point, finish = 1) => moved(rod('x', r, from, to, 0, finish, 32), 0, h, z)
 const [pz, py] = coolantBelt.pump
 /** Room for the belt of the coolant pump, open to the side of the block */
-const beltRoom: Outline = blend(6, circle(...S.intake, 20), bar(S.intake, [pz, py], 22))
+const beltRoom: Outline = blend(6, circle(...S.intake, 20), bar(S.intake, [pz, py], 22), circle(pz, py, 27))
 
 const shaft = (side: 'intake' | 'exhaust') => ({
   core: 11, journal, bearings: bearings[side],
@@ -74,7 +74,7 @@ const spec: CoreSpec = {
     ],
     tools: [
       ...T.coverThreads(lowCoverScrews), moved(rod('z', 9.05, -140, -90, 0, 1, 40), X.balance, rails.balanceTensioner, 0), moved(rod('z', 14.5, -170, -128, 0, 1, 44), X.balance, rails.balanceTensioner, 0),
-      extrude(trace(beltRoom, [40, 190, 40, 190]), 'x', 161, X.blockRear - 0.5),
+      extrude(trace(beltRoom, [40, 190, 40, 190]), 'x', 161, X.blockRear + 15),
       moved(rod('y', hotChannel.r, 166, L.deck + 2, 0, 0, 32), hotChannel.x, 0, hotChannel.z), bore(hotWay, hotChannel.r, 4, 28),
       bore([[M.cold[0], M.cold[1], 108], [M.cold[0] - 6, M.cold[1] + 2, 78], [M.cold[0] - 11, M.cold[1] + 3, 50]], 8.5, 2, 30),
       // Oil from the block into the subframe and back
