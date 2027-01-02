@@ -1,27 +1,14 @@
-import { BufferGeometry, Matrix4, Vector3 } from 'three'
+import { BufferGeometry, Matrix4 } from 'three'
 import { bolt } from '../../../core/geometry/bolt'
 import { blend, box, circle, circleLoop, trace, withHoles } from '../../../core/geometry/outline'
 import { aim, plug, type Spot } from '../../../core/geometry/pipe'
-import { combine, extrude, moved, revolve, sweep } from '../../../core/geometry/solid'
+import { combine, extrude, moved, revolve } from '../../../core/geometry/solid'
+import { sparkPlug } from '../../../core/parts/plug'
 import { senderG62 as at62 } from './cooling'
 import { top } from './layout'
 
 const low = top.headBottom
-/** Spark plug in its well, for a cylinder at x = 0. */
-export function buildSparkPlug(): { metal: BufferGeometry; ceramic: BufferGeometry } {
-  const seat = low + 31.05
-  const metal = combine([
-    revolve([[2.6, low + 13.5], [6.2, low + 13.5], [6.95, low + 14.5], [6.95, seat - 0.9], [9.6, seat], [9.6, seat + 7], [7.6, seat + 8], [7.6, seat + 11], [5.05, seat + 12], [5.05, low + 24], [2.6, low + 22]], 'y', { segments: 40, finish: 0.8 }),
-    extrude([{ outer: circleLoop(0, 0, 9.4, 6), holes: [circleLoop(0, 0, 5.05, 32)] }], 'y', seat + 2, seat + 9, { chamferStart: 0.5, chamferEnd: 0.8, finish: 1 }),
-    // Earth electrode
-    sweep([new Vector3(5.4, low + 14, 0), new Vector3(5.5, low + 11, 0), new Vector3(4.6, low + 9.4, 0), new Vector3(0, low + 9.2, 0)], 0.9, 10, 1),
-    // Centre electrode and the terminal on top
-    revolve([[0, low + 10.7], [0.8, low + 10.7], [1.2, low + 12], [1.2, low + 20], [0, low + 20]], 'y', { segments: 16, finish: 1 }),
-    revolve([[0, seat + 37.05], [3, seat + 37.05], [3, seat + 44], [2, seat + 45], [0, seat + 45]], 'y', { segments: 24, finish: 1 }),
-  ])
-  const ceramic = revolve([[1.25, low + 12.5], [2.2, low + 13], [2.5, low + 22], [5, low + 24], [5, seat + 13], [4.6, seat + 15], [4.6, seat + 18], [5, seat + 19], [4.4, seat + 21], [4.4, seat + 37], [0, seat + 37], [0, low + 20.1], [1.25, low + 20.1]], 'y', { segments: 36, finish: 1 })
-  return { metal, ceramic }
-}
+export const buildSparkPlug = () => sparkPlug(low)
 /** Ignition coil that reaches down to the plug, at x = 0. */
 export function buildCoil(): BufferGeometry {
   const seat = low + 31.05

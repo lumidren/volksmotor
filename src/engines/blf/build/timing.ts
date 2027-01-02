@@ -1,70 +1,20 @@
 import { BufferGeometry, Matrix4 } from 'three'
 import { bolt } from '../../../core/geometry/bolt'
-import { bar, blend, box, circle, circleLoop, cut, join, overlap, polygon, trace, withHoles, type Outline, type Point } from '../../../core/geometry/outline'
+import { bar, blend, box, circle, circleLoop, cut, join, overlap, trace, withHoles, type Outline } from '../../../core/geometry/outline'
 import { combine, set, drill, extrude, moved, revolve, rod, tube } from '../../../core/geometry/solid'
+import { adjuster, rollerDisc, toothedDisc } from '../../../core/parts/chains'
 import { dim } from '../facts'
 import { top } from './layout'
 import { timing as T } from './timingLayout'
 
 const X = top.chainX
 
-// ------------------------------------------------------------ chain
+// ------------------------------------------------------------ chain and sprockets
 
-/** Toothed plate: its two legs reach inwards (-y) between the sprocket teeth. z runs along the chain. */
-const plate: Outline = blend(
-  1.2,
-  bar([-4, 0.4], [4, 0.4], 3.05),
-  polygon([[-7.05, 0.5], [-2.35, 0.5], [-3.5, -3.7], [-4.9, -3.7]], 0.15),
-  polygon([[7.05, 0.5], [2.35, 0.5], [3.5, -3.7], [4.9, -3.7]], 0.15),
-)
-const guide: Outline = bar([-4, 0.2], [4, 0.2], 3.25)
-const plates = (shape: Outline, at: readonly number[], thickness: number) => {
-  // The pins fill their holes, so the holes are left out of this very small part
-  const regions = trace(shape, [-10, 10, -7, 7], 0.3, 0.06)
-  return at.map((w) => extrude(regions, 'x', w - thickness / 2, w + thickness / 2, { finish: 0.6 }))
-}
-/** Every second link is an inner link, the others carry the pins and the outer plates. */
-export const buildInnerLink = (): BufferGeometry => combine(plates(plate, [-3.7, 0, 3.7], 1.6))
-export const buildOuterLink = (): BufferGeometry =>
-  combine([
-    ...plates(plate, [-1.85, 1.85], 1.6),
-    ...plates(guide, [-6, 6], 1.3),
-    ...[-4, 4].map((z) => moved(rod('x', 1.4, -7.3, 7.3, 0.3, 1, 14), 0, 0, z)),
-  ])
-
-// ------------------------------------------------------------ sprockets
-
-/** Toothed ring with a tooth pointing up. */
-function teethOutline(teeth: number, radius: number): Point[] {
-  const out: Point[] = []
-  for (let i = 0; i < teeth; i++) {
-    const a = (i / teeth) * Math.PI * 2
-    // Half width of the tooth at three heights, seen from the pitch circle
-    for (const [half, height] of [[3.1, -4.7], [2.05, -4.1], [1.75, -2.2], [1.05, -0.75], [-1.05, -0.75], [-1.75, -2.2], [-2.05, -4.1], [-3.1, -4.7]] as const) {
-      const r = radius + height
-      const t = a - half / r
-      out.push([r * Math.sin(t), r * Math.cos(t)])
-    }
-  }
-  return out
-}
-const flat = 0.35
-
-function toothedDisc(teeth: number, radius: number, from: number, to: number, holes: Point[][]): BufferGeometry {
-  const loop = teethOutline(teeth, radius)
-  return extrude(withHoles([{ outer: loop.reverse(), holes: [] }], holes), 'x', from, to, { finish: (_, n) => (Math.abs(n.x) > 0.8 ? 1 : flat) })
-}
-
-/** Roller chain sprocket: round seats between the teeth. */
-export function rollerDisc(teeth: number, pitch: number, roller: number, from: number, to: number, hole: number, more: Point[][] = []): BufferGeometry {
-  const r = pitch / (2 * Math.sin(Math.PI / teeth))
-  const seats = Array.from({ length: teeth }, (_, i) => {
-    const a = ((i + 0.5) / teeth) * Math.PI * 2
-    return bar([r * Math.sin(a), r * Math.cos(a)], [(r + 5) * Math.sin(a), (r + 5) * Math.cos(a)], roller)
-  })
-  const shape = cut(circle(0, 0, r + pitch * 0.3), ...seats)
-  return extrude(withHoles(trace(shape, [-90, 90, -90, 90], 0.5, 0.02), [circleLoop(0, 0, hole, 64), ...more]), 'x', from, to, { chamferStart: 0.4, chamferEnd: 0.4, finish: (_, n) => (Math.abs(n.x) > 0.8 ? 1 : flat) })
-}
+export { toothedInnerLink as buildInnerLink, toothedOuterLink as buildOuterLink } from '../../../core/parts/chains'
+export const { housing: buildAdjusterHousing, cover: buildAdjusterCover, rotor: buildAdjusterRotor, bolt: buildAdjusterBolt } = adjuster({
+  teeth: T.camTeeth, radius: T.camRadius, chainX: X, ...T.adjuster, face: -204.95,
+})
 
 /** Oil pump drive on the crankshaft. Its chain and pump follow the same numbers. */
 export const pumpDrive = { teeth: dim('pump-drive-teeth'), pitch: dim('pump-chain-pitch'), roller: 2.55 }
@@ -89,62 +39,6 @@ export function buildExhaustSprocket(): BufferGeometry {
 export function buildExhaustSprocketBolt(): BufferGeometry {
   const one = bolt({ thread: 10, length: 34, head: 14, headHeight: 9, flange: 24 })
   return one.applyMatrix4(new Matrix4().makeRotationZ(-Math.PI / 2)).translate(-219.02, 0, 0)
-}
-
-// ------------------------------------------------------------ vane adjuster
-
-/** Angle of each vane in degrees from the top, and half its width. One is wide, as on the real part. */
-const vanes: [number, number][] = [[0, 9], [91, 9.5], [184, 25], [281, 10]]
-const travel = 20
-const spot = (a: number, r: number): Point => [r * Math.sin((a * Math.PI) / 180), r * Math.cos((a * Math.PI) / 180)]
-/** Sector between two radii, edges along the radius. */
-const sector = (from: number, to: number, outer: number): Outline => {
-  const points: Point[] = [[0, 0]]
-  for (let i = 0; i <= 10; i++) points.push(spot(from + ((to - from) * i) / 10, outer * 1.3))
-  return overlap(polygon(points), circle(0, 0, outer))
-}
-
-export function buildAdjusterHousing(): BufferGeometry {
-  const A = T.adjuster
-  const bounds = [-60, 60, -60, 60] as const
-  const rooms = vanes.map(([a, w]) => sector(a - w - 0.6, a + w + travel + 0.6, A.vane + 0.05))
-  const lobes = cut(circle(0, 0, A.outer), circle(0, 0, A.hub + 0.05), ...rooms)
-  // Screws that hold the cover, one through each block between the chambers
-  const screws = vanes.map(([a, w], i) => {
-    const next = vanes[(i + 1) % vanes.length]!
-    const end = next[0] + (i === vanes.length - 1 ? 360 : 0) - next[1]
-    return circleLoop(...spot((a + w + travel + end) / 2, 29.5), 2.4, 20)
-  })
-  const back = toothedDisc(T.camTeeth, T.camRadius, X - T.toothHalf, X + T.toothHalf, [circleLoop(0, 0, 13.55, 64), ...screws])
-  const ring = extrude(withHoles(trace(lobes, bounds, 0.6, 0.008), screws), 'x', A.front + 0.02, A.rear, { finish: 1 })
-  return combine([back, ring])
-}
-
-export function buildAdjusterCover(): BufferGeometry {
-  const A = T.adjuster
-  const plate = tube('x', 13, A.outer, A.cover, A.front, 1, 1, 96)
-  const heads = vanes.map(([a, w], i) => {
-    const next = vanes[(i + 1) % vanes.length]!
-    const end = next[0] + (i === vanes.length - 1 ? 360 : 0) - next[1]
-    const [z, y] = spot((a + w + travel + end) / 2, 29.5)
-    return moved(revolve([[0, -3.5], [3.6, -3.5], [4.2, -2.9], [4.2, 0.2], [0, 0.2]], 'x', { segments: 28, finish: 0.3 }), A.cover, y, z)
-  })
-  return combine([plate, ...heads])
-}
-
-export function buildAdjusterRotor(): BufferGeometry {
-  const A = T.adjuster
-  const tip: Outline = join(...vanes.map(([a, w]) => overlap(sector(a - w, a + w, A.vane), (z, y) => 12 - Math.hypot(z, y))))
-  const shape = join(circle(0, 0, A.hub), tip)
-  const body = extrude(withHoles(trace(shape, [-60, 60, -60, 60], 0.6, 0.008), [circleLoop(0, 0, 5.3, 48)]), 'x', A.front + 0.1, A.rear - 0.06, { finish: 1 })
-  // Sleeve that reaches the camshaft, and the recess for the bolt head
-  const sleeve = tube('x', 5.3, 13.5, A.rear - 1, -204.95, 0.4, 1, 64)
-  return combine([body, sleeve])
-}
-
-export function buildAdjusterBolt(): BufferGeometry {
-  const one = bolt({ thread: 10, length: 56, head: 14, headHeight: 9, flange: 23 })
-  return one.applyMatrix4(new Matrix4().makeRotationZ(-Math.PI / 2)).translate(T.adjuster.front + 0.08, 0, 0)
 }
 
 // ------------------------------------------------------------ rails
