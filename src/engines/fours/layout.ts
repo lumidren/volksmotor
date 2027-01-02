@@ -115,6 +115,8 @@ export function fourLayout({ dim, text }: FourFacts) {
     /** Oil drains on the exhaust side, between the cylinders */
     drainX: [-spacing, 0, spacing],
     drainZ: -68,
+    /** Coolant rises into the head here, from the middle of each cylinder: clear of ports and bolts */
+    waterHole: [34, 37] as const,
   }
 }
 export type Four = ReturnType<typeof fourLayout>

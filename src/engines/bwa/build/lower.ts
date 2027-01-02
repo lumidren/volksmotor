@@ -39,7 +39,7 @@ export function oilPan(): BufferGeometry {
   const inner = extrude(trace(join(grow(side, -4.5), box(-217.5, 185.5, joint - 12, joint + 20, 4)), [-240, 210, -210, -20]), 'z', -87, 87, { chamferStart: 9, chamferEnd: 9 })
   const holes = sumpBolts.map(([x, z]) => circleLoop(x, z, 3.6, 28))
   const ears = sumpBolts.map(([x, z]) => circle(x, z, 8.5))
-  const rim = cut(blend(6, box(-222.8, 198, -98, 98, 10), ...ears), box(-215, 183, -84, 84, 10))
+  const rim = cut(blend(6, box(-222.8, 198, -98, 98, 10), ...ears), box(-215, 183, -86.5, 86.5, 10))
   const flange = extrude(withHoles(trace(rim, plan), holes), 'y', joint - 8, joint, { chamferStart: 1, finish: (p, n) => (n.y > 0.8 && p.y > joint - 1 ? 1 : 0) })
   const fins = [-66, -33, 0, 33, 66].map((z) => moved(extrude(trace(box(-198, -44, floorY, floorY + 4, 1), across), 'z', -2, 2, { chamferStart: 0.8, chamferEnd: 0.8 }), 0, 0, z))
   const { x, y, z } = drainPlug

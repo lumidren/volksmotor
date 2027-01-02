@@ -57,7 +57,7 @@ export function ironBlock(L: Four, S: BlockSpec) {
   const drains = L.drainX.map((x) => bar([x - 11, L.drainZ], [x + 11, L.drainZ], 4.6))
   const drainBottom = 66
   /** Coolant passes to the head through these holes. */
-  const waterHoles: Point[] = bores.flatMap((x): Point[] => [[x - 24, 45.5], [x + 24, 45.5], [x - 24, -45.5], [x + 24, -45.5]])
+  const waterHoles: Point[] = bores.flatMap((x): Point[] => [-1, 1].flatMap((a) => [-1, 1].map((b): Point => [x + a * L.waterHole[0], b * L.waterHole[1]])))
 
   // ------------------------------------------------------------ crankcase outline
   const half = polygon([[0, 130], [skin - 9, 130], [skin - 9, 112], [84 - 9, 78], [wide - 9, 42], [wide - 9, sump - 40], [0, sump - 40]], 9)
@@ -84,9 +84,9 @@ export function ironBlock(L: Four, S: BlockSpec) {
     const layer = (shape: Outline, from: number, to: number, holes: Point[][], more = {}) => extrude(withHoles(trace(shape, plan), holes), 'y', from, to, more)
     return [
       layer(cut(body, boreUnion(L.boreRadius + 3), ...drains), jacketFloor - 12, jacketFloor, []),
-      layer(cut(body, water, ...drains), jacketFloor, deck - 76, []),
-      layer(cut(body, water, ...drains), deck - 76, roof, boltHoles),
-      layer(cut(flange, boreUnion(barrel - 1), ...drains), roof, deck, [...boltHoles, ...waterHoles.map(([x, z]) => circleLoop(x, z, 3.6, 20))], { chamferEnd: 0.8, finish: at('y', deck) }),
+      layer(cut(body, water, ...drains), jacketFloor, deck - 54, []),
+      layer(cut(body, water, ...drains), deck - 54, roof, boltHoles),
+      layer(cut(flange, boreUnion(barrel - 2), ...drains), roof, deck, [...boltHoles, ...waterHoles.map(([x, z]) => circleLoop(x, z, 3.3, 20))], { chamferEnd: 0.8, finish: at('y', deck) }),
       // Cylinder barrels, joined to each other, with honed bores
       extrude(withHoles(trace(blend(4, ...bores.map((x) => circle(x, 0, barrel))), plan), bores.map((x) => circleLoop(x, 0, L.boreRadius, 128))), 'y', boreBottom, deck, {
         chamferStart: 1, chamferEnd: 0.5,
@@ -208,7 +208,7 @@ export function ironBlock(L: Four, S: BlockSpec) {
       ...[...S.frontPins, ...S.frontBolts.map(([z, y]) => [z, y, 3.4] as const)].map(([z, y, r]) => moved(rod('x', r, front - 14, front, 0, 1, 24), 0, y, z)),
       ...Array.from({ length: 6 }, (_, i) => moved(rod('x', 2.9, rear + 4, rear + 14, 0, 1, 16), 0, 59 * Math.cos((i + 0.5) * 1.0472), 59 * Math.sin((i + 0.5) * 1.0472))),
       ...(S.lowThreads ?? []).map(([x, z]) => moved(rod('y', 4.05, -40, -4, 0, 1, 24), x, 0, z)),
-      ...headBolts.map(([x, z]) => moved(rod('y', L.dim('head-bolt-thread') / 2 + 0.3, deck - 76, deck + 1, 0, 1, 32), x, 0, z)),
+      ...headBolts.map(([x, z]) => moved(rod('y', L.dim('head-bolt-thread') / 2 + 0.3, deck - 54, deck + 1, 0, 1, 32), x, 0, z)),
       extrude(drains.flatMap((o) => trace(o, plan)), 'y', drainBottom - 10, deck + 1),
       ...(S.pocket ? [moved(rod('x', S.pocket.r, front - 12, front + S.pocket.depth, 0, 1, 64), 0, S.pocket.y, S.pocket.z)] : []),
       ...tunnels.map((t) => moved(rod('x', t.r, t.from, t.to, 0, 1, 56), 0, t.y, t.z)),

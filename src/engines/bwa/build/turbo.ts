@@ -55,7 +55,7 @@ export const manifoldGasket = () => extrude(withHoles(trace(cut(blend(6, ...bore
 export const manifoldNuts = () => set(exhaustScrews.map(([x, u]) => {
   const seat = u > 30 ? flangeOut.far : 13
   return moved(combine([
-    revolve([[0, 9], [4, 9], [4, -seat - 12], [3.4, -seat - 13], [0, -seat - 13]], 'z', { segments: 24, finish: 1 }),
+    revolve([[0, 1.5], [4, 1.5], [4, -seat - 12], [3.4, -seat - 13], [0, -seat - 13]], 'z', { segments: 24, finish: 1 }),
     extrude([{ outer: circleLoop(0, 0, 7.4, 6), holes: [circleLoop(0, 0, 4.02, 24)] }], 'z', -seat - 8.5, -seat - 0.05, { chamferStart: 0.7, finish: 1 }),
     moved(tube('z', 4.02, 9, -seat - 2.2, -seat - 0.05, 0.4, 1, 32), 0, 0, 0),
   ]), x, u, 0).applyMatrix4(frame)
@@ -115,7 +115,7 @@ export function compressorHousing(): BufferGeometry {
     solidPipe(n249At, 17, 36),
   ]),
   sweep(compressorScroll.map(v), (t) => 16.5 - 10 * t, 26), bore(chargeOut, 16.5, 6, 30),
-  middle(revolve([[0, C - 30], [20, C - 30], [18.8, C - 9.5], [21.2, C - 2], [23.5, C + 5], [25.8, C + 10.5], [34, C + 10.5], [34, C + 15.6], [44.5 - 4, C + 15.6], [44.5 - 4, back + 5], [0, back + 5]], 'x', { segments: 64, finish: 1 })),
+  middle(revolve([[0, C - 30], [20, C - 30], [18.8, C - 9.5], [21.2, C - 2], [23.5, C + 5], [25.8, C + 10.5], [39, C + 10.5], [39, C + 15.6], [44.5 - 4, C + 15.6], [44.5 - 4, back + 5], [0, back + 5]], 'x', { segments: 64, finish: 1 })),
   bore(airInlet, 23.5, 6, 34),
   // Seat of the diverter valve: it opens the scroll to the inlet
   bore([n249At[0], n249At[1]], 12.5, 2, 30))
@@ -178,9 +178,9 @@ export const n75 = () => {
 const banjo = (at: Spot, s: 1 | -1) => moved(combine([tube('y', 4, 8.5, s > 0 ? 0.05 : -8, s > 0 ? 8 : -0.05, 0.6, 1, 32), rod('y', 7, s > 0 ? 8.05 : -14, s > 0 ? 14 : -8.05, 0.6, 1, 6)]), ...at)
 export const oilFeed = () => combine([banjo([-2, T.y + 27, T.z], 1), solidPipe([[-2, T.y + 31, T.z - 7], ...turboOilIn.slice(2)], 3.6, 18, 1), moved(tube('z', 3.65, 8.5, turboOilIn[7]![2] - 1, turboOilIn[7]![2] + 6, 0.6, 1, 6), 44, 96, 0)])
 export const oilReturn = () => combine([
-  extrude(trace(blend(3, circle(-2, T.z, 8.3), circle(-2, T.z + 14, 4.5), circle(-2, T.z - 14, 4.5)), [-20, 24, T.z - 26, T.z + 26], 0.7), 'y', T.y - 31, T.y - 27.05, { chamferStart: 0.8, finish: 0.6 }),
+  extrude(trace(cut(blend(3, circle(-2, T.z, 8.3), circle(-2, T.z + 14, 4.5), circle(-2, T.z - 14, 4.5)), circle(-2, T.z, 6.5)), [-20, 24, T.z - 26, T.z + 26], 0.7), 'y', T.y - 31, T.y - 27.05, { chamferStart: 0.8, finish: 0.6 }),
   pipe([[-2, T.y - 29, T.z], ...turboOilOut.slice(1)], 8, 6.8, 24, 0.8),
-  moved(rod('z', 10.5, turboOilOut[4]![2] - 3, turboOilOut[4]![2] + 10.9, 0.8, 0.6, 32), 0, 20, 0),
+  moved(tube('z', 6.8, 10.5, turboOilOut[4]![2] - 3, turboOilOut[4]![2] + 10.9, 0.8, 0.6, 32), 0, 20, 0),
 ])
 const union = (s: 1 | -1) => moved(tube('z', 5.55, 8, Math.min(T.z + s * 27.05, T.z + s * 33), Math.max(T.z + s * 27.05, T.z + s * 33), 0.6, 1, 6), -2, T.y - 3, 0)
 export const waterIn = () => combine([pipe(turboWaterIn, 5.5, 4.3, 20, 1), moved(tube('z', 5.55, 9.5, -90, -83, 0.6, 1, 6), -44, 120, 0), union(1)])

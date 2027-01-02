@@ -71,3 +71,5 @@ export const vacuumScrews: Point[] = [[-L.camZ - 30, L.camY - 22], [-L.camZ + 30
 export const coverStuds: Point[] = [[-154, 88], [66, 88], [66, -88]]
 /** Bosses for the knock sensors on the intake side: [x, y, face] */
 export const knockBosses: [number, number, number][] = [[-22, 134, 76], [66, 138, 76]]
+/** Way of the coolant from the pump into the jacket around the cylinders */
+export const pumpDuct: Spot[] = [[-182, 138, 50], [-169, 150, 35.5]]

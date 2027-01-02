@@ -51,7 +51,7 @@ export function pumpHousing(): BufferGeometry {
     // The oil comes in from the back on one side
     moved(rod('x', 6.5, -172, -150, 0, 1, 32), 0, U.pump[1], U.pump[0] + 15),
     // and leaves towards the block through a drilling above the pump
-    moved(rod('x', 5, -172, -150, 0, 1, 28), 0, U.pump[1] - 14, U.pump[0]),
+    moved(rod('x', 5, -172, -150, 0, 1, 28), 0, U.pump[1] + 14, U.pump[0]),
     ...[U.a, U.b].map(([z, y]) => moved(rod('x', 8.03, -172, -150, 0, 1, 40), 0, y, z)))
 }
 export function pumpCover(): BufferGeometry {

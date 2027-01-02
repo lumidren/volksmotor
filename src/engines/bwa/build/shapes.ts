@@ -1,5 +1,6 @@
 import type { BufferGeometry } from 'three'
 import { box, circle, blend, trace, type Point } from '../../../core/geometry/outline'
+import { bore } from '../../../core/geometry/pipe'
 import { extrude, moved, revolve, rod } from '../../../core/geometry/solid'
 import { coreBuilders, once, type CoreSpec } from '../../fours/core'
 import { headParts } from '../../fours/head'
@@ -12,7 +13,7 @@ import * as H from './turbo'
 import * as I from './intake'
 import * as O from './outer'
 import * as R from './electrics'
-import { bearings, camDrive, coverScrews, coverStuds, exhaustScrews, filter, flangeScrews, frameBolts, frameTop, intakeScrews, journal, knockBosses, n205, pumpCam, pumpScrews, sump, sumpBolts, thermostat, vacuumScrews, water, wide, X } from './places'
+import { bearings, camDrive, coverScrews, coverStuds, exhaustScrews, filter, flangeScrews, frameBolts, frameTop, intakeScrews, journal, knockBosses, n205, pumpDuct, pumpCam, pumpScrews, sump, sumpBolts, thermostat, vacuumScrews, water, wide, X } from './places'
 import * as T from './timing'
 import { lowPosts, topPosts } from './timing'
 import * as U from './unit'
@@ -55,7 +56,7 @@ const spec: CoreSpec = {
       exhaust: [[-132, 96, 16], [-44, 120, 16], [44, 96, 16], [132, 60, 16], [-88, 20, 10], [0, 20, 10], [88, 20, 10], [-44, -36, 8, 8.5], [44, -36, 8, 8.5]],
     },
     lowThreads: unitThreads,
-    tools: [moved(rod('z', 15, 72, 120, 0, 0, 40), thermostat.x, thermostat.y, 0)],
+    tools: [moved(rod('z', 15, 72, 120, 0, 0, 40), thermostat.x, thermostat.y, 0), bore(pumpDuct, 5.6, 3, 24)],
     pads: [
       { s: 1, outline: blend(6, circle(thermostat.x, thermostat.y, 21), ...thermostat.screws.map(([x, y]) => circle(x, y, 8))), bounds: [-215, -130, 85, 165], to: thermostat.z, holes: thermostat.screws.map(([x, y]) => [x, y, 3.05] as const) },
       // Oil filter housing with the cooler

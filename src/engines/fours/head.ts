@@ -57,7 +57,7 @@ export function headParts(L: Four, P: Ports, S: HeadSpec) {
     // Spark plug: thread, seat and the long well above it
     out.push(revolve([[0, low + 14], [7.03, low + 14], [7.03, low + 34], [11.6, low + 35], [11.6, high + 5], [0, high + 5]], 'y', { finish: 1 }))
     out.push(revolve([[0, -8], [4.1, -8], [4.1, 15], [8.3, 16], [8.3, 40], [11.4, 42], [11.4, 110], [0, 110]], 'y', { finish: 1, segments: 40 }).applyMatrix4(injectorTurn(0, 0)))
-    for (const k of [-1, 1]) for (const s of [-1, 1]) out.push(moved(rod('y', 3.4, low - 4, water.low + 3, 0, 0, 20), k * 24, 0, s * 45.5))
+    for (const k of [-1, 1]) for (const s of [-1, 1]) out.push(moved(rod('y', 3.4, low - 4, water.low + 3, 0, 0, 20), k * L.waterHole[0], 0, s * L.waterHole[1]))
     for (const { v, x, k } of valves) {
       const r = v.radius
       const m = P.along(v, x)
@@ -80,7 +80,7 @@ export function headParts(L: Four, P: Ports, S: HeadSpec) {
     ]
     for (const { v, x, k } of valves) {
       const m = P.along(v, x)
-      solids.push(sweep(P.portPath(v, 0, k, 0).slice(1, -3), (t) => portRadius(v)(t) + 4.2, 24))
+      solids.push(sweep(P.portPath(v, 0, k, 0).slice(1, -1), (t) => portRadius(v)(t) + 4.2, 24))
       solids.push(rod('y', 6.6, 14, v.seat + 12, 1, 0, 32).applyMatrix4(m))
       solids.push(rod('y', 13.4, v.seat - 10, v.seat + 0.01, 0, 0, 40).applyMatrix4(m))
       solids.push(rod('y', 9, -46, -9, 1, 0, 36).applyMatrix4(P.lifterAt(v, x)))
@@ -138,7 +138,7 @@ export function headParts(L: Four, P: Ports, S: HeadSpec) {
       ...L.drainX.map((x) => extrude(trace(bar([x - 11, L.drainZ], [x + 11, L.drainZ], 4.6), plan), 'y', low - 4, deckFloor + 12)),
       moved(rod('x', cr, rear - 40, rear + 4, 0, 0, 40), 0, low + cy, cz),
       ...S.frameBolts.map(([x, z]) => moved(rod('y', 3.05, high - 28, high + 3, 0, 1, 20), x, 0, z)),
-      ...[L.intake, L.exhaust].flatMap((v) => S.manifoldScrews[v.name].map(([x, u, r]) => moved(rod('z', r, -22, 22, 0, 1, 24), x, u, 0).applyMatrix4(P.frame(v.s)))),
+      ...[L.intake, L.exhaust].flatMap((v) => S.manifoldScrews[v.name].map(([x, u, r]) => moved(rod('z', r, -22, v.s > 0 ? 22 : 2.5, 0, 1, 24), x, u, 0).applyMatrix4(P.frame(v.s)))),
       ...[L.intake, L.exhaust].map((v) => moved(rod('x', S.journal + 0.05, front + 4, rear - 4, 0, 1, 72), 0, high, v.s * L.camZ)),
       ...S.ends.map(([side, end, r]) => moved(rod('x', r, end === 'front' ? front - 4 : rear - 14, end === 'front' ? front + 14 : rear + 4, 0, 1, 72), 0, high, L[side].s * L.camZ)),
       ...drive(S.drive?.r ?? 0),
@@ -152,7 +152,7 @@ export function headParts(L: Four, P: Ports, S: HeadSpec) {
     const sheet = withHoles(trace(cut(blend(6, box(front + 3, rear - 14, -half, half, 8), ...L.drainX.map((x) => bar([x - 11, L.drainZ], [x + 11, L.drainZ], 9))), ...L.drainX.map((x) => bar([x - 11, L.drainZ], [x + 11, L.drainZ], 4.9))), plan), [
       ...bores.map((b) => circleLoop(b, 0, L.boreRadius + 0.6, 128)),
       ...headBolts.map(([x, z]) => circleLoop(x, z, 6.2, 36)),
-      ...bores.flatMap((b) => [-1, 1].flatMap((k) => [-1, 1].map((s) => circleLoop(b + k * 24, s * 45.5, 3.1, 20)))),
+      ...bores.flatMap((b) => [-1, 1].flatMap((k) => [-1, 1].map((s) => circleLoop(b + k * L.waterHole[0], s * L.waterHole[1], 3.1, 20)))),
     ])
     return extrude(sheet, 'y', L.deck + 0.02, L.deck + L.gasket - 0.02)
   }
