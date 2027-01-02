@@ -6,6 +6,7 @@ import { partIds } from './partIds'
 import { sources } from './sources'
 import full from './generated/geometry.bin?url'
 import light from './generated/geometry-light.bin?url'
+import shade from './generated/shade.bin?url'
 
 export const kit: EngineKit = {
   title: '3.6 VR6 FSI, engine code BWS',
@@ -19,6 +20,6 @@ export const kit: EngineKit = {
   idle: 700,
   order: text('firing-order').split('-').map(Number),
   maxRpm: 6000,
-  model: { light, full },
+  model: { light, full, shade },
   mechanics: async () => (await import('./mechanics')).mechanics([dim('barrel-low'), dim('barrel-high')]),
 }

@@ -80,6 +80,6 @@ export interface EngineKit {
   order: readonly number[]
   /** Highest speed of the speed control. Not a redline */
   maxRpm: number
-  model: { light: string; full: string }
+  model: { light: string; full: string; shade: string }
   mechanics(): Promise<Mechanics>
 }

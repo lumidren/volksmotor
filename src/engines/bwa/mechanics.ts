@@ -12,7 +12,7 @@ import { removal } from './removal'
 
 export const mechanics = (opens: string): Mechanics => ({
   assemble: (shapes) => assemble(shapes as Shapes),
-  removal, floorY, runs, opening, buildBay,
+  removal, floorY, runs, opening, buildBay: () => buildBay('#8f1016'),
   chambers: chambersOf(layout, ports), crownAt: crownAt(layout),
   exhaustOutlets: [{ at: new Vector3(...exhaustEnd), towards: new Vector3(0.1, -1, -0.1) }],
   surroundings: new Box3(new Vector3(-520, 60, -560), new Vector3(640, 700, 430)),

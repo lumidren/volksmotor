@@ -13,7 +13,7 @@ import { removal } from './removal'
 /** `barrel`: speeds between which the flaps in the intake manifold are closed */
 export const mechanics = (barrel: readonly [number, number]): Mechanics => ({
   assemble: (shapes) => assemble(shapes as Shapes),
-  removal, floorY, runs, opening, buildBay: () => buildBay(true),
+  removal, floorY, runs, opening, buildBay: () => buildBay('#33373c', true),
   flapsClosed: (rpm) => rpm > barrel[0] && rpm < barrel[1],
   chambers: vrChambers(layout, ports, (c) => ({ at: new Vector3(...injectorOf(c).at(layout.cylinderX(c), 0)), towards: injectorOf(c).out.clone().negate() })), crownAt: vrCrownAt(layout),
   exhaustOutlets: ([1, 2] as const).map((n) => ({ at: new Vector3(...airways.pipeOf(n).at(-1)!), towards: new Vector3(n === 1 ? 0.08 : -0.08, -1, -0.1), cylinders: layout.cylinders.filter((c) => (n === 1 ? c < 4 : c > 3)) })),

@@ -1,6 +1,7 @@
 import { Color, DataTexture, LinearMipmapLinearFilter, MeshStandardMaterial, Plane, RepeatWrapping, LinearFilter, ShaderMaterial, Vector3 } from 'three'
 
 import { clipInHardware, wantClipping } from './clip'
+import { shading } from './shade'
 
 /**
  * Surfaces. Every material has a raw look (cast, forged) and a machined look.
@@ -216,14 +217,15 @@ export function material(name: SurfaceName, clipped = false): MeshStandardMateri
     colourMachined: { value: new Color(machined.colour) },
     lookRaw: { value: [raw.metal, raw.rough, raw.grain * 0.15] },
     lookMachined: { value: [machined.metal, machined.rough, machined.grain * 0.4] },
+    shadeMap: shading.map, shadeMin: shading.min, shadeSize: shading.size, shadeReach: shading.reach, shadeStrength: shading.strength,
   }
   result.onBeforeCompile = (shader, renderer) => {
     if (clipped) clipInHardware(shader, renderer)
     Object.assign(shader.uniforms, uniforms)
     if (plain) shader.fragmentShader = `#define PLAIN\n${shader.fragmentShader}`
     shader.vertexShader = shader.vertexShader
-      .replace('#include <common>', '#include <common>\nattribute float finish;\nvarying float vFinish;\nvarying vec3 vLocal;\nvarying vec3 vLocalNormal;')
-      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvFinish = finish;\nvLocal = position;\nvLocalNormal = normal;')
+      .replace('#include <common>', '#include <common>\nattribute float finish;\nvarying float vFinish;\nvarying vec3 vLocal;\nvarying vec3 vLocalNormal;\nvarying vec3 vPlace;')
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvFinish = finish;\nvLocal = position;\nvLocalNormal = normal;\nvec4 place = vec4(position, 1.0);\n#ifdef USE_INSTANCING\nplace = instanceMatrix * place;\n#endif\nvPlace = (modelMatrix * place).xyz;')
     shader.fragmentShader = shader.fragmentShader
       .replace(
         '#include <common>',
@@ -231,7 +233,10 @@ export function material(name: SurfaceName, clipped = false): MeshStandardMateri
         uniform sampler2D grainMap;
         uniform vec3 colourRaw, colourMachined, lookRaw, lookMachined;
         varying float vFinish;
-        varying vec3 vLocal, vLocalNormal;
+        varying vec3 vLocal, vLocalNormal, vPlace;
+        uniform mediump sampler3D shadeMap;
+        uniform vec3 shadeMin, shadeSize;
+        uniform float shadeReach, shadeStrength;
         uniform mat3 normalMatrix;
         // Height in x, slope along the three axes in yzw
         vec4 across(vec3 p, vec3 w) {
@@ -283,11 +288,29 @@ export function material(name: SurfaceName, clipped = false): MeshStandardMateri
         normal = bumped(normal, mix(rawSlope, toolSlope, machined) * look.z);
         #endif`,
       )
+      .replace(
+        '#include <aomap_fragment>',
+        `if (shadeStrength > 0.0) {
+          // A little in front of the surface, where the map knows how open the room is
+          vec3 out3 = inverseTransformDirection(normalize(vNormal), viewMatrix) * (gl_FrontFacing ? 1.0 : -1.0);
+          float open = texture(shadeMap, (vPlace + out3 * shadeReach * 1.1 - shadeMin) / shadeSize).r;
+          open = pow(open, 1.4);
+          float dim = mix(1.0, open, shadeStrength);
+          reflectedLight.indirectDiffuse *= dim;
+          reflectedLight.indirectSpecular *= dim * mix(1.0, dim, 0.4);
+          float shy = mix(1.0, dim, 0.55);
+          reflectedLight.directDiffuse *= shy;
+          reflectedLight.directSpecular *= shy;
+        }`,
+      )
   }
   result.customProgramCacheKey = () => `${plain ? 'plain' : 'surface'}${clipped ? ' cut' : ''}`
   cache.set(key, result)
   return result
 }
+
+/** The version of a surface for parts that the cutting plane goes through */
+export const clippedLike = (plain: { name: string }) => material(plain.name as SurfaceName, true)
 
 let glass: ShaderMaterial | undefined
 

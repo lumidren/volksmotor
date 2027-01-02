@@ -7,6 +7,7 @@ import { partIds } from './partIds'
 import { sources } from './sources'
 import full from './generated/geometry.bin?url'
 import light from './generated/geometry-light.bin?url'
+import shade from './generated/shade.bin?url'
 
 export const kit: EngineKit = {
   title: '2.0 TFSI, engine code BWA',
@@ -21,6 +22,6 @@ export const kit: EngineKit = {
   idle: 750,
   order: text('firing-order').split('-').map(Number),
   maxRpm: 6000,
-  model: { light, full },
+  model: { light, full, shade },
   mechanics: async () => (await import('./mechanics')).mechanics(amount(fact('thermostat-opens'))),
 }

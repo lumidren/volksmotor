@@ -204,13 +204,15 @@ async function start(now: Open, turn: number): Promise<void> {
   }
   const { kit, library } = now
   const small = window.matchMedia('(pointer: coarse)').matches || window.innerWidth < 760
-  const [pack, { mount }] = await Promise.all([import('./core/pack'), import('./engine3d')])
+  const [pack, { mount }] = await Promise.all([import('./core/load'), import('./engine3d')])
+  // The light map is small. Without it the engine only looks a little flatter
+  const shading = pack.loadShade(kit.model.shade).catch(() => null)
   const shapes = await pack.loadGeometry(kit.model.light)
   if (turn !== choice) return
   // A clean copy, in case the picture has to go back to the light model
   const light: Record<string, BufferGeometry> = {}
   if (!small) for (const [name, g] of Object.entries(shapes)) light[name] = g.clone()
-  const view = await mount({ kit, host: canvas, below, shapes, small })
+  const [view, shade] = await Promise.all([mount({ kit, host: canvas, below, shapes, small }), shading])
   if (turn !== choice) return view.dispose()
   loading.remove()
   now.view = view
@@ -227,8 +229,10 @@ async function start(now: Open, turn: number): Promise<void> {
     changed()
     redraw()
   }
+  if (shade) view.useShade(shade)
   show(read(location.hash), now)
   performance.mark('engine-ready')
+  void view.warm()
   hint()
   // The full model comes when the page already works, and only where it can be drawn fast
   if (!small) {

@@ -1,9 +1,9 @@
 import {
   AlwaysStencilFunc, BackSide, Box3, DecrementWrapStencilOp, DoubleSide, FrontSide, IncrementWrapStencilOp, InstancedMesh, Matrix4, Mesh, MeshBasicMaterial,
-  MeshStandardMaterial, NotEqualStencilFunc, Object3D, PlaneGeometry, ReplaceStencilOp, Vector3, type Camera, type Material, type Scene, type WebGLRenderer,
+  MeshStandardMaterial, NotEqualStencilFunc, Object3D, PlaneGeometry, ReplaceStencilOp, Vector3, type Material, type WebGLRenderer,
 } from 'three'
 import { clipInHardware, clipWhile, wantClipping } from './clip'
-import { cutColour, cuttingPlane, material, type SurfaceName } from './materials'
+import { clippedLike, cutColour, cuttingPlane } from './materials'
 import { meshesOf, type EngineModel, type EnginePart } from './model'
 
 export type CutAxis = 'x' | 'y' | 'z'
@@ -78,7 +78,7 @@ export class Section {
           return counter
         })
         const plain = mesh.material as Material
-        const clipped = material(plain.name as SurfaceName, true)
+        const clipped = clippedLike(plain)
         clipWhile(mesh, () => mesh.material === clipped)
         this.members.push({ mesh, counters, face, plain, clipped })
       }
@@ -119,14 +119,6 @@ export class Section {
   /** Gives every mesh its usual material back, before another view changes them. */
   usePlain(): void {
     for (const { mesh, plain, clipped } of this.members) if (mesh.material === clipped) mesh.material = plain
-  }
-
-  /** Prepares the shaders for the first cut, so that it does not stutter. */
-  async prepare(renderer: WebGLRenderer, scene: Scene, camera: Camera): Promise<void> {
-    for (const { mesh, plain, clipped } of this.members) if (mesh.material === plain) mesh.material = clipped
-    const done = renderer.compileAsync(scene, camera)
-    if (!this.cut) this.usePlain()
-    await done
   }
 
   /** Leaves out the cut faces of some parts, such as those shown as glass. */

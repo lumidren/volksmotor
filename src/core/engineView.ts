@@ -1,4 +1,4 @@
-import { Box3, Vector3, type BufferGeometry, type Material, type Mesh, type Plane } from 'three'
+import { Box3, Group, InstancedMesh, Mesh, Vector3, type BufferGeometry, type Material, type Plane } from 'three'
 import { config } from '../config'
 import { Batches } from './batches'
 import type { Bay } from './bay'
@@ -6,12 +6,13 @@ import { Apart, type Step } from './apart'
 import { Drive } from './drive'
 import { Highlight } from './highlight'
 import { displayStep, wrap } from './kinematics'
-import { disposeMaterials, glassMaterial } from './materials'
+import { clippedLike, disposeMaterials, glassMaterial } from './materials'
 import { meshesOf, type EngineModel, type EnginePart, type EngineState } from './model'
 import { exchange } from './pack'
 import { pick, treeOf } from './pick'
 import type { Level } from './quality'
 import { Section, worldBox, type Cut, type CutAxis } from './section'
+import { shading, useShade, type Shade } from './shade'
 import { Stage, type ViewName } from './stage'
 
 /** Something drawn with the engine, such as flames or flows. */
@@ -183,13 +184,84 @@ export class EngineView {
       else more = true
     }
     for (const e of this.extras) if (e.update(this, seconds)) more = true
+    if (this.shadeChanges(seconds)) more = true
     this.drawn(seconds)
     return more
+  }
+
+  /** Hands over the soft shading of the closed engine. */
+  useShade(shade: Shade): void {
+    useShade(shade)
+    this.shaded = true
+    this.stage.invalidate()
+  }
+  private shaded = false
+
+  /** The soft shading belongs to the closed engine. It fades when that is opened. */
+  private shadeChanges(seconds: number): boolean {
+    const wanted = !this.shaded || this.glass || this.section.current ? 0 : this.apart.off.size > 0 ? 0.35 : Math.max(0, 1 - this.apart.amount * 8)
+    const gap = wanted - shading.strength.value
+    if (Math.abs(gap) < 0.004) {
+      shading.strength.value = wanted
+      return false
+    }
+    shading.strength.value += Math.sign(gap) * Math.min(Math.abs(gap), seconds * 4)
+    return true
+  }
+
+  /** Prepares the shaders of every way of looking, so that the first change does not stutter. */
+  async warm(): Promise<void> {
+    const { renderer, scene, camera } = this.stage
+    const samples = new Group()
+    for (const p of this.model.parts) {
+      const plain = p.mesh.material as Material
+      if (samples.children.some((c) => c.name === plain.name)) continue
+      for (const m of [plain, clippedLike(plain), glassMaterial()]) for (const mesh of [new Mesh(p.mesh.geometry, m), new InstancedMesh(p.mesh.geometry, m, 1)]) {
+        mesh.name = plain.name
+        mesh.receiveShadow = true
+        samples.add(mesh)
+      }
+    }
+    await renderer.compileAsync(samples, camera, scene)
   }
 
   private movedParts(): void {
     this.dirty = true
     this.stage.touchShadows()
+  }
+
+  // ------------------------------------------------------------ one system, such as the cooling
+
+  /** Parts that stay solid while everything else turns to glass, or null for the usual x-ray */
+  private lit: ReadonlySet<string> | null = null
+
+  get system(): ReadonlySet<string> | null {
+    return this.lit
+  }
+
+  /** Shows some parts alone, in the ghost of the engine around them. */
+  light(ids: ReadonlySet<string> | null): void {
+    if (ids === this.lit) return
+    const was = this.glass
+    if (was) this.dress(false)
+    this.lit = ids
+    if (was) this.dress(true)
+    else if (ids) this.setGlass(true)
+    if (ids) {
+      const box = new Box3()
+      for (const id of ids) {
+        const part = this.parts.get(id)
+        if (part) for (const mesh of meshesOf(part)) box.union(worldBox(mesh))
+      }
+      this.stage.approach(box)
+    } else if (was) this.stage.view('start')
+    this.stage.invalidate()
+    this.changed()
+  }
+
+  /** Parts that are drawn as glass in an x-ray */
+  private ghost(p: EnginePart): boolean {
+    return this.lit ? !this.lit.has(p.id) : !p.solid
   }
 
   get engineOpen(): boolean {
@@ -207,7 +279,9 @@ export class EngineView {
     const open = this.engineOpen
     for (const p of this.model.parts) {
       const gone = (this.apart.off.get(p.id) ?? 0) >= 1
-      for (const mesh of meshesOf(p)) mesh.visible = !gone && (open || !p.hidden?.includes(mesh))
+      // With one system lit, only the outside of the others stays as a ghost
+      const inside = open && !(this.lit && this.glass && !this.lit.has(p.id))
+      for (const mesh of meshesOf(p)) mesh.visible = !gone && (inside || !p.hidden?.includes(mesh))
     }
     this.section.update()
     this.batches.update(this.section.current === null)
@@ -295,10 +369,20 @@ export class EngineView {
     this.glassBySelection = on && bySelection
     if (this.glass === on) return
     this.glass = on
+    if (!on) this.dress(false)
+    if (!on) this.lit = null
     if (on && this.leaveCar() && !bySelection) this.stage.view('start')
+    if (on) this.dress(true)
+    this.stage.touchShadows()
+    this.stage.invalidate()
+    this.changed()
+  }
+
+  /** Gives parts their look for the x-ray, or takes it away. */
+  private dress(on: boolean): void {
     this.section.usePlain()
     for (const p of this.model.parts) {
-      if (p.solid) continue
+      if (!this.ghost(p)) continue
       for (const mesh of meshesOf(p)) {
         if (on) {
           this.solid.set(mesh, mesh.material)
@@ -307,17 +391,14 @@ export class EngineView {
       }
     }
     this.thinOut(on)
-    this.section.hideFaces(on ? (p) => !p.solid : null)
-    this.stage.touchShadows()
-    this.stage.invalidate()
-    this.changed()
+    this.section.hideFaces(on ? (p) => this.ghost(p) : null)
   }
 
   /** Gives see-through parts their light shapes, or all parts their own ones back. */
   private thinOut(on: boolean): void {
     if (on) {
       for (const p of this.model.parts) {
-        if (p.solid) continue
+        if (!this.ghost(p)) continue
         for (const mesh of meshesOf(p)) {
           const light = this.lightOf.get(mesh.geometry)
           if (!light) continue
@@ -371,6 +452,7 @@ export class EngineView {
   setMode(mode: Mode): void {
     if (mode === 'car') return this.setPlace(true)
     if (mode !== 'cut') this.setCut(null)
+    if (this.lit) this.light(null)
     if (mode !== 'glass') this.setGlass(false)
     if (mode !== 'apart' && this.mode === 'apart') this.putTogether()
     if (mode === 'glass') this.setGlass(true)
@@ -438,7 +520,7 @@ export class EngineView {
     const r = this.stage.renderer.domElement.getBoundingClientRect()
     const x = ((clientX - r.left) / r.width) * 2 - 1
     const y = 1 - ((clientY - r.top) / r.height) * 2
-    return pick(x, y, this.stage.camera, this.model, this.section.current, (p) => this.glass && !p.solid, this.inCar ? this.bay?.meshes : undefined)
+    return pick(x, y, this.stage.camera, this.model, this.section.current, (p) => this.glass && this.ghost(p), this.inCar ? this.bay?.meshes : undefined)
   }
 
   /** Prepares the search for parts while nothing moves, so that the first touch does not stutter. */
@@ -539,6 +621,7 @@ export class EngineView {
     this.outline.dispose()
     this.section.dispose()
     this.batches.dispose()
+    useShade(null)
     for (const g of this.lightOf.values()) g.dispose()
     this.stage.dispose()
     disposeMaterials()

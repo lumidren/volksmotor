@@ -7,6 +7,7 @@ import { partIds } from './partIds'
 import { sources } from './sources'
 import full from './generated/geometry.bin?url'
 import light from './generated/geometry-light.bin?url'
+import shade from './generated/shade.bin?url'
 
 /** Middle of a range such as "630 to 730". */
 const middle = (range: string) => range.split(' to ').map(Number).reduce((a, b) => a + b, 0) / 2
@@ -22,6 +23,6 @@ export const kit: EngineKit = {
   idle: middle(text('idle-speed')),
   order: text('firing-order').split('-').map(Number),
   maxRpm: 6000,
-  model: { light, full },
+  model: { light, full, shade },
   mechanics: async () => (await import('./mechanics')).mechanics([amount(fact('thermostat-1-opens')), amount(fact('thermostat-2-opens')), amount(fact('oil-pressure'))]),
 }

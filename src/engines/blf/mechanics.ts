@@ -11,7 +11,7 @@ const basis = 'Documented for the BAG.'
 
 export const mechanics = ([one, two, pressure]: readonly [string, string, string]): Mechanics => ({
   assemble: (shapes) => assemble(shapes as Shapes),
-  removal, floorY, chambers, crownAt, exhaustOutlets: [exhaustOutlet], runs, opening, buildBay,
+  removal, floorY, chambers, crownAt, exhaustOutlets: [exhaustOutlet], runs, opening, buildBay: () => buildBay('#8b949b'),
   surroundings: new Box3(new Vector3(-520, 60, -560), new Vector3(640, 700, 430)),
   flows: {
     groups: [

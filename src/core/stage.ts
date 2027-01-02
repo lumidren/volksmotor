@@ -74,7 +74,7 @@ export class Stage {
     r.shadowMap.type = PCFShadowMap
     host.append(r.domElement)
 
-    this.scene.background = new Color(BACKGROUND)
+    this.scene.background = backdrop()
     this.scene.environment = studio(r)
     this.scene.environmentIntensity = 0.78
 
@@ -359,6 +359,7 @@ export class Stage {
     this.observer.disconnect()
     this.controls.dispose()
     this.scene.environment?.dispose()
+    ;(this.scene.background as CanvasTexture).dispose()
     this.scene.traverse((o) => {
       if (o instanceof Mesh) (o.geometry as { dispose(): void }).dispose()
     })
@@ -366,6 +367,28 @@ export class Stage {
     this.renderer.forceContextLoss()
     this.renderer.domElement.remove()
   }
+}
+
+/** Background: a little lighter behind the engine. Tiny random steps keep the soft change free of stripes. */
+function backdrop(): CanvasTexture {
+  const canvas = document.createElement('canvas')
+  const [w, ht] = [480, 300]
+  canvas.width = w
+  canvas.height = ht
+  const g = canvas.getContext('2d')!
+  const image = g.createImageData(w, ht)
+  const edge = new Color(BACKGROUND).convertLinearToSRGB()
+  for (let i = 0; i < w * ht; i++) {
+    const d = Math.hypot(((i % w) / w - 0.5) * 1.25, (Math.floor(i / w) / ht - 0.44) * 1.1)
+    const light = Math.max(0, 1 - d / 0.62)
+    const up = 19 * light * light * (3 - 2 * light) - 3 * Math.min(1, d * 1.3)
+    const noise = Math.random()
+    image.data.set([edge.r * 255 + up * 0.94 + noise, edge.g * 255 + up + noise, edge.b * 255 + up * 1.1 + noise, 255], i * 4)
+  }
+  g.putImageData(image, 0, 0)
+  const t = new CanvasTexture(canvas)
+  t.colorSpace = SRGBColorSpace
+  return t
 }
 
 /** Light reflected by metal: a dark room with soft boxes, built in code. */
