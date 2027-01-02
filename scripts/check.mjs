@@ -57,6 +57,9 @@ const jsKb = Math.max(...visits.map(size)) + size(forgotten)
 if (jsKb > JS_LIMIT_KB) fail(`JavaScript for one engine is ${jsKb.toFixed(0)} KB compressed, the limit is ${JS_LIMIT_KB} KB`)
 console.log(`ok  size: ${jsKb.toFixed(0)} KB of JavaScript for one engine, compressed. All ${kits.length} engines together: ${size(scripts.keys()).toFixed(0)} KB`)
 
+// The tools that build the models are not for visitors
+if (built.some((f) => f.endsWith('.wasm'))) fail('a building tool is in the site')
+
 // No private or foreign documents
 const all = [...filesIn('.', new Set(['node_modules', '.git', 'dist'])), ...built]
 for (const f of all) {

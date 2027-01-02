@@ -77,3 +77,15 @@ test('the graphics chip: detail comes back after a heavy moment', () => {
   expect(Math.max(...seen)).toBeGreaterThan(0)
   expect(g.level).toBe(0)
 })
+test('a timer that is wrong is not trusted for long', () => {
+  const levels = levelsFor(2, false)
+  const g = new Governor(0, levels.length - 1, costsOf(levels, 2))
+  for (let t = 0; t < 25; ) {
+    const dt = Math.max(1 / 60, (0.04 * levels[g.level]!.pixels ** 2) / 4)
+    g.frame(dt, true)
+    g.measured(0.01)
+    t += dt
+  }
+  expect(g.level).toBeGreaterThan(0)
+  expect(g.fps).toBeGreaterThan(56)
+})

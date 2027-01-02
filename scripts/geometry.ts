@@ -118,7 +118,11 @@ async function bakeEngine(engine: string): Promise<void> {
 /** Builds the model before the site, and again when a builder changes during development. */
 export const geometry = (): Plugin => ({
   name: 'engine-geometry',
+  enforce: 'pre',
   buildStart: bake,
+  // Some modules hold sizes that the page needs beside builders that it does not. The tool that cuts solids stays at home
+  resolveId: (id) => (id === 'manifold-3d' ? '\0no-solids' : undefined),
+  load: (id) => (id === '\0no-solids' ? 'export default () => ({ setup() {} })' : undefined),
   async handleHotUpdate({ file, server }) {
     if (![...shared, ...engines.flatMap(own)].some((i) => file.replaceAll('\\', '/').includes(i))) return
     await bake()

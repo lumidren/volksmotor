@@ -247,14 +247,7 @@ export class EngineView {
     this.lit = ids
     if (was) this.dress(true)
     else if (ids) this.setGlass(true)
-    if (ids) {
-      const box = new Box3()
-      for (const id of ids) {
-        const part = this.parts.get(id)
-        if (part) for (const mesh of meshesOf(part)) box.union(worldBox(mesh))
-      }
-      this.stage.approach(box)
-    } else if (was) this.stage.view('start')
+    if (ids || was) this.stage.follow([this.range])
     this.stage.invalidate()
     this.changed()
   }

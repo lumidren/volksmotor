@@ -32,7 +32,7 @@ export const costsOf = (levels: readonly Level[], pixelRatio: number): number[] 
 }
 
 /** A window ends after this many frames, or after this time when frames are slow */
-const FRAMES = 40
+const FRAMES = 24
 /** The same for measurements of the graphics chip, in milliseconds: a picture has 16.7, and the rest is kept free for surprises */
 const WINDOW = 12
 const TOO_LONG = 12.5
@@ -79,6 +79,9 @@ export class Governor {
   /** Seconds with time to spare before more detail is tried. Doubles each time that was too much */
   private patience = 3
   private climbed = false
+  private lateWindows = 0
+  /** The timer says that there is time to spare, but pictures keep coming late. Then only the pictures count */
+  private doubted = false
 
   /**
    * Takes the milliseconds that the graphics chip needed for one picture. Returns
@@ -86,6 +89,7 @@ export class Governor {
    * right level, and also to bring detail back.
    */
   measured(ms: number): boolean {
+    if (this.doubted) return false
     if (this.skip > 0) {
       this.skip--
       return false
@@ -111,6 +115,7 @@ export class Governor {
     this.level = level
     this.climbed = up
     this.spare = 0
+    this.lateWindows = 0
     this.skip = 6
     return true
   }
@@ -127,7 +132,12 @@ export class Governor {
     this.fps = n / this.total
     this.times.length = 0
     this.total = 0
-    if (this.stopped || onlyRead) return false
+    if (onlyRead && !this.doubted) {
+      this.lateWindows = middle > LATE ? this.lateWindows + 1 : 0
+      if (this.lateWindows >= 6) this.doubted = true
+      return false
+    }
+    if (this.stopped) return false
     if (this.before > 0) {
       const helped = middle < this.before * 0.93
       this.before = 0

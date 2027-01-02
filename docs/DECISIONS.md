@@ -96,3 +96,10 @@
 | 2027-01-02 | R36: no power curve | VW's graph is for the version with 206 kW | `ssp823603`, page 3 |
 | 2027-01-02 | The flange of the crankshaft on both VR6 engines fits through its seal, and the head has water under the long ports | Found by the tests for taking apart and for the flows, and changed in the model |  |
 | 2027-01-02 | Texts that only explain how a part works may be used for several engines. A text that rests on a document may not | So nothing that VW wrote about one engine is shown for another |  |
+| 2027-01-02 | Equal parts are drawn together, see-through parts use their light shapes, and the surface reads its texture 6 times instead of 12 | Measured on the R36 in x-ray: 212 drawing commands instead of 406, and 992,000 triangles instead of 1,244,000 | Owner: 60 frames per second |
+| 2027-01-02 | The detail follows the time that the graphics chip really needs, where the browser can measure it. Otherwise it follows the time between pictures, as before. A picture that stands still gets every pixel | The time between pictures cannot say whether there is time to spare |  |
+| 2027-01-02 | Soft shading is worked out when the site is built and stored as a small 3D map, 0.3 to 0.4 MB for each engine | It costs one look at a texture, and large flat castings have too few corners to store shading there |  |
+| 2027-01-02 | The car around the engine is drawn new, in another colour for each engine. It is still no certain model and carries no badge | Owner: better looks |  |
+| 2027-01-02 | The rev counter ends at 6000 rpm because the speed control does. It has no red area | No source for a redline |  |
+| 2027-01-02 | A fact shows its value and how far it can be trusted. Code, note and source open with a click | The data page was too long to read |  |
+| 2027-01-02 | R36: values on which two independent pages agree have trust A | The label of trust A is "VW document or two sources" | `goauto-r36`, `km77-r36` |

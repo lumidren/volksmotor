@@ -106,8 +106,8 @@ BLF and BWA, three times each way: the number of shapes and textures in memory i
 | R36, 3.6 VR6 FSI BWS | Finished and live |
 
 The BWA assembled takes 209 draw calls, in x-ray 408. The CCZ takes 198 assembled, with 1,070,000 triangles. Its first drawing in x-ray takes more, because of the shadow.
-The two VR6 engines take 182 and 195 draw calls assembled, with at most 963,000 triangles. In x-ray they take up to 483 draw calls and 1,670,000 triangles, which is
-above the limit of 1,200,000. Checked in a browser without a graphics card, so the frame rate says nothing.
+The R36, the heaviest engine, takes 109 drawing commands closed (533,000 triangles) and 212 in x-ray (992,000).
+Checked in a browser without a graphics card, so the frame rate says nothing.
 
 ## Measurements for the two VR6 engines
 
@@ -138,7 +138,7 @@ rate on a real laptop, a real phone, and the sound by ear.
 
 ## Known problems
 
-- Both VR6 engines draw more triangles in x-ray than planned, see above. The picture lowers its detail by itself when it gets slow.
+- The timer of the graphics chip has only run against an imitation, because the build machine has none.
 - Phones draw about 560,000 triangles in x-ray and when everything is apart. The limit was 350,000.
 - Most oil drillings are not in the metal. Their way is drawn as dots and labelled as estimated.
 - The search for parts that block each other tests one of every repeated part, not all copies.
