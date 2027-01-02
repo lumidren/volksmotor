@@ -100,10 +100,10 @@ BLF and BWA, three times each way: the number of shapes and textures in memory i
 | Engine | State |
 |---|---|
 | 1.6 FSI BLF | Finished and live |
-| 2.0 TFSI BWA | Finished on branch `build`, not live |
-| 2.0 TSI CCZA and CCZB | Finished on branch `build`, not live |
-| R32, 3.2 VR6 BUB | Finished on branch `build`, not live |
-| R36, 3.6 VR6 FSI BWS | Finished on branch `build`, not live |
+| 2.0 TFSI BWA | Finished and live |
+| 2.0 TSI CCZA and CCZB | Finished and live |
+| R32, 3.2 VR6 BUB | Finished and live |
+| R36, 3.6 VR6 FSI BWS | Finished and live |
 
 The BWA assembled takes 209 draw calls, in x-ray 408. The CCZ takes 198 assembled, with 1,070,000 triangles. Its first drawing in x-ray takes more, because of the shadow.
 The two VR6 engines take 182 and 195 draw calls assembled, with at most 963,000 triangles. In x-ray they take up to 483 draw calls and 1,670,000 triangles, which is
