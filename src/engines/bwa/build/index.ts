@@ -1,13 +1,19 @@
+import { Mesh, Vector3 } from 'three'
 import { Assembly } from '../../../core/assembly'
+import { material } from '../../../core/materials'
 import type { EngineModel } from '../../../core/model'
 import { addCore } from '../../fours/assemble'
+import { tappetHeight } from '../../fours/valvetrain'
 import { dim } from '../facts'
 import { belt as B, camChain as C, phase, unit as U, unitChain as P } from './drives'
-import { layout as L } from './layout'
-import { ribbed, thermostat, X } from './places'
+import { layout as L, ports } from './layout'
+import { pumpCam, ribbed, thermostat, X } from './places'
+import { flapAt, fuelPumpAt, n249At, throttle, turbo } from './routes'
 import type { Shapes } from './shapes'
 
 const RAD = Math.PI / 180
+/** Room for the spring of the fuel pump, for a camshaft angle */
+const springRoomOf = (cam: number) => fuelPumpAt.base - 7 - (L.camY + tappetHeight(pumpCam, cam) + 6.4)
 
 /** Puts finished shapes together and moves them. */
 export function assemble(shapes: Shapes): EngineModel {
@@ -159,8 +165,108 @@ export function assemble(shapes: Shapes): EngineModel {
   add('oil-cooler', shapes.oilCooler, 'polishedSteel', 'oil-cooler')
   add('oil-pressure-switch', shapes.oilSwitch, 'blackPlastic', 'plastic')
 
+  // ---------------------------------------------------------- top of the head
+  add('cylinder-head-cover', shapes.camCover, 'blackPlastic', 'cam-cover')
+  add('cylinder-head-cover-screws', shapes.camCoverScrews, 'boltSteel', 'bolts', A.root, false)
+  add('cam-adjuster-valve', shapes.n205Valve, 'polishedSteel', 'pins', A.root, false)
+  add('cam-adjuster-valve-coil', shapes.n205Coil, 'blackPlastic', 'plastic')
+  add('vacuum-pump', shapes.vacuumBody, 'castAluminium', 'covers')
+  add('vacuum-pump-rotor', shapes.vacuumRotor, 'polishedSteel', 'pins', cams.exhaust, false)
+  add('vacuum-pump-bolts', shapes.vacuumBolts, 'boltSteel', 'bolts', A.root, false)
+  for (const c of L.cylinders) {
+    const x = L.cylinderX(c)
+    const plug = add(`spark-plug-${c}`, shapes.sparkPlug, 'polishedSteel', 'plugs', A.root, false)
+    const ceramic = new Mesh(shapes.sparkPlugCeramic, material('ceramic'))
+    ceramic.name = `spark-plug-${c}`
+    plug.add(ceramic)
+    plug.position.x = x
+    A.parts[A.parts.length - 1]!.more = [ceramic]
+    add(`ignition-coil-${c}`, shapes.coil, 'blackPlastic', 'plastic').position.x = x
+    add(`injector-${c}`, shapes.injector, 'polishedSteel', 'injectors').position.x = x
+  }
+
+  // ---------------------------------------------------------- turbocharger and exhaust
+  add('exhaust-manifold', shapes.exhaustManifold, 'exhaustSteel', 'exhaust')
+  add('exhaust-manifold-clamp', shapes.clampBar, 'rodSteel', 'covers')
+  add('exhaust-manifold-gasket', shapes.exhaustGasket, 'gasketSteel', 'gaskets', A.root, false)
+  add('exhaust-manifold-nuts', shapes.exhaustNuts, 'boltSteel', 'bolts', A.root, false)
+  add('turbo-bearing-housing', shapes.bearingHousing, 'castIron', 'turbo-housing')
+  const wheels = A.group(0, turbo.y, turbo.z)
+  add('turbine-wheel', shapes.turbineShaft, 'valveSteel', 'turbo-wheels', wheels, false)
+  add('compressor-wheel', shapes.compressorWheel, 'polishedSteel', 'turbo-wheels', wheels, false)
+  add('compressor-back-plate', shapes.backPlate, 'castAluminium', 'covers', A.root, false)
+  add('compressor-housing', shapes.compressorHousing, 'castAluminium', 'compressor')
+  add('turbo-clamp', shapes.turboClamp, 'gasketSteel', 'small-parts')
+  add('wastegate-unit', shapes.wastegateUnit, 'brass', 'brass')
+  add('wastegate-lever', shapes.wastegateLever, 'rodSteel', 'small-parts')
+  add('valve-n249', shapes.n249, 'blackPlastic', 'plastic')
+  const diverter = A.group()
+  const [near, far] = n249At
+  diverter.position.set(...far)
+  diverter.quaternion.setFromUnitVectors(new Vector3(0, 1, 0), new Vector3(far[0] - near[0], far[1] - near[1], far[2] - near[2]).normalize())
+  add('valve-n249-plunger', shapes.n249Plunger, 'rodSteel', 'small-parts', diverter, false)
+  add('valve-n249-spring', shapes.n249Spring, 'springSteel', 'springs', diverter, false).position.y = -10.6
+  add('valve-n75', shapes.n75, 'blackPlastic', 'plastic')
+  add('turbo-oil-feed', shapes.oilFeed, 'polishedSteel', 'small-parts')
+  add('turbo-oil-return', shapes.oilReturn, 'gasketSteel', 'small-parts')
+  add('turbo-coolant-lines', shapes.waterLines, 'polishedSteel', 'small-parts')
+  add('catalyst', shapes.catalyst, 'exhaustSteel', 'catalyst')
+  add('catalyst-core', shapes.catalystCore, 'ceramic', 'catalyst-core', A.root, false)
+  add('catalyst-nuts', shapes.catalystNuts, 'boltSteel', 'bolts', A.root, false)
+  add('lambda-probe-1', shapes.probeOne, 'polishedSteel', 'small-parts')
+  add('lambda-probe-2', shapes.probeTwo, 'polishedSteel', 'small-parts')
+
+  // ---------------------------------------------------------- intake
+  add('intake-manifold', shapes.intakeManifold, 'blackPlastic', 'intake')
+  add('intake-manifold-gasket', shapes.intakeGasket, 'rubber', 'gaskets', A.root, false)
+  add('intake-manifold-screws', shapes.intakeScrews, 'boltSteel', 'bolts', A.root, false)
+  const shaft = ports.onFace(1, 0, flapAt.up, flapAt.out)
+  const flaps = A.group(shaft.x, shaft.y, shaft.z)
+  add('intake-flaps', shapes.flaps, 'railPlastic', 'flaps', flaps, false)
+  add('flap-motor-v157', shapes.flapMotor, 'blackPlastic', 'plastic')
+  add('sensor-g336', shapes.g336, 'blackPlastic', 'plastic')
+  add('sensor-g42', shapes.g42, 'blackPlastic', 'plastic')
+  add('throttle-body', shapes.throttleBody, 'castAluminium', 'throttle')
+  add('throttle-body-lid', shapes.throttleLid, 'blackPlastic', 'plastic')
+  const plate = A.group(throttle.x, throttle.top - 28, throttle.z)
+  add('throttle-plate', shapes.throttlePlate, 'brass', 'brass', plate, false)
+  add('throttle-screws', shapes.throttleScrews, 'boltSteel', 'bolts', A.root, false)
+  add('charge-air-pipe', shapes.chargePipe, 'rubber', 'rubber')
+  add('air-intake-hose', shapes.intakeHose, 'rubber', 'rubber')
+  add('air-intake-hose-clip', shapes.airHoseClip, 'boltSteel', 'bolts', A.root, false)
+  add('engine-cover', shapes.engineCover, 'blackPlastic', 'cover')
+  add('engine-cover-base', shapes.engineCoverBase, 'blackPlastic', 'cover')
+  add('air-filter', shapes.airFilter, 'filterPaper', 'paper', A.root, false)
+  add('engine-cover-mounts', shapes.coverMounts, 'rubber', 'rubber', A.root, false)
+
+  // ---------------------------------------------------------- fuel
+  add('fuel-pump', shapes.fuelPump, 'polishedSteel', 'fuel-pump')
+  add('fuel-pump-lid', shapes.fuelPumpLid, 'polishedSteel', 'covers')
+  add('fuel-pump-screws', shapes.fuelPumpScrews, 'boltSteel', 'bolts', A.root, false)
+  const tappet = A.group(fuelPumpAt.x, 0, fuelPumpAt.z)
+  add('fuel-pump-tappet', shapes.tappet, 'rodSteel', 'followers', tappet, false)
+  add('fuel-pump-plunger', shapes.plunger, 'polishedSteel', 'pins', tappet, false)
+  const pumpSpring = add('fuel-pump-spring', shapes.plungerSpring, 'springSteel', 'springs', A.group(fuelPumpAt.x, 0, fuelPumpAt.z), false)
+  add('fuel-pump-inlet-valve', shapes.fuelInletValve, 'polishedSteel', 'pins', A.root, false)
+  add('fuel-pump-outlet-valve', shapes.fuelOutletValve, 'polishedSteel', 'pins', A.root, false)
+  add('fuel-pump-valve-n276', shapes.n276, 'blackPlastic', 'plastic')
+  add('fuel-rail', shapes.fuelRail, 'castAluminium', 'fuel-rail')
+  add('fuel-relief-valve', shapes.relief, 'polishedSteel', 'small-parts')
+  add('fuel-line', shapes.fuelLine, 'polishedSteel', 'small-parts')
+  add('sensor-g247', shapes.g247, 'polishedSteel', 'small-parts')
+  add('sensor-g410', shapes.g410, 'polishedSteel', 'small-parts')
+
+  // ---------------------------------------------------------- sensors
+  add('sensor-g40', shapes.g40, 'blackPlastic', 'plastic')
+  add('sensor-g61', shapes.knockOne, 'blackPlastic', 'plastic')
+  add('sensor-g66', shapes.knockTwo, 'blackPlastic', 'plastic')
+  add('sensor-g28', shapes.g28, 'blackPlastic', 'plastic')
+  add('speed-sender-ring', shapes.senderRing, 'rodSteel', 'sprockets', crank, false)
+  add('sensor-g62', shapes.g62, 'blackPlastic', 'plastic')
+
+  const pumpRoom = springRoomOf(Math.PI / pumpCam.lobes)
   const pose: EngineModel['pose'] = (degrees, state = {}, turns = 0) => {
-    const { advance = 0, thermostats = [0, 0] } = state
+    const { advance = 0, thermostats = [0, 0], throttle: open = 0, flaps: shut = 0 } = state
     move(degrees, advance)
     adjuster.rotation.x = (degrees / 2) * RAD
     unitTurns(degrees)
@@ -172,6 +278,14 @@ export function assemble(shapes: Shapes): EngineModel {
     impeller.rotation.x = phase(B.path, B.count, B.pitch, B.centre.pump, B.radius.pump, B.teeth.pump, 0.5) + beltRun / B.radius.pump
     moveCamChain((degrees / 720) * C.teeth * C.pitch)
     moveUnitChain((degrees / 360) * P.teeth.crank * P.pitch)
+    const cam = (degrees / 2 + advance) * RAD
+    tappet.position.y = L.camY + tappetHeight(pumpCam, cam)
+    pumpSpring.position.y = tappet.position.y + 6.4
+    pumpSpring.scale.y = springRoomOf(cam) / pumpRoom
+    flaps.rotation.x = -ports.lean + shut * 1.25
+    plate.rotation.x = 0.08 + open * 1.42
+    // The real speed is many times higher. Nobody could see it turn
+    wheels.rotation.x = whole * RAD * 7
     alternatorRotor.rotation.x = whole * RAD * (70 / 27)
     ribRoller.rotation.x = -whole * RAD * (70 / 31.5)
     valve.position.z = -thermostats[0] * 7
@@ -179,9 +293,9 @@ export function assemble(shapes: Shapes): EngineModel {
   }
   pose(0)
   A.finish({
-    inner: /^(piston|pin-clips|ring|rod|crankshaft$|main-|head-bolts|(intake|exhaust)-(valve|retainer|spring|lifter|follower)|(inlet|exhaust)-camshaft$|belt-(crank|tensioner|guide-(roller|bolt))|diamond|crank-bolt|cam-(sprocket|chain|adjuster)|timing-belt|oil-pump|balance|oil-filter$|thermostat(-spring)?$|flywheel-springs|camshaft-seal)/,
-    solid: /^(flywheel|crank-pulley|ribbed-belt(-roller)?$|alternator-rotor|oil-filter-cap)/,
-    glass: /^(main-cap-bolts|head-bolts|oil-pump-(housing|cover)|balance-shaft-housing|balance-unit)/,
+    inner: /^(piston|pin-clips|ring|rod|crankshaft$|main-|head-bolts|(intake|exhaust)-(valve|retainer|spring|lifter|follower)|(inlet|exhaust)-camshaft$|belt-(crank|tensioner|guide-(roller|bolt))|diamond|crank-bolt|cam-(sprocket|chain|adjuster)|timing-belt|oil-pump|balance|oil-filter$|thermostat(-spring)?$|flywheel-springs|camshaft-seal|camshaft-frame-bolts|vacuum-pump-rotor|spark-plug|turbine-wheel|compressor-(wheel|back)|valve-n249-(plunger|spring)|catalyst-core|intake-flaps|throttle-plate|air-filter|fuel-pump-(tappet|plunger|spring|inlet|outlet)|speed-sender)/,
+    solid: /^(flywheel|crank-pulley|ribbed-belt(-roller)?$|alternator-rotor|oil-filter-cap|injector|fuel-(rail|line)|sensor-g(28|40|61|62|66))/,
+    glass: /^(main-cap-bolts|head-bolts|oil-pump-(housing|cover)|balance-shaft-housing|balance-unit|catalyst-core|air-filter)/,
   })
   return { root: A.root, parts: A.parts, props: [], pose, maxAdvance: dim('adjuster-range-cam') }
 }

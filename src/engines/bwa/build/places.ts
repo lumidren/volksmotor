@@ -63,3 +63,11 @@ export const water = {
 }
 /** Valve for the cam adjuster, upright in the bearing frame */
 export const n205 = { x: -166, z: 23 }
+/** Studs for the two manifolds on the slanted faces of the head: [x, up, radius] */
+export const intakeScrews = L.cylinders.flatMap((c): [number, number, number][] => [[L.cylinderX(c) - 33, 76, 3.05], [L.cylinderX(c) + 33, 76, 3.05]])
+export const exhaustScrews = [-1, 1].flatMap((k): [number, number, number][] => [[k * 176, 44, 4.05], [k * 88, 70, 4.05], [k * 88, 14, 4.05]]).concat([[0, 70, 4.05], [0, 14, 4.05]])
+export const vacuumScrews: Point[] = [[-L.camZ - 30, L.camY - 22], [-L.camZ + 30, L.camY - 22], [-L.camZ, L.camY - 36]]
+/** Studs for the engine cover, on the edge of the head cover, as [x, z] */
+export const coverStuds: Point[] = [[-154, 88], [66, 88], [66, -88]]
+/** Bosses for the knock sensors on the intake side: [x, y, face] */
+export const knockBosses: [number, number, number][] = [[-22, 134, 76], [66, 138, 76]]

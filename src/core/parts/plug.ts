@@ -1,5 +1,6 @@
 import { BufferGeometry, Vector3 } from 'three'
-import { circleLoop } from '../geometry/outline'
+import { blend, box, circle, circleLoop, trace } from '../geometry/outline'
+import { aim, plug } from '../geometry/pipe'
 import { combine, extrude, revolve, sweep } from '../geometry/solid'
 
 /** Spark plug along +y. `low` is the bottom of the cylinder head, the tip reaches 9 mm above it. */
@@ -17,3 +18,12 @@ export function sparkPlug(low: number): { metal: BufferGeometry; ceramic: Buffer
   const ceramic = revolve([[1.25, low + 12.5], [2.2, low + 13], [2.5, low + 22], [5, low + 24], [5, seat + 13], [4.6, seat + 15], [4.6, seat + 18], [5, seat + 19], [4.4, seat + 21], [4.4, seat + 37], [0, seat + 37], [0, low + 20.1], [1.25, low + 20.1]], 'y', { segments: 36, finish: 1 })
   return { metal, ceramic }
 }
+/** Ignition coil that reaches down to the plug, at x = 0. `seat` is the seat of the plug, `y` the top of its well. */
+export function ignitionCoil(seat: number, y: number): BufferGeometry {
+  return combine([
+    revolve([[5.2, seat + 15], [8.5, seat + 14], [9.5, seat + 20], [9.5, y - 26], [11.4, y - 24], [11.4, y], [17, y], [17, y + 6], [0, y + 6], [0, seat + 46], [5.2, seat + 46]], 'y', { segments: 44 }),
+    extrude(trace(blend(6, box(-15, 15, -20, 20, 6), circle(0, 24, 7)), [-30, 30, -40, 45], 0.8), 'y', y + 5, y + 28, { chamferStart: 1, chamferEnd: 2.5 }),
+    aim(plug(17, 12, 18), [0, y + 17, -19], [0, y + 17, -60]),
+  ])
+}
+

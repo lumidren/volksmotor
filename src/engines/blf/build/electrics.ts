@@ -3,23 +3,13 @@ import { bolt } from '../../../core/geometry/bolt'
 import { blend, box, circle, circleLoop, trace, withHoles } from '../../../core/geometry/outline'
 import { aim, plug, type Spot } from '../../../core/geometry/pipe'
 import { combine, extrude, moved, revolve } from '../../../core/geometry/solid'
-import { sparkPlug } from '../../../core/parts/plug'
+import { ignitionCoil, sparkPlug } from '../../../core/parts/plug'
 import { senderG62 as at62 } from './cooling'
 import { top } from './layout'
 
 const low = top.headBottom
 export const buildSparkPlug = () => sparkPlug(low)
-/** Ignition coil that reaches down to the plug, at x = 0. */
-export function buildCoil(): BufferGeometry {
-  const seat = low + 31.05
-  const y = top.camY + 18.1
-  return combine([
-    revolve([[5.2, seat + 15], [8.5, seat + 14], [9.5, seat + 20], [9.5, y - 26], [11.4, y - 24], [11.4, y], [17, y], [17, y + 6], [0, y + 6], [0, seat + 46], [5.2, seat + 46]], 'y', { segments: 44 }),
-    extrude(trace(blend(6, box(-15, 15, -20, 20, 6), circle(0, 24, 7)), [-30, 30, -40, 45], 0.8), 'y', y + 5, y + 28, { chamferStart: 1, chamferEnd: 2.5 }),
-    aim(plug(17, 12, 18), [0, y + 17, -19], [0, y + 17, -60]),
-  ])
-}
-
+export const buildCoil = () => ignitionCoil(low + 31.05, top.camY + 18.1)
 /** Hall sender G40 over the inlet camshaft. */
 export const hall = { x: 132, z: -top.camZ }
 export function buildG40(): BufferGeometry {
