@@ -18,7 +18,7 @@ export function n205Parts(): { valve: BufferGeometry; coil: BufferGeometry } {
   const grooves = [-34, -22, -10].flatMap((d): Point[] => [[10.5, y + d], [9, y + d + 1], [9, y + d + 5], [10.5, y + d + 6]])
   return {
     valve: moved(revolve([[0, L.camY + 9], [9, L.camY + 9], ...grooves.slice(0), [10.5, y], [12.6, y], [13, y + 0.5], [13, y + 4], [0, y + 4]], 'y', { segments: 48, finish: 1 }), n205.x, 0, n205.z),
-    coil: moved(combine([revolve([[0, y + 4.02], [13, y + 4.02], [14, y + 5], [14, y + 24], [12.5, y + 26], [0, y + 26]], 'y', { segments: 48 }), aim(plug(12, 9, 15), [-12, y + 18, 0], [-50, y + 18, 0])]), n205.x, 0, n205.z),
+    coil: moved(combine([revolve([[0, y + 4.02], [13, y + 4.02], [14, y + 5], [14, y + 19], [12.5, y + 21], [0, y + 21]], 'y', { segments: 48 }), aim(plug(12, 9, 15), [-12, y + 13, 0], [-50, y + 13, 0])]), n205.x, 0, n205.z),
   }
 }
 /** Hall sender G40 at the end of the inlet camshaft. */
@@ -38,21 +38,21 @@ export const knock = (x: number, y: number, face: number) => combine([
 /** Ring with 60 teeth less two on the crankshaft, for the speed sender. */
 export const senderRing = () => {
   const loop: Point[] = []
-  for (let i = 0; i < 60; i++) for (const [t, r] of i > 57 ? ([[0, 57], [0.5, 57]] as const) : ([[0, 57], [0.02, 60], [0.5, 60], [0.52, 57]] as const)) loop.push([r * Math.sin(((i + t) / 60) * 2 * Math.PI), r * Math.cos(((i + t) / 60) * 2 * Math.PI)])
+  for (let i = 0; i < 60; i++) for (const [t, r] of i > 57 ? ([[0, 49.5], [0.5, 49.5]] as const) : ([[0, 49.5], [0.02, 52.4], [0.5, 52.4], [0.52, 49.5]] as const)) loop.push([r * Math.sin(((i + t) / 60) * 2 * Math.PI), r * Math.cos(((i + t) / 60) * 2 * Math.PI)])
   return extrude([{ outer: loop.reverse(), holes: [circleLoop(0, 0, 42.03, 96)] }], 'x', 207, 209.5, { finish: 1 })
 }
 /** Engine speed sender G28, pointing at the ring. */
 export function g28(): BufferGeometry {
   const a = 2.1
-  const out = (r: number): Spot => [208.2, r * Math.cos(a), r * Math.sin(a)]
+  const out = (r: number): Spot => [208.5, r * Math.cos(a), r * Math.sin(a)]
   return combine([
-    aim(revolve([[0, 0], [2.3, 0], [2.3, 40], [0, 40]], 'y', { segments: 24 }), out(61), out(120)),
+    aim(revolve([[0, 0], [2.3, 0], [2.3, 40], [0, 40]], 'y', { segments: 24 }), out(53.2), out(120)),
     aim(extrude(trace(box(-2.3, 2.3, -10, 10, 1.2), [-8, 8, -14, 14], 0.5), 'y', 0, 12, { chamferStart: 0.5, chamferEnd: 0.5 }), out(100), out(140)),
   ])
 }
 /** Coolant temperature sender G62 in the outlet on the head. */
 export const g62 = () => aim(combine([
-  revolve([[0, 4], [4, 4], [5, 5], [5, 20], [7, 20.5], [7, 32], [11, 32.1], [11, 35], [9, 37], [9, 44], [0, 44]], 'y', { segments: 36, finish: 0.4 }), moved(plug(13, 10, 16), 0, 43.5, 0),
+  revolve([[0, 4], [4, 4], [5, 5], [5, 20], [6.9, 20.5], [6.9, 32.5], [11, 32.6], [11, 35], [9, 37], [9, 44], [0, 44]], 'y', { segments: 36, finish: 0.4 }), moved(plug(13, 10, 16), 0, 43.5, 0),
 ]), water.sender[0], water.sender[1])
 /** Vacuum pump for the brakes, driven by the exhaust camshaft. Its room lies a little off the middle of the shaft. */
 const px = X.headRear + 0.05
@@ -61,5 +61,5 @@ export function vacuumBody(): BufferGeometry {
     moved(rod('x', 19, px - 5, px + 26, 0, 1, 56), 0, L.camY - 4, -L.camZ))
 }
 /** Rotor with its vane, drawn around the camshaft. */
-export const vacuumRotor = () => combine([rod('x', 13, px + 1, px + 25, 0.6, 1, 48), extrude(trace(box(-14.6, 14.6, -2, 2, 0.5), [-24, 24, -8, 8], 0.5), 'x', px + 2, px + 24, { finish: 1 }), rod('x', 8, 196, px + 2, 0.5, 1, 32)])
+export const vacuumRotor = () => combine([rod('x', 13, px + 1, px + 25, 0.6, 1, 48), extrude(trace(box(-14.6, 14.6, -2, 2, 0.5), [-24, 24, -8, 8], 0.5), 'x', px + 2, px + 24, { finish: 1 }), rod('x', 8, X.camChain + 6.5, px + 2, 0.5, 1, 32)])
 export const vacuumBolts = () => set(vacuumScrews.map(([z, y]) => bolt({ thread: 6, length: 41, head: 8, headHeight: 5.5, flange: 13 }).applyMatrix4(new Matrix4().makeRotationZ(Math.PI / 2)).translate(px + 30.05, y, z)))

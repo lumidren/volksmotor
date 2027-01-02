@@ -12,6 +12,7 @@ const touching: Touching = [
   [/^air-intake-hose$/, /^(compressor-housing|engine-cover-base|air-intake-hose-clip)$/, 'the hose is pushed over its ends'],
   [/^charge-air-pipe$/, /^throttle-body$/, 'the hose is pushed over the throttle'],
   [/^catalyst$/, /^lambda-probe-\d$/, 'the probes are screwed in'],
+  [/^fuel-rail$/, /^fuel-line$/, 'the line is screwed to the rail'],
   [/^valve-n75$/, /^(compressor-housing|wastegate-unit)$/, 'its hoses are pushed on'],
   [/^coolant-hoses$/, /coolant-(pipe|outlet)$|thermostat-housing$/, 'hoses are pushed over their pipes'],
 ]

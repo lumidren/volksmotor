@@ -5,7 +5,7 @@ import { layout as L } from './layout'
 /** Places along the crank and around it that several builders share. */
 export const X = {
   blockFront: -190, blockRear: 190,
-  headFront: -190, headRear: 228,
+  headFront: -190, headRear: 236,
   /** Roller chain of the balance shafts, behind the front flange */
   balanceChain: -209,
   flangeFront: -223,
@@ -14,8 +14,8 @@ export const X = {
   beltHalf: 11.5,
   /** Ribbed belt of the alternator */
   pulley: -272,
-  camChain: 188,
-  pumpCam: 164,
+  camChain: 196,
+  pumpCam: 170.5,
   flywheel: 211,
 }
 export const sump = -58
@@ -24,16 +24,16 @@ export const floorY = -197
 /** Radius of the camshafts in their bearings */
 export const journal = 13
 export const bearings = {
-  intake: [[-178, 6], ...L.cylinders.map((c) => [L.cylinderX(c), 4.8] as const), [176, 4.5]],
+  intake: [[-178, 6], ...L.cylinders.map((c) => [L.cylinderX(c), 4.8] as const), [186.8, 2.4]],
   exhaust: [[-178, 6], ...L.cylinders.map((c) => [L.cylinderX(c), 4.8] as const), [176, 4.5]],
 } as const
 export const frameBolts: Point[] = [
-  ...[-182, -88, 0, 88].flatMap((x): Point[] => [[x, -86], [x, 86]]), [-88, 0], [0, 0], [88, 0], [-182, 0], [219, 0],
+  ...[-182, -88, 0, 88].flatMap((x): Point[] => [[x, -86], [x, 86]]), [-88, 0], [0, 0], [88, 0], [-182, 0], [227, 0],
 ]
 export const sumpBolts: Point[] = [-1, 1].flatMap((s) => Array.from({ length: 7 }, (_, i): Point => [-162 + i * 54, s * (wide + 2.5)]))
 /** Top of the bearing frame above the middle of the camshafts, where the cover begins */
 export const frameTop = 15
-export const coverScrews: Point[] = [-132, -44, 44, 132].flatMap((x): Point[] => [[x, -88], [x, 88]]).concat([[-110, 0], [-22, 0], [66, 0], [200, 0]])
+export const coverScrews: Point[] = [-132, -44, 44, 132].flatMap((x): Point[] => [[x, -88], [x, 88]]).concat([[-110, 0], [-22, 0], [66, 0], [172, -88]])
 export const camDrive = { teeth: 24, outer: 33.5, room: 37.5 }
 /** Cam for the high-pressure pump */
 export const pumpCam = { x: X.pumpCam, half: 6.5, base: 15, lift: 3.6, lobes: 3 }
@@ -54,11 +54,11 @@ export const water = {
   bypass: [[-178, 127, 118], [-172, 148, 116], [-162, 168, 114], [-146, 178, 112]] as Spot[],
   outlet: [outletY, 0] as const,
   outletScrews: [[-27, outletY], [6, outletY - 29]] as Point[],
-  toPipe: [[228, outletY, 0], [248, outletY, 8], [262, outletY - 8, 34], [260, outletY - 30, 62], [254, outletY - 44, 84]] as Spot[],
-  toRadiator: [[246, outletY, 0], [262, outletY + 12, -14], [276, outletY + 20, -30]] as Spot[],
-  sender: [[246, outletY, 2], [248, outletY + 32, 6]] as [Spot, Spot],
-  long: [[240, 197, 113], [215, 191, 116], [120, 188, 114], [20, 188, 110], [-60, 186, 110], [-118, 184, 111]] as Spot[],
-  joints: [[[259, outletY - 34, 66], [236, 196, 113.5]], [[-114, 184, 111], [-150, 176, 112.5]]] as [Spot, Spot][],
+  toPipe: [[236, outletY, 0], [256, outletY, 8], [270, outletY - 8, 34], [268, outletY - 30, 62], [262, outletY - 44, 84]] as Spot[],
+  toRadiator: [[254, outletY, 0], [270, outletY + 12, -14], [284, outletY + 20, -30]] as Spot[],
+  sender: [[254, outletY, 2], [256, outletY + 32, 6]] as [Spot, Spot],
+  long: [[246, 197, 113], [215, 191, 116], [120, 188, 114], [20, 188, 110], [-60, 186, 110], [-118, 184, 111]] as Spot[],
+  joints: [[[267, outletY - 34, 66], [242, 196, 113.5]], [[-114, 184, 111], [-150, 176, 112.5]]] as [Spot, Spot][],
   coolerSpigots: [[[66, 76, 160], [66, 76, 172], [66, 86, 180]], [[42, 48, 160], [42, 48, 172], [42, 38, 180]]] as Spot[][],
 }
 /** Valve for the cam adjuster, upright in the bearing frame */

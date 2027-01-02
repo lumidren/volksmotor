@@ -10,7 +10,7 @@ import { feed, fuelLine, injector, injectorSpot, fuelPumpAt as Q, pumpOut, rail 
 
 const bores = L.cylinders.map((c) => L.cylinderX(c))
 const base = Q.base
-export const pumpFeet: Point[] = [[Q.x - 17, Q.z + 30], [Q.x + 17, Q.z + 30], [Q.x + 16, Q.z - 17]]
+export const pumpFeet: Point[] = [[Q.x - 17, Q.z + 30], [Q.x + 17, Q.z + 30], [Q.x + 17, Q.z - 20]]
 /** Lowest height of the tappet, and the room for the spring above it */
 export const tappetRest = L.camY + tappetHeight(pumpCam, Math.PI / pumpCam.lobes)
 export const springFoot = tappetRest + 6.4
@@ -56,15 +56,17 @@ export const n276 = () => combine([
 const ends = { from: R.from, to: R.to }
 const [, ry, rz] = R.at
 export const g247At: [Spot, Spot] = [[-88, ry, rz], [-88, ry - 24, rz + 13]]
+const reach = 15.2 / Math.hypot(24, 13)
+const seat247: Spot = [-88, ry - 24 * reach, rz + 13 * reach]
 export function rail(): BufferGeometry {
   return drill(weld([
     moved(rod('x', R.r, ends.from, ends.to, 1, 0.3, 40), 0, ry, rz),
     ...bores.map((b) => solidPipe([injectorSpot(b, 125), injectorSpot(b, 106)], 10.4, 32, 0.3)),
     moved(rod('x', 8, ends.to - 1, ends.to + 11, 0.6, 1, 32), 0, ry, rz), moved(rod('x', 11.5, ends.from - 8, ends.from + 6, 0.8, 0.5, 40), 0, ry, rz),
-    solidPipe([g247At[0], [-88, ry - 13.4, rz + 7.2]], 9.5, 30, 0.4),
+    solidPipe([g247At[0], seat247], 9.5, 30, 0.4),
   ]),
   moved(rod('x', 6.5, ends.from + 4, ends.to - 4, 1, 0, 36), 0, ry, rz), moved(rod('x', 2.6, ends.to - 8, ends.to + 20, 0, 1, 20), 0, ry, rz), moved(rod('x', 6.05, ends.from - 14, ends.from + 8, 0, 1, 32), 0, ry, rz),
-  ...bores.map((b) => bore([injectorSpot(b, 120), injectorSpot(b, 106)], 8.05, 4, 32)), bore([g247At[0], [-88, ry - 13.4, rz + 7.2]], 5.05, 4, 26))
+  ...bores.map((b) => bore([injectorSpot(b, 120), injectorSpot(b, 106)], 8.05, 4, 32)), bore([g247At[0], seat247], 5.05, 4, 26))
 }
 /** Opens when the pressure in the rail gets too high. */
 export const relief = () => moved(revolve([[0, ends.from + 6], [3, ends.from + 6], [6, ends.from + 3], [6, ends.from - 8.05], [9, ends.from - 8.05], [9, ends.from - 14], [4.4, ends.from - 15], [4.4, ends.from - 22], [0, ends.from - 22]], 'x', { segments: 32, finish: 1 }), 0, ry, rz)

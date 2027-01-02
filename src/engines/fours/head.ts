@@ -224,6 +224,7 @@ export function headParts(L: Four, P: Ports, S: HeadSpec) {
     return drill(weld([...solids, ...more]),
       ...drive(S.drive?.r ?? 0),
       ...bores.map((b) => moved(rod('y', 11.8, y - 3, y + 60, 0, 1, 48), b, 0, 0)),
+      ...S.ends.map(([side, end, r]) => moved(rod('x', r, end === 'front' ? front - 4 : rear - 14, end === 'front' ? front + 14 : rear + 4, 0, 1, 72), 0, high, L[side].s * L.camZ)),
       ...screws.map(([x, z]) => moved(revolve([[0, y - 3], [3.3, y - 3], [3.3, y + 9], [7.3, y + 9], [7.3, y + 60], [0, y + 60]], 'y', { segments: 32, finish: 1 }), x, 0, z)),
       ...holes)
   }

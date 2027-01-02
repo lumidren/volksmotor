@@ -23,20 +23,20 @@ const y0 = L.camY + frameTop
 const shaft = (side: 'intake' | 'exhaust') => ({
   core: 11, journal, bearings: bearings[side],
   ...(side === 'intake'
-    ? { from: -184, to: 181.8, pump: pumpCam, ends: [] as BufferGeometry[], bore: [{ radius: 5.1, from: 150, to: 190 }] }
-    : { from: -184, to: 183, ends: [revolve([[0, -183], [12.5, -183], [12.5, X.belt + 13], [11, X.belt + 12], [11, X.belt - 8], [5.1, X.belt - 8], [5.1, -200], [0, -197]], 'x', { segments: 48, finish: 1 })] }),
+    ? { from: -184, to: 189.8, pump: pumpCam, ends: [] as BufferGeometry[], bore: [{ radius: 5.1, from: 150, to: 198 }] }
+    : { from: -184, to: 191, ends: [revolve([[0, -183], [12.5, -183], [12.5, X.belt + 13], [11, X.belt + 12], [11, X.belt - 8], [5.1, X.belt - 8], [5.1, -200], [0, -197]], 'x', { segments: 48, finish: 1 })] }),
 })
 /** Table over the inlet camshaft that carries the high-pressure pump. It stands on the edge of the frame. */
 const pumpSeat = () => {
   const plan = [130, 200, 20, 110] as const
   const y = L.camY
   return [
-    extrude(trace(blend(5, box(141, 187, 33, 95, 7), circle(164, L.camZ, 24)), plan), 'y', y + 28, y + 40, { chamferEnd: 1, finish: (p, n) => (n.y > 0.8 && p.y > y + 39 ? 1 : 0) }),
-    extrude(trace(box(141, 187, 86, 95, 3), plan), 'y', y + 0.03, y + 29),
+    extrude(trace(blend(5, box(X.pumpCam - 22, X.pumpCam + 22, 33, 95, 7)), plan), 'y', y + 28, y + 40, { chamferEnd: 1, finish: (p, n) => (n.y > 0.8 && p.y > y + 39 ? 1 : 0) }),
+    extrude(trace(box(X.pumpCam - 22, X.pumpCam + 22, 86, 95, 3), plan), 'y', y + 0.03, y + 29),
   ]
 }
 /** Bar between the rear bearings that carries the chain tensioner. */
-const tensionerSeat = () => [extrude(trace(bar([-38, L.camY + 9], [38, L.camY + 9], 6), [-60, 60, 340, 400]), 'x', 172, 178.9, { chamferStart: 0.8, finish: (_, n) => (n.x > 0.8 ? 1 : 0) })]
+const tensionerSeat = () => [extrude(trace(bar([-38, L.camY + 9], [38, L.camY + 9], 6), [-60, 60, 340, 400]), 'x', 180, X.camChain - 9.05, { chamferStart: 0.8, finish: (_, n) => (n.x > 0.8 ? 1 : 0) })]
 const n205Shapes = once(R.n205Parts)
 const spark = once(R.spark)
 const knock = (i: 0 | 1) => {
@@ -71,7 +71,7 @@ const spec: CoreSpec = {
   head: {
     front: X.headFront, rear: X.headRear, bearings, journal, frameBolts,
     manifoldScrews: { intake: intakeScrews, exhaust: exhaustScrews },
-    drive: { from: 181.5, to: 220.5, r: camDrive.room },
+    drive: { from: X.camChain - 6.5, to: X.headRear - 7.5, r: camDrive.room },
     coolantOut: [42, 0, 15],
     ends: [['exhaust', 'front', 21], ['exhaust', 'rear', 20], ['intake', 'front', 9]],
     tools: [
@@ -80,7 +80,7 @@ const spec: CoreSpec = {
       ...[...water.outletScrews, ...vacuumScrews].map(([z, y]) => moved(rod('x', 3.05, X.headRear - 12, X.headRear + 4, 0, 1, 24), 0, y, z)),
     ],
   },
-  frame: { split: frameTop, more: [...pumpSeat(), ...tensionerSeat(), ...coverScrews.map(([x, z]) => moved(rod('y', 6.8, L.camY + 0.03, y0, 0, (_, n) => (n.y > 0.8 ? 1 : 0), 28), x, 0, z)), moved(rod('y', 13.5, L.camY + 0.03, L.camY + 44, 1, (_, n) => (n.y > 0.8 ? 1 : 0), 48), n205.x, 0, n205.z)], holes: [...coverScrews.map(([x, z]) => moved(rod('y', 3.05, L.camY + 2, y0 + 3, 0, 1, 20), x, 0, z)), ...pumpFeet.map(([x, z]) => moved(rod('y', 3.05, L.camY + 29.5, L.camY + 45, 0, 1, 20), x, 0, z)), moved(rod('y', 10.53, L.camY + 8, L.camY + 60, 0, 1, 48), n205.x, 0, n205.z), ...[-17, 17].map((z) => moved(rod('x', 3.05, 165, 190, 0, 1, 24), 0, L.camY + 10, z)), moved(rod('y', 14.03, L.camY + 8, L.camY + 50, 0, 2, 64), X.pumpCam, 0, L.camZ)] },
+  frame: { split: frameTop, more: [...pumpSeat(), ...tensionerSeat(), ...coverScrews.map(([x, z]) => moved(rod('y', 6.8, L.camY + 0.03, y0, 0, (_, n) => (n.y > 0.8 ? 1 : 0), 28), x, 0, z)), moved(rod('y', 13.5, L.camY + 0.03, L.camY + 44, 1, (_, n) => (n.y > 0.8 ? 1 : 0), 48), n205.x, 0, n205.z)], holes: [...coverScrews.map(([x, z]) => moved(rod('y', 3.05, L.camY + 2, y0 + 3, 0, 1, 20), x, 0, z)), ...pumpFeet.map(([x, z]) => moved(rod('y', 3.05, L.camY + 29.5, L.camY + 45, 0, 1, 20), x, 0, z)), moved(rod('y', 10.53, L.camY + 8, L.camY + 60, 0, 1, 48), n205.x, 0, n205.z), ...[-17, 17].map((z) => moved(rod('x', 3.05, 170, 198, 0, 1, 24), 0, L.camY + 10, z)), moved(rod('y', 14.03, L.camY + 8, L.camY + 50, 0, 2, 64), X.pumpCam, 0, L.camZ)] },
   shafts: { intake: shaft('intake'), exhaust: shaft('exhaust') },
 }
 const core = coreBuilders(L, P, spec)
@@ -88,7 +88,7 @@ const head = headParts(L, P, spec.head)
 /** Cover over the camshafts. The coils and the valve of the cam adjuster stand in its openings. */
 const camCover = () => head.cover(frameTop, coverScrews,
   coverStuds.map(([x, z]) => moved(rod('y', 7, y0 + 0.03, L.camY + 30, 0.8, (_, n) => (n.y > 0.8 ? 1 : 0), 32), x, 0, z)),
-  [moved(rod('y', 14.2, y0 - 5, y0 + 80, 0, 0, 44), n205.x, 0, n205.z), extrude(trace(box(140.5, 187.5, 32.5, 120, 2), [130, 200, 20, 130]), 'y', y0 - 5, y0 + 80)])
+  [moved(rod('y', 14.2, y0 - 5, y0 + 80, 0, 0, 44), n205.x, 0, n205.z), extrude(trace(box(X.pumpCam - 22.6, X.pumpCam + 22.6, 32.4, 120, 2), [130, 200, 20, 130]), 'y', y0 - 5, y0 + 80)])
 
 export const builders = {
   ...core,

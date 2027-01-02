@@ -283,7 +283,7 @@ export function assemble(shapes: Shapes): EngineModel {
     pumpSpring.position.y = tappet.position.y + 6.4
     pumpSpring.scale.y = springRoomOf(cam) / pumpRoom
     flaps.rotation.x = -ports.lean + shut * 1.25
-    plate.rotation.x = 0.08 + open * 1.42
+    plate.rotation.z = 0.08 + open * 1.42
     // The real speed is many times higher. Nobody could see it turn
     wheels.rotation.x = whole * RAD * 7
     alternatorRotor.rotation.x = whole * RAD * (70 / 27)

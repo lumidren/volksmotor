@@ -17,18 +17,18 @@ export const throttle = { x: -22, z: 207, top: 229, r: 28 }
 /** Turbocharger: middle of the shaft, and the places of its wheels along it */
 export const turbo = { y: 232, z: -178, turbine: 36, compressor: -42 }
 const T = turbo
-export const airInlet: Spot[] = [[T.compressor - 26, T.y, T.z], [T.compressor - 40, T.y, T.z], [T.compressor - 54, T.y + 14, T.z], [T.compressor - 58, T.y + 40, T.z], [T.compressor - 58, T.y + 84, T.z]]
+export const airInlet: Spot[] = [[T.compressor - 26, T.y, T.z], [T.compressor - 40, T.y, T.z], [T.compressor - 54, T.y + 14, T.z - 3], [T.compressor - 58, T.y + 40, T.z - 11], [T.compressor - 58, T.y + 84, T.z - 24]]
 /** Hose from the air filter under the engine cover down to the compressor */
-export const airHose: Spot[] = [[-100, T.y + 78, T.z], [-102, 350, -177], [-112, 410, -165], [-118, 446, -140], [-118, 462, -112]]
+export const airHose: Spot[] = [[-100, T.y + 78, T.z - 22], [-102, 346, -211], [-112, 396, -198], [-118, 428, -158], [-118, 441, -116]]
 export const chargeOut: Spot[] = [[T.compressor, T.y, T.z - 36], [T.compressor, T.y - 26, T.z - 37], [T.compressor - 4, T.y - 60, T.z - 36], [T.compressor - 14, T.y - 92, T.z - 32]]
 
 // ------------------------------------------------------------ exhaust gas
 /** Cylinders 1 and 4 share one channel into the turbine, 2 and 3 the other. They fire half a turn apart. */
 export const exhaustRunner: Record<number, Spot[]> = {
-  1: [spot(-1, -132, exhaust.up, 22), [-124, 285, -124], [-72, 303, -147], [0, 307, -159], [30, 291, -158], [36, 262, -156], [36, 240, -156]],
-  2: [spot(-1, -44, exhaust.up, 22), [-36, 283, -116], [-2, 288, -129], [28, 276, -138], [36, 254, -138], [36, 240, -138]],
-  3: [spot(-1, 44, exhaust.up, 22), [44, 281, -118], [42, 276, -132], [36, 254, -138], [36, 240, -138]],
-  4: [spot(-1, 132, exhaust.up, 22), [126, 285, -124], [92, 302, -146], [56, 303, -158], [40, 286, -158], [36, 262, -156], [36, 240, -156]],
+  1: [spot(-1, -132, exhaust.up, 22), [-124, 285, -124], [-72, 303, -147], [0, 307, -159], [30, 291, -158], [42, 262, -156], [42, 240, -156]],
+  2: [spot(-1, -44, exhaust.up, 22), [-36, 283, -116], [-2, 288, -129], [28, 276, -138], [42, 254, -138], [42, 240, -138]],
+  3: [spot(-1, 44, exhaust.up, 22), [44, 281, -118], [42, 276, -132], [42, 254, -138], [42, 240, -138]],
+  4: [spot(-1, 132, exhaust.up, 22), [126, 285, -124], [92, 302, -146], [56, 303, -158], [40, 286, -158], [42, 262, -156], [42, 240, -156]],
 }
 /** Scroll around a wheel, from where the channel enters to where it ends. */
 export const scroll = (x: number, radius: number, start: number, turn: number, steps = 30): Spot[] =>
@@ -38,24 +38,24 @@ export const scroll = (x: number, radius: number, start: number, turn: number, s
   })
 /** Diverter valve N249 on the compressor housing */
 export const n249At: [Spot, Spot] = [[T.compressor - 6, T.y - 34, T.z + 26], [T.compressor - 34, T.y - 66, T.z + 44]]
-export const turbineScroll = scroll(T.turbine, 31, 0.1, -5.6)
+export const turbineScroll = scroll(T.turbine + 6, 31, 0.1, -5.6)
 export const compressorScroll = scroll(T.compressor, 36, -3.14, -5.5)
-export const catalyst = { from: [84, 230, -178] as Spot, to: [158, 206, -182] as Spot, r: 50 }
-export const downPipe: Spot[] = [[166, 203, -182.5], [184, 190, -184], [196, 160, -190], [200, 110, -200], [200, 30, -208]]
+export const catalyst = { from: [102, 228, -179] as Spot, to: [176, 206, -182] as Spot, r: 50 }
+export const downPipe: Spot[] = [[184, 203, -182.5], [202, 190, -184], [214, 160, -190], [218, 110, -200], [218, 30, -208]]
 export const exhaustEnd = downPipe[4]!
 
 // ------------------------------------------------------------ oil and coolant of the turbocharger
-export const turboOilIn: Spot[] = [[2, T.y + 27, T.z], [2, T.y + 36, T.z - 4], [3, T.y + 32, T.z - 34], [5, T.y - 20, T.z - 46], [12, 130, -190], [36, 102, -128], [44, 96, -96]]
-export const turboOilOut: Spot[] = [[2, T.y - 27, T.z], [2, T.y - 60, T.z + 4], [2, 120, -150], [0, 50, -126], [0, 20, -112]]
-export const turboWaterIn: Spot[] = [[-44, 120, -84], [-38, 136, -102], [-14, 180, -122], [-3, 214, -142], [-3, T.y - 6, T.z + 27]]
-export const turboWaterOut: Spot[] = [[-5, T.y, T.z - 27], [-7, T.y + 12, T.z - 52], [-26, T.y + 46, T.z - 74], [-58, T.y + 74, T.z - 78]]
+export const turboOilIn: Spot[] = [[-2, T.y + 27, T.z], [-2, T.y + 36, T.z - 4], [6, T.y + 33, T.z - 30], [11, T.y + 8, T.z - 46], [10, T.y - 40, T.z - 40], [14, 130, -190], [42, 102, -128], [44, 96, -96]]
+export const turboOilOut: Spot[] = [[-2, T.y - 27, T.z], [-2, T.y - 60, T.z + 4], [-1, 120, -150], [0, 50, -129], [0, 20, -117]]
+export const turboWaterIn: Spot[] = [[-44, 120, -84], [-38, 136, -102], [-12, 180, -122], [-2, 214, -134], [-2, T.y - 5, T.z + 39], [-2, T.y - 3, T.z + 28.5]]
+export const turboWaterOut: Spot[] = [[-2, T.y - 3, T.z - 28.5], [-2, T.y - 2, T.z - 40], [-6, T.y + 8, T.z - 50], [-26, T.y + 46, T.z - 74], [-58, T.y + 74, T.z - 78]]
 
 // ------------------------------------------------------------ fuel
-export const fuelPumpAt = { x: 164, z: L.camZ, base: L.camY + 40.05 }
+export const fuelPumpAt = { x: 170.5, z: L.camZ, base: L.camY + 40.05 }
 export const injector = { tip: P.injectorAt(0, 0), out: P.injector.out, length: 112 }
 const alongInjector = (b: number, d: number): Spot => [b, injector.tip.y + injector.out.y * d, injector.tip.z + injector.out.z * d]
 export const rail = { at: alongInjector(0, 125), from: -150, to: 152, r: 10.5 }
 export const injectorSpot = alongInjector
 export const pumpOut: [Spot, Spot] = [[fuelPumpAt.x, fuelPumpAt.base + 22, fuelPumpAt.z + 16], [fuelPumpAt.x, fuelPumpAt.base + 22, fuelPumpAt.z + 34]]
 export const feed: [Spot, Spot] = [[fuelPumpAt.x, fuelPumpAt.base + 30, fuelPumpAt.z - 14], [fuelPumpAt.x, fuelPumpAt.base + 30, fuelPumpAt.z - 40]]
-export const fuelLine: Spot[] = [[fuelPumpAt.x, fuelPumpAt.base + 22, fuelPumpAt.z + 33], [fuelPumpAt.x + 3, fuelPumpAt.base + 18, fuelPumpAt.z + 52], [fuelPumpAt.x + 12, fuelPumpAt.base - 24, fuelPumpAt.z + 78], [fuelPumpAt.x + 14, 330, 152], [fuelPumpAt.x + 12, 285, rail.at[2] + 2], [rail.to + 10, rail.at[1], rail.at[2]]]
+export const fuelLine: Spot[] = [[fuelPumpAt.x, fuelPumpAt.base + 22, fuelPumpAt.z + 33], [fuelPumpAt.x + 3, fuelPumpAt.base + 18, fuelPumpAt.z + 52], [fuelPumpAt.x + 12, fuelPumpAt.base - 24, fuelPumpAt.z + 78], [fuelPumpAt.x + 14, 330, 162], [fuelPumpAt.x + 11, 288, 158], [rail.to + 11.6, rail.at[1], rail.at[2]]]

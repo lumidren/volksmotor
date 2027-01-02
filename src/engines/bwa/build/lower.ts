@@ -45,7 +45,7 @@ export function oilPan(): BufferGeometry {
   const { x, y, z } = drainPlug
   const boss = moved(rod('z', 13, z - 3, z + 10, 0.8, (p, n) => (n.z < -0.8 && p.z < z - 2 ? 1 : 0), 40), x, y, 0)
   // Rails that stop the oil from running away in curves
-  const walls = [-96, 0].map((w) => extrude(trace(cut(box(-84, 84, floorY + 4, -116, 4), box(-76, 76, -150, -100, 6)), face), 'x', w - 1.8, w + 1.8))
+  const walls = [-104, -44].map((w) => extrude(trace(cut(box(-84, 84, floorY + 4, -116, 4), box(-76, 76, -150, -100, 6)), face), 'x', w - 1.8, w + 1.8))
   return drill(weld([drill(bowl, inner), flange, ...fins, boss, ...walls.map((w) => drill(w, moved(rod('x', 30, -400, 400), 0, -150, 46)))]), moved(rod('z', 7.05, z - 10, z + 20, 0, 1, 32), x, y, 0))
 }
 export const oilPanBolts = () => set(sumpBolts.map(([x, z]) => moved(bolt({ thread: 6.6, length: 24, head: 9, headHeight: 6, flange: 13 }), x, joint - 8.05, z)))
@@ -55,7 +55,7 @@ export const drainScrew = () => moved(bolt({ thread: 14, length: 12, head: 19, h
 /** Ring with the rear crankshaft seal. */
 export const rearFlange = () => combine([
   extrude(withHoles(trace(cut(circle(0, 0, 65), circle(0, 0, 45.5)), [-70, 70, -70, 70]), ringHoles(6, 59, 3, Math.PI / 6)), 'x', X.blockRear + 12.05, X.blockRear + 16, { chamferEnd: 0.8, finish: 1 }),
-  tube('x', 42.1, 46, X.blockRear + 13, X.blockRear + 19.5, 0.5, 0.4, 96),
+  tube('x', 42.1, 46, X.blockRear + 13, X.blockRear + 16.6, 0.5, 0.4, 96),
 ])
 export const rearFlangeBolts = () => set(ringHoles(6, 59, 3, Math.PI / 6).map((h) => bolt({ thread: 5.6, length: 9, head: 8, headHeight: 3.6, flange: 11 }).applyMatrix4(toFlywheel).translate(X.blockRear + 16.05, h[0]![1], h[0]![0] - 3)))
 /** Face of the crankshaft that the flywheel sits on */

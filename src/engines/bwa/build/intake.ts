@@ -47,18 +47,18 @@ export const manifoldGasket = () => extrude(trace(cut(blend(6, ...bores.map((b) 
 export const manifoldScrews = () => set(intakeScrews.map(([x, u]) => moved(bolt({ thread: 6, length: 29, head: 8, headHeight: 5.5, flange: 13 }).applyMatrix4(new Matrix4().makeRotationX(-Math.PI / 2)), x, u, near + 10.05).applyMatrix4(frame)))
 /** Four flaps on one shaft. Drawn around the shaft, open. */
 export const flaps = () => combine([
-  ...bores.map((b) => extrude(trace(box(b - p.half - p.r + 1.4, b + p.half + p.r - 1.4, -10.5, 10.5, 9), [-200, 200, -20, 20], 0.8), 'y', -0.9, 0.9, { chamferStart: 0.4, chamferEnd: 0.4 })),
+  ...bores.map((b) => extrude(trace(box(b - p.half - p.r + 1.4, b + p.half + p.r - 1.4, -8.8, 8.8, 8), [-200, 200, -20, 20], 0.8), 'y', -0.9, 0.9, { chamferStart: 0.4, chamferEnd: 0.4 })),
   rod('x', 3, -184, 186, 0.4, 1, 24),
 ])
 /** Motor V157 that turns the flaps, and the position sender G336 on the other end. */
 const end = (g: BufferGeometry) => moved(g, 0, flapAt.up, flapAt.out).applyMatrix4(frame)
 export const flapMotor = () => end(combine([
-  moved(tube('x', 3.1, 11, 170.1, 181, 0.6, 0, 40), 0, 0, 0),
-  extrude(trace(blend(5, circle(0, 0, 14), box(-16, 40, -15, 15, 7)), [-30, 60, -30, 30], 0.7), 'x', 181.05, 203, { chamferStart: 1, chamferEnd: 1.5 }),
-  aim(plug(14, 10, 16), [192, 0, 39], [192, 0, 90]),
+  moved(tube('x', 3.1, 8.5, 170.1, 181, 0.6, 0, 40), 0, 0, 0),
+  extrude(trace(blend(5, circle(0, 0, 8.5), box(-7, 44, -13, 13, 6)), [-30, 60, -30, 30], 0.7), 'x', 181.05, 203, { chamferStart: 1, chamferEnd: 1.5 }),
+  aim(plug(14, 10, 16), [192, 0, 43], [192, 0, 90]),
 ].map((g, i) => (i === 1 ? drill(g, rod('x', 3.1, 170, 188, 0, 1, 24)) : g))))
 export const g336 = () => end(combine([
-  drill(revolve([[0, -188], [11, -188], [12, -186], [12, -173], [10, -172.05], [0, -172.05]], 'x', { segments: 44 }), rod('x', 3.1, -186, -160, 0, 1, 24)),
+  drill(revolve([[0, -188], [8, -188], [9, -186], [9, -173], [8, -172.05], [0, -172.05]], 'x', { segments: 44 }), rod('x', 3.1, -186, -160, 0, 1, 24)),
   aim(plug(10, 9, 15), [-180, 6, 8], [-180, 20, 40]),
 ]))
 /** Sender for pressure and temperature of the charge air. */
@@ -81,12 +81,12 @@ export function throttleBody(): BufferGeometry {
     extrude(trace(blend(5, box(T.x + 24, T.x + 66, T.z - 24, T.z + 24, 9), circle(T.x, T.z, T.r + 4)), area), 'y', foot - 44, foot - 15, { chamferStart: 1.5, chamferEnd: 1.5 }),
     moved(rod('z', 8, T.z - 38, T.z + 34, 1, 0, 36), T.x, foot - 28, 0),
   ]),
-  moved(rod('y', T.r, low - 5, foot + 5, 0, 2, 72), T.x, 0, T.z), moved(rod('z', 4.05, T.z - 33, T.z + 32, 0, 1, 24), T.x, foot - 28, 0),
+  moved(rod('y', T.r, low - 5, foot + 5, 0, 2, 72), T.x, 0, T.z), moved(rod('z', 4.2, T.z - 33, T.z + 32, 0, 1, 40), T.x, foot - 28, 0),
   ...corners.map(([a, c]) => moved(rod('y', 3, foot - 20, foot + 5, 0, 1, 24), a, 0, c)))
 }
 export const throttleLid = () => combine([
-  extrude(trace(box(T.x + 27, T.x + 64, T.z - 22, T.z + 22, 8), [-90, 90, 140, 270]), 'y', foot - 52, foot - 44.05, { chamferStart: 2 }),
-  aim(plug(20, 11, 18), [T.x + 65, foot - 30, T.z], [T.x + 100, foot - 30, T.z]),
+  extrude(trace(box(T.x + 39, T.x + 64, T.z - 22, T.z + 22, 8), [-90, 90, 140, 270]), 'y', foot - 52, foot - 44.05, { chamferStart: 2 }),
+  aim(plug(20, 11, 18), [T.x + 66.1, foot - 30, T.z], [T.x + 100, foot - 30, T.z]),
 ])
 export const throttlePlate = () => combine([revolve([[0, -1], [T.r - 0.35, -1], [T.r - 0.2, 0], [T.r - 0.35, 1], [0, 1]], 'y', { segments: 72, finish: 1 }), rod('z', 4, -31, 31, 0.4, 1, 24)])
 export const throttleShaft = { x: T.x, y: foot - 28, z: T.z }
@@ -98,9 +98,9 @@ export const chargePipe = () => {
 }
 
 // ------------------------------------------------------------ engine cover, which is also the air filter housing
-const lid = { low: 462, high: 508 }
+const lid = { low: 441, high: 487 }
 const area = [-260, 180, -170, 180] as const
-const edge: Outline = blend(22, box(-206, 132, -118, 128, 34), box(-180, 112, -126, 136, 34))
+const edge: Outline = blend(22, box(-206, 117, -118, 128, 34), box(-180, 100, -126, 136, 34))
 const filterRoom = box(-150, 84, -60, 78, 10)
 const [hx, , hz] = airHose[4]!
 const outlet = circle(hx, hz, 31)
@@ -110,10 +110,10 @@ export function coverBase(): BufferGeometry {
     extrude(trace(grow(edge, -7), area), 'y', y, y + 3, { chamferStart: 0.6 }),
     extrude(trace(cut(grow(filterRoom, 3), filterRoom), area), 'y', y + 2, y + 26, { chamferEnd: 0.6 }),
     extrude(trace(cut(outlet, grow(outlet, -4)), area), 'y', y + 0.5, y + 24),
-    extrude(trace(cut(grow(box(-148, -88, -108, -58, 8), 3), box(-148, -88, -108, -58, 8)), area), 'y', y + 2, y + 24),
-    extrude(trace(join(...[-160, -110, -60, -10, 40, 90].map((x) => box(x - 1, x + 1, -96, 108)), ...[-70, -20, 30, 80].map((z) => box(-184, 110, z - 1, z + 1))), area), 'y', y - 5, y + 0.5),
+    extrude(trace(cut(grow(box(-148, -88, -108, -64, 8), 3), box(-148, -88, -108, -64, 8)), area), 'y', y + 2, y + 24),
+    extrude(trace(join(...[-160, -110, -60, -10, 40, 90].map((x) => box(x - 1, x + 1, -96, 108)), ...[-70, -20, 30, 80].map((z) => box(-184, 98, z - 1, z + 1))), area), 'y', y - 5, y + 0.5),
     // Cold air comes in at the front
-    extrude(trace(cut(box(92, 124, -40, 60, 8), box(96, 130, -36, 56, 6)), area), 'y', y + 2, y + 26),
+    extrude(trace(cut(box(90, 109, -40, 60, 8), box(94, 116, -36, 56, 6)), area), 'y', y + 2, y + 26),
   ]),
   moved(rod('y', 27, y - 20, y + 60, 0, 0, 56), hx, 0, hz),
   extrude(trace(box(-140, -96, -80, -40, 4), area), 'y', y + 6, y + 30),
@@ -123,9 +123,9 @@ export function coverBase(): BufferGeometry {
 /** Plain cover without any badge. */
 export function cover(): BufferGeometry {
   const shell = (by: number, from: number, to: number, chamfer: number) => extrude(trace(grow(edge, by), area), 'y', from, to, { chamferEnd: chamfer })
-  const panel = overlap(polygon([[-196, 2], [122, 2], [122, 60], [-196, 60]], 10), grow(edge, -14))
-  const lines = [-44, -30, -16, 78, 92, 106].map((z) => extrude(trace(box(-180, 108, z - 1.6, z + 1.6, 1.5), area), 'y', lid.high - 1.8, lid.high + 10))
-  return combine([drill(shell(0, lid.low - 10, lid.high, 14), shell(-3.4, lid.low - 30, lid.high - 3.4, 12.5), ...lines), extrude(trace(panel, area), 'y', lid.high - 2.6, lid.high + 3, { chamferEnd: 2.2, finish: 1 })])
+  const panel = overlap(polygon([[-196, 2], [107, 2], [107, 60], [-196, 60]], 10), grow(edge, -14))
+  const lines = [-44, -30, -16, 78, 92, 106].map((z) => extrude(trace(box(-180, 94, z - 1.6, z + 1.6, 1.5), area), 'y', lid.high - 1.8, lid.high + 10))
+  return combine([drill(shell(0, lid.low - 10, lid.high, 14), shell(-3.4, lid.low - 30, lid.high - 3.4, 12.5), ...lines, moved(rod('y', 38, lid.low - 40, lid.low + 38, 0, 0, 64), hx, 0, hz)), extrude(trace(panel, area), 'y', lid.high - 2.6, lid.high + 3, { chamferEnd: 2.2, finish: 1 })])
 }
 export function airFilter(): BufferGeometry {
   const [x0, x1] = [-146, 80]
