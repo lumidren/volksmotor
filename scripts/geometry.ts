@@ -12,7 +12,7 @@ const engines = readdirSync('src/engines').filter((e) => existsSync(`src/engines
 /** Everything the shape of an engine depends on. */
 const shared = ['src/core', 'src/engines/types.ts', 'src/engines/factMakers.ts', 'scripts/simplify.ts', 'scripts/geometry.worker.ts']
 /** Folders with builders that several engines share */
-const families: Record<string, string> = { bwa: 'fours', ccz: 'fours' }
+const families: Record<string, string> = { bwa: 'fours', ccz: 'fours', r32: 'vr6', r36: 'vr6' }
 const own = (engine: string) => [`src/engines/${engine}/facts.ts`, `src/engines/${engine}/build`, ...(families[engine] ? [`src/engines/${families[engine]}`] : [])]
 /** Own folder for each process, because the site and the tests may build at the same time */
 const workshop = `node_modules/.cache/volksmotor/${process.pid}`

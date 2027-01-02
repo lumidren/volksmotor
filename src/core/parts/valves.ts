@@ -50,13 +50,13 @@ export function finger(d: ValveDrive): BufferGeometry {
   const pad: Point = [d.tip[0] + d.axis[0] * d.padRadius, d.tip[1] + d.axis[1] * d.padRadius + 0.01]
   const roller: Point = [d.roller[0], d.roller[1]]
   const pivot: Point = [d.pivot[0], d.pivot[1]]
-  const face = [Math.min(pivot[0], pad[0]) - 14, Math.max(pivot[0], pad[0]) + 14, d.pivot[1] - 23, d.pivot[1] + 21] as const
+  const face = [Math.min(pivot[0], pad[0]) - 14, Math.max(pivot[0], pad[0]) + 14, d.pivot[1] - 23, Math.max(d.pivot[1] + 21, pad[1] + 12)] as const
   // Two side walls, joined at the ball end and at the pad end
   const shoulder: Point = [pivot[0], pivot[1] + 2.6]
   const sides: Outline = blend(5, bar(shoulder, [roller[0], roller[1] - 2.5], 4.4), bar([roller[0], roller[1] - 2.5], pad, 4.4), circle(roller[0], roller[1], 5.6), circle(...pad, d.padRadius), circle(...shoulder, 5.4))
   const wall = trace(sides, face, 0.5, 0.01)
   const clear = circle(roller[0], roller[1], d.rollerRadius + 0.7)
-  const bridge = trace(cut(overlap(sides, box(face[0], face[1], d.pivot[1] - 19, d.pivot[1] + 19)), clear), face, 0.5, 0.01)
+  const bridge = trace(cut(overlap(sides, box(face[0], face[1], d.pivot[1] - 19, Math.max(d.pivot[1] + 19, pad[1] + 10))), clear), face, 0.5, 0.01)
   const parts = [
     extrude(wall, 'x', -6.6, -4.5, { chamferStart: 0.5 }),
     extrude(wall, 'x', 4.5, 6.6, { chamferEnd: 0.5 }),

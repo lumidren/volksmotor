@@ -7,11 +7,12 @@ import type { EngineModel } from '../src/core/model'
 import { assemble as blf } from '../src/engines/blf/build'
 import { assemble as bwa } from '../src/engines/bwa/build'
 import { assemble as ccz } from '../src/engines/ccz/build'
+import { assemble as r32 } from '../src/engines/r32/build'
 
 const buffer = (b: Buffer) => b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength) as ArrayBuffer
 
 /** How each engine is put together. */
-const assemble = { blf, bwa, ccz } as unknown as Record<string, (shapes: Record<string, BufferGeometry>) => EngineModel>
+const assemble = { blf, bwa, ccz, r32 } as unknown as Record<string, (shapes: Record<string, BufferGeometry>) => EngineModel>
 
 export const build = (engine: string, shapes: Record<string, BufferGeometry>) => assemble[engine]!(shapes)
 
