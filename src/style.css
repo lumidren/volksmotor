@@ -70,6 +70,8 @@ main { position: relative; min-height: 0; display: flex; }
 .title li { display: grid; line-height: 1.25; }
 .title b { font-size: 22px; font-weight: 600; font-variant-numeric: tabular-nums; }
 
+.title::before { content: ''; position: absolute; z-index: -1; inset: -60px -110px -56px -70px; background: radial-gradient(closest-side, rgb(8 9 10 / 0.86), rgb(8 9 10 / 0.72) 45%, transparent); }
+
 /* rev counter */
 .cluster { position: absolute; right: 20px; bottom: 16px; z-index: 1; width: 176px; pointer-events: none; animation: rise 0.3s ease-out; }
 .gauge { display: block; width: 100%; height: auto; }

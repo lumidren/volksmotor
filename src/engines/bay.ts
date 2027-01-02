@@ -12,9 +12,8 @@ type P = [number, number, number]
  * there so that the engine looks the way an owner knows it. Nothing in it is
  * measured, and it is not the bay of one certain model. +z points to the front
  * of the car, and the pulley end of the engine to its right side.
- * `tall` leaves out what would stand where the intake pipes of a taller engine are.
  */
-export function buildBay(color: string, tall = false): Group {
+export function buildBay(color: string): Group {
   const sets = new Map<Material, BufferGeometry[]>()
   const put = (m: Material, g: BufferGeometry, at: P = [0, 0, 0], turn: P = [0, 0, 0]) => {
     const own = g.index ? g.toNonIndexed() : g
@@ -208,11 +207,7 @@ export function buildBay(color: string, tall = false): Group {
   block(metal, [134, 24, 86], [-430, 276, 0], 10)
   for (const z of [-26, 26]) screw([-400, 291, z])
   // Air guide from the front to the cover, and radiator hoses
-  block(black, [230, 74, 130], [-70, 452, 330], 24, [0.06, 0, 0])
-  if (!tall) {
-    block(black, [190, 64, 130], [-78, 452, 220], 26)
-    put(rubber, new TorusGeometry(50, 7, 10, 40).scale(1.9, 0.62, 1), [-76, 452, 274])
-  }
+  block(black, [230, 30, 112], [-70, 436, 338], 12, [0.06, 0, 0])
   pipe(rubber, [[268, 232, 10], [330, 262, 90], [360, 300, 220], [366, 316, 340], [366, 300, 380]], 19)
   pipe(rubber, [[276, 190, -120], [330, 130, 20], [352, 20, 180], [356, -40, 330], [360, -50, 380]], 19)
   // Wiring
@@ -220,11 +215,6 @@ export function buildBay(color: string, tall = false): Group {
   pipe(black, [[560, 440, -120], [420, 404, -60], [330, 396, -40], [262, 400, -46]], 7)
   pipe(black, [[240, 452, -300], [200, 410, -250], [60, 420, -262], [-120, 410, -262]], 8)
   pipe(black, [[-380, 436, -330], [-500, 420, -120], [-512, 420, 120], [-500, 410, 330]], 9)
-  // Oil dipstick
-  if (!tall) {
-    pipe(metal, [[-60, 120, 96], [-64, 250, 116], [-70, 360, 126]], 5)
-    put(orange, new TorusGeometry(15, 4.5, 10, 28), [-71, 380, 128])
-  }
   // Ground strap and brake line
   pipe(metal, [[470, 270, -260], [300, 430, -400], [-300, 430, -410], [-520, 380, -330]], 3.4)
   pipe(metal, [[480, 262, -250], [310, 420, -402], [-300, 418, -412], [-512, 360, -320]], 3.4)

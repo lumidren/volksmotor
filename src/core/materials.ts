@@ -101,7 +101,7 @@ const surfaces = {
   },
   /** Plastic painted silver. Where it has no paint it is black. */
   paintedPlastic: {
-    raw: { colour: '#b4b7ba', metal: 0.55, rough: 0.4, grain: 0.1 },
+    raw: { colour: '#a3a6a9', metal: 0.6, rough: 0.4, grain: 0.1 },
     machined: { colour: '#1d1f22', metal: 0, rough: 0.55, grain: 0.15 },
     cut: '#3a3c40',
     stain: ['#3d3932', 0.35],

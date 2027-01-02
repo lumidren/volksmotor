@@ -32,7 +32,7 @@ export class Stage {
   readonly controls: OrbitControls
   private readonly key: DirectionalLight
   private readonly rim = new DirectionalLight('#eef3fa', 2.1)
-  private readonly fill = new DirectionalLight('#ffffff', 0.75)
+  private readonly fill = new DirectionalLight('#ffffff', 1.05)
   /** The side that an engine shows first. The main light comes from there */
   private best = directions.start
   private intake: 1 | -1 = 1
@@ -85,7 +85,7 @@ export class Stage {
     this.scene.environmentIntensity = 0.78
 
     // Key from the front left, a cool rim from behind, and a little fill
-    this.key = new DirectionalLight('#fff4e8', 2.7)
+    this.key = new DirectionalLight('#fff4e8', 2.35)
     this.key.castShadow = true
     this.key.shadow.mapSize.set(2048, 2048)
     this.key.shadow.radius = 5
