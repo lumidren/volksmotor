@@ -107,7 +107,7 @@ BLF and BWA, three times each way: the number of shapes and textures in memory i
 
 The BWA assembled takes 209 draw calls, in x-ray 408. The CCZ takes 198 assembled, with 1,070,000 triangles. Its first drawing in x-ray takes more, because of the shadow.
 The two VR6 engines take 182 and 195 draw calls assembled, with at most 963,000 triangles. In x-ray they take up to 483 draw calls and 1,670,000 triangles, which is
-above the limit of 1,200,000 that is met everywhere else. Checked in a browser without a graphics card, so the frame rate says nothing.
+above the limit of 1,200,000. Checked in a browser without a graphics card, so the frame rate says nothing.
 
 ## Measurements for the two VR6 engines
 
