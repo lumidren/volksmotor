@@ -7,9 +7,11 @@ import { headParts } from '../../fours/head'
 import { layout as L, ports as P } from './layout'
 import { belt } from './drives'
 import * as E from './lower'
-import { pumpFeet } from './fuel'
-import * as F from './fuel'
-import * as H from './turbo'
+import { fuelParts } from '../../fours/fuel'
+import { flywheelParts } from '../../fours/flywheel'
+import * as N from '../../fours/sensors'
+import { turboParts } from '../../fours/turbo'
+import { routes } from './routes'
 import * as I from './intake'
 import * as O from './outer'
 import * as R from './electrics'
@@ -19,6 +21,10 @@ import { lowPosts, topPosts } from './timing'
 import * as U from './unit'
 import { railPivot, unitThreads } from './unit'
 
+const W = flywheelParts({ blockRear: X.blockRear, flywheel: X.flywheel, bolts: 6 })
+const F = fuelParts(L, routes, pumpCam)
+const { pumpFeet } = F
+const H = turboParts(L, P, routes, exhaustScrews)
 /** Top of the bearing frame */
 const y0 = L.camY + frameTop
 const shaft = (side: 'intake' | 'exhaust') => ({
@@ -40,7 +46,7 @@ const n205Shapes = once(R.n205Parts)
 const spark = once(R.spark)
 const knock = (i: 0 | 1) => {
   const [x, y, face] = knockBosses[i]!
-  return R.knock(x, y, face)
+  return N.knock(x, y, face)
 }
 const last = L.mainX[0]! - L.mainHalf
 
@@ -102,8 +108,8 @@ export const builders = {
   housingBolts: U.housingBolts, unitBolts: U.unitBolts, balanceShaft: U.balanceShaft, inputShaft: U.inputShaft, unitLinkInner: U.unitLinkInner, unitLinkOuter: U.unitLinkOuter, crankChainSprocket: U.crankChainSprocket,
   pumpSprocket: U.pumpSprocket, pumpSprocketBolt: U.pumpSprocketBolt, balanceSprocket: U.balanceSprocket, balanceSprocketBolt: U.balanceSprocketBolt, unitRail: U.unitRail, unitRailPin: U.unitRailPin, pickup: U.pickup,
   // ------------------------------------------------------------ both ends and the sump
-  frontFlange: E.frontFlange, flangeBolts: E.flangeBolts, frontSeal: E.frontSeal, oilPan: E.oilPan, oilPanBolts: E.oilPanBolts, drainScrew: E.drainScrew, rearFlange: E.rearFlange, rearFlangeBolts: E.rearFlangeBolts,
-  flywheel: E.flywheel, flywheelSecond: E.flywheelSecond, flywheelSprings: E.flywheelSprings, flywheelBolts: E.flywheelBolts, crankPulley: E.crankPulley, crankPulleyBolts: E.crankPulleyBolts,
+  frontFlange: E.frontFlange, flangeBolts: E.flangeBolts, frontSeal: E.frontSeal, oilPan: E.oilPan, oilPanBolts: E.oilPanBolts, drainScrew: E.drainScrew, rearFlange: W.rearFlange, rearFlangeBolts: W.rearFlangeBolts,
+  flywheel: W.flywheel, flywheelSecond: W.flywheelSecond, flywheelSprings: W.flywheelSprings, flywheelBolts: W.flywheelBolts, crankPulley: E.crankPulley, crankPulleyBolts: E.crankPulleyBolts,
   // ------------------------------------------------------------ outside
   ribBelt: O.ribBelt, alternator: O.alternatorHousing, alternatorRotor: O.alternatorRotor, bracket: O.bracket, bracketBolts: O.bracketBolts, alternatorBolts: O.alternatorBolts, ribTensioner: O.ribTensioner, ribRoller: O.ribRoller, ribTensionerBolt: O.ribTensionerBolt, ribPost: O.ribPost,
   coolantPump: O.coolantPump, coolantPumpBolts: O.coolantPumpBolts, impeller: O.impeller, thermostatHousing: O.thermostatHousing, thermostatBolts: O.thermostatBolts, thermostatValve: O.thermostatValve, thermostatSpring: O.thermostatSpring,
@@ -122,7 +128,7 @@ export const builders = {
   fuelRail: F.rail, relief: F.relief, fuelLine: F.line, injector: F.injectorShape, g247: F.g247, g410: F.g410,
   // ------------------------------------------------------------ ignition and sensors
   sparkPlug: () => spark().metal, sparkPlugCeramic: () => spark().ceramic, coil: R.coil, n205Valve: () => n205Shapes().valve, n205Coil: () => n205Shapes().coil, g40: R.g40,
-  knockOne: () => knock(0), knockTwo: () => knock(1), senderRing: R.senderRing, g28: R.g28, g62: R.g62, vacuumBody: R.vacuumBody, vacuumRotor: R.vacuumRotor, vacuumBolts: R.vacuumBolts,
+  knockOne: () => knock(0), knockTwo: () => knock(1), senderRing: N.senderRing, g28: N.g28, g62: R.g62, vacuumBody: R.vacuumBody, vacuumRotor: R.vacuumRotor, vacuumBolts: R.vacuumBolts,
 } satisfies Record<string, () => BufferGeometry>
 
 export type ShapeName = keyof typeof builders
