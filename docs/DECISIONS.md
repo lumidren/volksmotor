@@ -64,3 +64,11 @@
 | 2027-01-01 | R32 means the Golf 5 version with code BUB, R36 the Passat version with code BWS | The owner named the cars, not the codes. The Golf 4 R32 has another engine code | |
 | 2027-01-01 | One row of buttons for the ways of looking: in the car, engine, x-ray, cut, take apart, flows. Only the controls of the chosen one are shown | Before, five tabs hid what was switched on, and several could be on at once | Owner |
 | 2027-01-01 | Strokes, crank angle, cam advance and volume are behind one button | Most visitors start the engine and look. They do not need eight controls at once | |
+| 2027-01-02 | BWA: most figures come from the Škoda Octavia workshop manual, whose pages name the BWA. What only VW's training document 821503 says is labelled AXX, because its drawing of the block carries that code | The two engines have the same size and output, but a fact must name the engine it was written for | `sk-data`, `ssp821503` |
+| 2027-01-02 | BWA: the idle speed of the animation, 750 rpm, is made up. The data page says "Not confirmed" | No opened source gives it |  |
+| 2027-01-02 | BWA: the cam of the fuel pump has three lobes | Page 6 of the document says triple, page 20 says double. The text of the part says so | `ssp821503` |
+| 2027-01-02 | BWA: below 5100 rpm the power curve is calculated from the torque curve | The two lines of VW's graph do not fit each other exactly there | `ssp821503` |
+| 2027-01-02 | BWA: bolts whose value stands only beside a drawing without a clear name have no torque | It is not clear which bolt is meant: crankshaft bolt, cam adjuster bolt, bolts of the balance shaft unit | `sk-drive-plate`, `sk-valve-gear`, `sk-unit` |
+| 2027-01-02 | BWA: the gears between the drive shaft and the balance shafts, and the place of the N205, are estimated | The documents give the speed of the shafts, but no numbers of teeth | `ssp821503` |
+| 2027-01-02 | BWA: no intercooler, no second catalyst, no air conditioning compressor | They belong to the car |  |
+| 2027-01-02 | Codes of components, such as N276, are not counted as numbers in the test for texts | They are names |  |

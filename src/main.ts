@@ -47,7 +47,7 @@ function showList(on: boolean): void {
   side.hidden = !on
   listButton.setAttribute('aria-expanded', String(on))
   if (on && !wide()) panel.hidden = true
-  open?.view?.stage.resize()
+  open?.view?.stage.cover(covered())
 }
 
 document.querySelector('#app')!.append(
@@ -98,6 +98,16 @@ function partActions(part: PartInfo, { view: v, library }: Open): HTMLElement {
   return h('div', {}, box, message)
 }
 
+/** On small screens the panel lies on the lower part of the picture. */
+function covered(): number {
+  // The frame around the picture, because the picture itself still has its old size here
+  const frame = open?.view?.stage.renderer.domElement.parentElement?.getBoundingClientRect()
+  if (wide() || panel.hidden || panel.classList.contains('big') || !frame || frame.height === 0) return 0
+  return (frame.bottom - panel.getBoundingClientRect().top) / frame.height
+}
+
+window.addEventListener('resize', () => open?.view?.stage.cover(covered()))
+
 const closePanel = () => go({ engine: here(), page: 'engine' })
 
 function show(r: Route, now: Open): void {
@@ -118,7 +128,7 @@ function show(r: Route, now: Open): void {
   panel.scrollTop = 0
   now.list.select(part?.id ?? null)
   if (!panel.hidden && !wide()) showList(false)
-  now.view?.stage.resize()
+  now.view?.stage.cover(covered())
   now.view?.select(part ? now.view.parts.get(part.id) ?? null : null)
   if (!panel.hidden && document.activeElement !== document.body && !panel.contains(document.activeElement)) (panel.querySelector('h2') as HTMLElement).focus({ preventScroll: true })
 }

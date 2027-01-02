@@ -94,10 +94,19 @@ workers). `MODEL_SIZES=1 npm run build` also lists the largest shapes. The resul
 ## Several engines
 
 Each engine is one folder in `src/engines`. Its `kit.ts` is all that the site knows about it, and `src/engines/index.ts`
-lists the finished ones for the menu. The engine before is removed from memory when another one is chosen. This was not
-tested yet with two real engines, because only the BLF is finished.
+lists the finished ones for the menu. The engine before is removed from memory when another one is chosen. Tested with
+BLF and BWA, three times each way: the number of shapes and textures in memory is the same every time.
 
-Next engines: BWA, CCZ, R32 (BUB), R36 (BWS).
+| Engine | State |
+|---|---|
+| 1.6 FSI BLF | Finished and live |
+| 2.0 TFSI BWA | Finished on branch `build`, not live |
+| 2.0 TSI CCZ | Next |
+| R32, code BUB | After the CCZ |
+| R36, code BWS | After the R32 |
+
+The BWA assembled takes 209 draw calls, in x-ray 408. Its first drawing in x-ray takes more, because of the shadow.
+Checked in a browser without a graphics card, so the frame rate says nothing.
 
 ## Next
 
