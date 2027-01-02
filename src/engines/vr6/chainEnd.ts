@@ -61,7 +61,7 @@ export function vrChainEnd(L: Vr, C: VrChains) {
   const side = (w: Wheel): Outline => circle(...w.centre, w.radius - back)
   const curved = (w: Wheel, thick: number, region: Outline) => overlap(cut(side(w), circle(...w.centre, w.radius - back - thick)), region)
   const railShape = (shape: Outline, holes: readonly [Point, number][], x: number) => extrude(withHoles(trace(shape, face), holes.map(([p, r]) => circleLoop(...p, r, 32))), 'x', x - 4.5, x + 4.5, { chamferStart: 0.6, chamferEnd: 0.6 })
-  const pins = { cam: [-134, 212] as Point, primary: [-76, -8] as Point, camGuide: [[36, 306], [-71, 192]] as Point[], lowGuide: [[6, 86], [-46, 158]] as Point[], top: [[-14, 404], [14, 404]] as Point[] }
+  const pins = { cam: [Math.round(C.cams.tension.centre[0] + 62.5), 216] as Point, primary: [-76, -8] as Point, camGuide: [[36, 306], [-71, 192]] as Point[], lowGuide: [[6, 86], [-46, 158]] as Point[], top: [[-14, 404], [14, 404]] as Point[] }
   const pushes = { cam: 292, tensioner: [[-116, 44], [-92, 2]] as Point[] }
   const camTensionRail = () => railShape(overlap(blend(4, curved(C.cams.tension, 11, between(214, 316)), circle(...pins.cam, 9)), side(C.cams.tension)), [[pins.cam, 4.1]], X.cams)
   const primaryTensionRail = () => railShape(overlap(blend(4, curved(C.primary.tension, 11, (z, y) => Math.max(-10 - y, y - 62, -110 - z)), circle(...pins.primary, 9)), side(C.primary.tension)), [[pins.primary, 4.1]], X.primary)
@@ -76,7 +76,9 @@ export function vrChainEnd(L: Vr, C: VrChains) {
     const at = (t: number, o: number): Point => [r.from[0] + (r.to[0] - r.from[0]) * t + r.n[0] * o, r.from[1] + (r.to[1] - r.from[1]) * t + r.n[1] * o]
     return polygon([at(t0, near), at(t1, near), at(t1, far), at(t0, far)], 0)
   }
-  const camRun = run([cz, cy], C.radius.cam, C.shaft, C.radius.small)
+  /** With a fuel pump, the chain comes from the wheel of the pump, which touches it from outside */
+  const camRun = C.pump ? run(C.pump.at, -C.radius.pump, C.shaft, C.radius.small) : run([cz, cy], C.radius.cam, C.shaft, C.radius.small)
+  if (C.pump) pins.camGuide = [0.3, 0.58].map((t): Point => [camRun.from[0] + (camRun.to[0] - camRun.from[0]) * t - camRun.n[0] * 21, camRun.from[1] + (camRun.to[1] - camRun.from[1]) * t - camRun.n[1] * 21])
   const lowRun = run(C.shaft, C.radius.big, [0, 0], C.radius.crank)
   const camGuideRail = () => {
     const b = band(camRun, 0.2, 0.86, -back - 11, -back)

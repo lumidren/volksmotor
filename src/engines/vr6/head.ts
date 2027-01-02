@@ -19,8 +19,8 @@ export interface VrHeadSpec {
   rearOpen: readonly Outline[]
   solids: readonly BufferGeometry[]
   tools: readonly BufferGeometry[]
-  /** Hole for the injector of a cylinder, built at x = 0, and the boss around it */
-  injector?: (s: Side) => { hole: BufferGeometry; boss: BufferGeometry }
+  /** Hole for the injector of a cylinder, built at x = 0, and the boss around it. A `column` stays standing where the injector passes between the ports */
+  injector?: (s: Side) => { hole: BufferGeometry; boss: BufferGeometry; column?: BufferGeometry }
 }
 
 /** One flat aluminium head over both rows: long and short ports, chambers, guides, a coolant room and the valve room. */
@@ -41,7 +41,7 @@ export function vrHead(L: Vr, P: VrPorts, S: VrHeadSpec) {
   const row = (s: Side) => L.cylinders.filter((c) => L.rowOf(c) === s).map((c) => L.cylinderX(c))
 
   /** What is cut out around a cylinder of a row, at x = 0 */
-  function cylinderTools(s: Side): BufferGeometry[] {
+  function cylinderTools(s: Side, ports = true): BufferGeometry[] {
     const out: BufferGeometry[] = []
     const z0 = s * L.rowZ
     const line: Point[] = []
@@ -54,7 +54,7 @@ export function vrHead(L: Vr, P: VrPorts, S: VrHeadSpec) {
       const r = v.radius
       const m = P.along(v, x)
       out.push(revolve([[0, -6], [r + 0.5, -6], [r + 0.5, 0], [r + 0.05, 0.6], [r + 0.05, 1.45], [r - 2.05, 3.55], [r - 2.05, 7], [0, 7]], 'y', { finish: 1, segments: 64 }).applyMatrix4(m))
-      out.push(sweep(P.portPath(v, 0, k, 16), portRadius(v), 24))
+      if (ports) out.push(sweep(P.portPath(v, 0, k, 16), portRadius(v), 24))
       out.push(rod('y', v.stem + 0.03, 8, v.length, 0, 1, 32).applyMatrix4(m))
       out.push(tube('y', 5.6, 12, v.seat, v.length + 46, 0, 1, 40).applyMatrix4(m))
       out.push(rod('y', 6.04, -33.3, 30, 0, 1, 32).applyMatrix4(P.lifterAt(v, x)))
@@ -76,7 +76,9 @@ export function vrHead(L: Vr, P: VrPorts, S: VrHeadSpec) {
     // The head bolts pass between the cylinders, close to the walls of the ports
     const past = [-1, 1].flatMap((k) => [-L.boltZ, 0, L.boltZ].map((z) => moved(revolve([[0, low - 4], [6, low - 4], [6, boltSeat], [9.8, boltSeat], [9.8, high + 4], [0, high + 4]], 'y', { finish: 1, segments: 36 }), (k * L.spacing) / 2, 0, z)))
     const faces = [[P.flange.intake.z, P.flange.intake.z + 60], [P.flange.exhaust.z - 60, P.flange.exhaust.z]].map(([a, b]) => extrude(trace(box(-90, 90, low - 10, high + 20), [-100, 100, low - 20, high + 30], 5), 'z', a!, b!))
-    return drill(weld(solids), lid, ...faces, ...past, ...cylinderTools(s))
+    const casting = drill(weld(solids), lid, ...faces, ...past, ...cylinderTools(s))
+    const column = S.injector?.(s).column
+    return column ? weld([casting, drill(column, lid.clone(), ...faces.map((f) => f.clone()), ...cylinderTools(s, false))]) : casting
   }
 
   const sym = (points: Point[], r: number): Outline => overlap(mirrorU(polygon([[0, points[0]![1]], ...points, [0, points[points.length - 1]![1]]], r)), halfPlane(0, 1, high), halfPlane(0, -1, -low))

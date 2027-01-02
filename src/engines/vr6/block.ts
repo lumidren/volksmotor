@@ -29,8 +29,10 @@ export interface VrBlockSpec {
 /** Three drains for the oil that comes back from the head, as [x, z]. They pass beside the outer row of head bolts. */
 export const drainsOf = (L: Vr): Point[] => [-2, 0, 2].map((i) => [i * L.spacing + 5, -83.5])
 export const drainR = 5.6
+/** Middle of the coolant jacket around a cylinder */
+export const jacketRadius = (L: Vr) => L.boreRadius + L.dim('bore-wall') + L.dim('jacket-width') / 2 - 0.1
 /** Coolant rises into the head here */
-export const waterHolesOf = (L: Vr): Point[] => L.cylinders.flatMap((c): Point[] => (L.rowOf(c) > 0 ? [-1, 1] : [-1]).map((k): Point => [L.cylinderX(c) + k * 33.5, L.rowOf(c) * (L.rowZ + 37)]))
+export const waterHolesOf = (L: Vr): Point[] => L.cylinders.flatMap((c): Point[] => (L.rowOf(c) > 0 ? [-1, 1] : [-1]).map((k): Point => [L.cylinderX(c) + k * 0.6647 * jacketRadius(L), L.rowOf(c) * (L.rowZ + 0.7341 * jacketRadius(L))]))
 export const headBoltsOf = (L: Vr): Point[] => L.boltX.flatMap((x): Point[] => [[x, -L.boltZ], [x, 0], [x, L.boltZ]])
 
 /** Cast-iron block with two staggered rows of leaning bores, closed at the top. */

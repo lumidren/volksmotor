@@ -10,6 +10,7 @@ const pump = ['oil-pump-housing', 'oil-pump-pickup', 'sump', 'sump-baffle']
 const offShaft: Row[1] = [0, -Math.cos(drive.lean), -Math.sin(drive.lean)]
 
 export const removal = vrRemoval(layout, {
+  shaft: 'intermediate-shaft',
   first: [
     ['intake-barrel-motor', gearbox, 'intake-manifold'],
     ['intake-barrel', gearbox, 'intake-manifold', ['intake-barrel-motor', 'intake-manifold']],

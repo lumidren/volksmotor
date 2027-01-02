@@ -2,7 +2,7 @@ import { Vector3, type BufferGeometry, type Group } from 'three'
 import type { Assembly } from '../../core/assembly'
 import type { SurfaceName } from '../../core/materials'
 import { phase } from '../fours/phase'
-import type { vrAir, VrAirways } from './air'
+import type { vrAir } from './air'
 import type { vrChainEnd } from './chainEnd'
 import type { vrCooling } from './cooling'
 import { ribbed, type filterModule, type vrFront } from './front'
@@ -45,7 +45,7 @@ export const vrOuterBuilders = ({ E, F, U, A, T, W, M, valves, knock, baffleHole
 export type VrOuter = Record<keyof ReturnType<typeof vrOuterBuilders>, BufferGeometry>
 
 /** Puts the outside together. `turn` gives the turning groups, and the returned function moves them. */
-export function addVrOuter(A: Assembly, L: Vr, C: VrChains, s: VrOuter, turn: { crank: Group; cams: { intake: Group; exhaust: Group } }, places: { throttle: { x: number; y: number; z: number }; power: VrAirways['power']; thermostat: { x: number; y: number; z: number }; way: readonly (readonly [number, number, number])[] }) {
+export function addVrOuter(A: Assembly, L: Vr, C: VrChains, s: VrOuter, turn: { crank: Group; cams: { intake: Group; exhaust: Group } }, places: { throttle: { x: number; y: number; z: number }; power: { y: number; z: number }; flaps?: boolean; thermostat: { x: number; y: number; z: number }; way: readonly (readonly [number, number, number])[] }) {
   const { add } = A
   const hidden = (id: string, shape: BufferGeometry, surface: SurfaceName, group: string) => add(id, shape, surface, group, A.root, false)
   const spin = (x: number, [z, y]: readonly [number, number]) => A.group(x, y, z)
@@ -131,8 +131,8 @@ export function addVrOuter(A: Assembly, L: Vr, C: VrChains, s: VrOuter, turn: { 
   hidden('intake-manifold-gasket', s.intakeGasket, 'rubber', 'gaskets')
   hidden('intake-manifold-screws', s.intakeScrews, 'boltSteel', 'bolts')
   const barrel = A.group(0, places.power.y, places.power.z)
-  add('intake-barrel', s.barrel, 'castAluminium', 'flaps', barrel, false)
-  add('intake-barrel-motor', s.barrelMotor, 'blackPlastic', 'plastic')
+  add(places.flaps ? 'intake-flaps' : 'intake-barrel', s.barrel, 'castAluminium', 'flaps', barrel, false)
+  add(places.flaps ? 'intake-flap-motor' : 'intake-barrel-motor', s.barrelMotor, 'blackPlastic', 'plastic')
   add('sensor-g42', s.airSender, 'blackPlastic', 'plastic')
   add('throttle-body', s.throttleBody, 'castAluminium', 'throttle')
   add('throttle-body-lid', s.throttleLid, 'blackPlastic', 'plastic')

@@ -7,14 +7,16 @@ import type { Vr } from './layout'
 import type { VrPorts } from './ports'
 
 type Screws = readonly (readonly [number, number, number])[]
-/** Middle lines and places of everything that air and exhaust gas pass through */
-export function vrAirways(L: Vr, P: VrPorts) {
+/** Middle lines and places of everything that air and exhaust gas pass through. `lift` raises the rear chamber above the coils. */
+export function vrAirways(L: Vr, P: VrPorts, lift = 0) {
   const f = P.flange
   const top = L.camY
-  const inlet = (c: number): Spot[] => [[L.cylinderX(c), f.intake.y, f.intake.z + 12], [L.cylinderX(c), f.intake.y + 1, 174], [L.cylinderX(c), f.intake.y + 16, 208], [L.cylinderX(c), 352, 236], [L.cylinderX(c), top + 36, 228], [L.cylinderX(c), top + 98, 176], [L.cylinderX(c), top + 122, 92], [L.cylinderX(c), top + 124, 8], [L.cylinderX(c), top + 110, -46]]
+  const inlet = (c: number): Spot[] => [[L.cylinderX(c), f.intake.y, f.intake.z + 12], [L.cylinderX(c), f.intake.y + 1, 174], [L.cylinderX(c), f.intake.y + 16, 208], [L.cylinderX(c), 352, 236], [L.cylinderX(c), top + 36, 228], [L.cylinderX(c), top + 98 + lift / 2, 176], [L.cylinderX(c), top + 122 + lift, 92], [L.cylinderX(c), top + 124 + lift, 8], [L.cylinderX(c), top + 110 + lift, -46]]
   /** Chamber that all long pipes start from, and the one behind the change-over barrel */
-  const plenum = { y: top + 104, z: -84, r: 41, from: -190, to: 196 }
+  const plenum = { y: top + 104 + lift, z: -84, r: 41, from: -190, to: 196 }
   const power = { y: top + 6, z: 186, r: 23, from: -186, to: 186 }
+  /** Shaft of the flaps, in the short pipes between the second chamber and the long ones */
+  const flap = { y: power.y + 0.8, z: power.z + 22.5, r: 2.6 }
   const throttle = { x: 196, r: 32, y: plenum.y, z: plenum.z }
   /** Two manifolds, each for three cylinders, with a catalyst below each of them */
   const cat = [1, 2].map((n) => ({ n, x: n === 1 ? -100 : 100, top: 214, low: 62, z: -186, r: 41 }))
@@ -29,12 +31,12 @@ export function vrAirways(L: Vr, P: VrPorts) {
     return [[k.x, k.low - 12, k.z], [k.x, k.low - 34, k.z], [k.x + (n === 1 ? 6 : -6), k.low - 74, k.z - 2], [k.x + (n === 1 ? 10 : -10), k.low - 120, k.z - 4]]
   }
   const probes: [Spot, Spot][] = cat.flatMap((k): [Spot, Spot][] => [[[k.x, k.top + 18, k.z - 18], [k.x - 6, k.top + 30, k.z - 42]], [[k.x, k.low - 32, k.z - 18], [k.x - 4, k.low - 30, k.z - 40]]])
-  return { inlet, plenum, power, throttle, cat, runner, pipeOf, probes }
+  return { inlet, plenum, power, flap, throttle, cat, runner, pipeOf, probes }
 }
 export type VrAirways = ReturnType<typeof vrAirways>
 
 /** Overhead intake manifold with two ways of different length, throttle, and the exhaust side. */
-export function vrAir(L: Vr, P: VrPorts, W: VrAirways, screws: Readonly<Record<'intake' | 'exhaust', Screws>>) {
+export function vrAir(L: Vr, P: VrPorts, W: VrAirways, screws: Readonly<Record<'intake' | 'exhaust', Screws>>, change: 'barrel' | 'flaps' = 'barrel') {
   const fi = P.flange.intake
   const fe = P.flange.exhaust
   const low = L.headBottom
@@ -42,21 +44,29 @@ export function vrAir(L: Vr, P: VrPorts, W: VrAirways, screws: Readonly<Record<'
   const plan = [-240, 260, low, L.camY + 170] as const
   const inBore = (x: number, r: number) => bar([x - fi.half, fi.y], [x + fi.half, fi.y], r)
   const outBore = (x: number, r: number) => bar([x - fe.half, fe.y], [x + fe.half, fe.y], r)
-  const { plenum: N, power: Q, throttle: T } = W
+  const { plenum: N, power: Q, flap: K, throttle: T } = W
+  const flaps = change === 'flaps'
   const manifold = () => drill(weld([
     extrude(trace(blend(7, ...xs.map((x) => inBore(x, fi.r + 6)), ...screws.intake.map(([x, u]) => circle(x, low + u, 8)), bar([xs[0]! - 15, fi.y], [xs[5]! + 15, fi.y], 7)), plan), 'z', fi.z + 1.05, fi.z + 11, { chamferEnd: 1, finish: (p, n) => (n.z < -0.8 && p.z < fi.z + 2 ? 1 : 0) }),
     ...xs.map((x) => extrude(trace(inBore(x, fi.r + 3.6), plan), 'z', fi.z + 10, fi.z + 22)), ...L.cylinders.map((c) => solidPipe(W.inlet(c), 19, 28)),
     moved(rod('x', N.r, N.from, N.to, 5, 0, 64), 0, N.y, N.z), moved(rod('x', Q.r, Q.from, Q.to, 4, 0, 48), 0, Q.y, Q.z), ...xs.map((x) => solidPipe([[x, Q.y, Q.z], [x, Q.y + 1, Q.z + 30]], 16, 24)),
     ...[-160, -95, -30, 35, 100, 165].map((x) => moved(rod('x', N.r + 3, x - 1.6, x + 1.6, 1, 0, 56), 0, N.y, N.z)), moved(rod('x', T.r + 17.5, N.to - 6, N.to + 8, 1, (_, n) => (n.x > 0.8 ? 1 : 0), 64), 0, T.y, T.z),
-    moved(rod('x', 13, N.from - 5, N.from + 8, 0.8, 0, 40), 0, N.y + 6, N.z),
+    moved(rod('x', 13, N.from - 5, N.from + 8, 0.8, 0, 40), 0, N.y + 6, N.z), ...(flaps ? [moved(rod('x', 6.5, Q.from, xs[5]! + 20, 0.8, (_, n) => (n.x < -0.8 ? 1 : 0), 36), 0, K.y, K.z)] : []),
   ]), ...xs.map((x) => extrude(trace(inBore(x, fi.r), plan), 'z', fi.z - 4, fi.z + 23)), ...L.cylinders.map((c) => bore(W.inlet(c), 15.6, 4, 26)), moved(rod('x', N.r - 3.6, N.from + 4, N.to - 4, 3, 0, 60), 0, N.y, N.z), moved(rod('x', T.r, N.to - 10, N.to + 12, 0, 0, 64), 0, T.y, T.z),
-  moved(rod('x', Q.r - 3.4, Q.from + 4, Q.to + 10, 0, 0, 48), 0, Q.y, Q.z), ...xs.map((x) => bore([[x, Q.y, Q.z], [x, Q.y + 1, Q.z + 34]], 12.4, 1, 24)), moved(rod('x', 8.05, N.from - 12, N.from + 12, 0, 1, 32), 0, N.y + 6, N.z),
+  moved(rod('x', Q.r - 3.4, Q.from + 4, flaps ? Q.to - 4 : Q.to + 10, 0, 0, 48), 0, Q.y, Q.z), ...(flaps ? [moved(rod('x', K.r + 0.05, Q.from - 10, xs[5]! + 16, 0, 1, 28), 0, K.y, K.z)] : []), ...xs.map((x) => bore([[x, Q.y, Q.z], [x, Q.y + 1, Q.z + 34]], 12.4, 1, 24)), moved(rod('x', 8.05, N.from - 12, N.from + 12, 0, 1, 32), 0, N.y + 6, N.z),
   ...screws.intake.map(([x, u]) => moved(revolve([[0, fi.z - 4], [3.4, fi.z - 4], [3.4, fi.z + 11], [7.5, fi.z + 11], [7.5, fi.z + 120], [0, fi.z + 120]], 'z', { segments: 28, finish: 1 }), x, low + u, 0)), ...corners.map(([z, y]) => moved(rod('x', 2.95, N.to - 5, N.to + 12, 0, 1, 20), 0, y, z)))
   const corners: Point[] = [0.785, 2.356, 3.927, 5.498].map((a) => [T.z + 43.5 * Math.sin(a), T.y + 43.5 * Math.cos(a)])
   const gasket = () => extrude(trace(cut(blend(6, ...xs.map((x) => inBore(x, fi.r + 5))), ...xs.map((x) => inBore(x, fi.r + 0.5)), ...screws.intake.map(([x, u]) => circle(x, low + u, 3.6))), plan), 'z', fi.z + 0.05, fi.z + 1)
   const manifoldScrews = () => set(screws.intake.map(([x, u]) => moved(bolt({ thread: 6, length: 30, head: 8, headHeight: 5.5, flange: 13 }).applyMatrix4(new Matrix4().makeRotationX(-Math.PI / 2)), x, low + u, fi.z + 11.05)))
   /** Barrel that opens the short way. Drawn around its axis, closed: its windows look away from the pipes. */
   const barrel = () => drill(combine([tube('x', Q.r - 6.4, Q.r - 3.9, Q.from + 5, Q.to - 1, 0.4, 0.5, 48), rod('x', 4, Q.to - 2, Q.to + 16, 0.5, 1, 24), moved(rod('x', Q.r - 6.3, Q.to - 6, Q.to - 2, 0, 0.5, 48), 0, 0, 0)]), ...xs.map((x) => moved(rod('y', 12, -40, 0, 0, 0, 28), x, 0, 0)))
+  /** Six flaps on one shaft, drawn around its axis. They close the short pipes when they stand across. */
+  const flapShaft = () => combine([rod('x', K.r, Q.from - 18, xs[5]! + 15, 0.4, 1, 24), ...xs.map((x) => moved(revolve([[0, -0.9], [12.1, -0.9], [12.1, 0.9], [0, 0.9]], 'z', { segments: 48, finish: 0.4 }), x, 0, 0))])
+  /** Vacuum motor at the end of the flap shaft */
+  const flapMotor = () => combine([
+    moved(extrude(withHoles(trace(blend(3, circle(0, 0, 7), bar([0, 0], [0, -16], 4)), [-20, 20, -30, 20], 0.5), [circleLoop(0, 0, K.r + 0.05, 24)]), 'x', Q.from - 16, Q.from - 12, { chamferEnd: 0.6, finish: 0.5 }), 0, K.y, K.z), moved(rod('x', 2.6, Q.from - 28, Q.from - 15, 0.4, 1, 18), 0, K.y - 16, K.z),
+    solidPipe([[Q.from - 25, K.y - 16, K.z], [Q.from - 25, K.y - 16, K.z - 22]], 2, 14, 1), aim(revolve([[0, 0], [9, 0], [20, 5], [22, 9], [22, 15], [18, 22], [0, 26]], 'y', { segments: 52 }), [Q.from - 25, K.y - 16, K.z - 22], [Q.from - 25, K.y - 16, K.z - 90]),
+  ])
   /** Vacuum motor at the end of the barrel */
   const motor = () => combine([
     moved(drill(rod('x', Q.r - 0.5, Q.to + 0.05, Q.to + 6, 0.8, 0, 48), rod('x', 4.1, Q.to - 5, Q.to + 20, 0, 1, 24)), 0, Q.y, Q.z), moved(extrude(trace(blend(3, circle(0, 0, 7), bar([0, 0], [0, -16], 4)), [-20, 20, -30, 20], 0.5), 'x', Q.to + 16.1, Q.to + 20, { chamferEnd: 0.6, finish: 0.5 }), 0, Q.y, Q.z),
@@ -113,5 +123,5 @@ export function vrAir(L: Vr, P: VrPorts, W: VrAirways, screws: Readonly<Record<'
     const [a, b] = W.probes[i]!
     return aim(combine([revolve([[0, -20], [4, -20], [5, -18], [5, -6], [9, -5], [9, 0.05], [0, 0.05]], 'y', { segments: 32, finish: 1 }), extrude([{ outer: circleLoop(0, 0, 12, 6), holes: [] }], 'y', 0.05, 8, { chamferStart: 0.8, chamferEnd: 0.8, finish: 1 }), revolve([[0, 7.9], [8.5, 7.9], [8.5, 30], [6.5, 33], [6.5, 40], [0, 40]], 'y', { segments: 32, finish: 0.7 }), solidPipe([[0, 39, 0], [0, 54, 0], [5, 70, 3]], 2.8, 14)]), b, [2 * b[0] - a[0], 2 * b[1] - a[1], 2 * b[2] - a[2]])
   }
-  return { manifold, gasket, manifoldScrews, barrel, motor, airSender, throttleBody, throttleLid, throttlePlate, throttleScrews, airPipe, exhaustManifold, exhaustGasket, exhaustNuts, catalyst, core, catNuts, probe, throttleAt: { x: t0 + 28, y: T.y, z: T.z } }
+  return { manifold, gasket, manifoldScrews, barrel: flaps ? flapShaft : barrel, motor: flaps ? flapMotor : motor, airSender, throttleBody, throttleLid, throttlePlate, throttleScrews, airPipe, exhaustManifold, exhaustGasket, exhaustNuts, catalyst, core, catNuts, probe, throttleAt: { x: t0 + 28, y: T.y, z: T.z } }
 }

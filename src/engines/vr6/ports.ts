@@ -2,8 +2,8 @@ import { CatmullRomCurve3, Matrix4, Vector3 } from 'three'
 import type { Side, Vr, VrValve } from './layout'
 
 /** Middle lines of the passages in the head. Builders cut along them and the flows run along them. */
-export function vrPorts(L: Vr) {
-  const flange = { intake: { z: L.dim('intake-flange-z'), y: L.headBottom + 45, half: 9, r: 12.5 }, exhaust: { z: -L.dim('exhaust-flange-z'), y: L.headBottom + 40, half: 8, r: 11.5 } }
+export function vrPorts(L: Vr, half = 9) {
+  const flange = { intake: { z: L.dim('intake-flange-z'), y: L.headBottom + 45, half, r: 12.5 }, exhaust: { z: -L.dim('exhaust-flange-z'), y: L.headBottom + 40, half: 8, r: 11.5 } }
   /** From a valve built upright around its face to its place */
   const along = (v: VrValve, x: number) => new Matrix4().makeTranslation(x, v.faceY, v.faceZ).multiply(new Matrix4().makeRotationX(v.tilt))
   const lifterAt = (v: VrValve, x: number) => new Matrix4().makeTranslation(x, v.drive.pivot[1], v.drive.pivot[0]).multiply(new Matrix4().makeRotationX(v.lean))

@@ -6,7 +6,7 @@ import { firingAngle } from '../../core/kinematics'
 import { valveLift } from '../../core/valvetrain'
 import type { P3 } from '../fours/flows'
 import type { VrAirways } from './air'
-import { waterHolesOf } from './block'
+import { jacketRadius, waterHolesOf } from './block'
 import type { Side, Vr, VrValve } from './layout'
 import type { VrPorts } from './ports'
 import { peakOf } from './valvetrain'
@@ -53,25 +53,29 @@ export const vrExhaust = (L: Vr, P: VrPorts, W: VrAirways): Run[] => [
 
 /** Coolant around the cylinders. It rises on the outer side of each bore. */
 export function vrJacket(L: Vr, duct: readonly P3[], branch: readonly P3[], low = 160): Run[] {
+  const radius = jacketRadius(L)
   const ring = (c: number, degrees: number, y: number): P3 => {
     const s = L.rowOf(c)
     const a = (degrees * Math.PI) / 180
-    return [L.cylinderX(c) + 50.4 * Math.cos(a), y, s * (L.axisZ(1, y) + 50.4 * Math.sin(a))]
+    return [L.cylinderX(c) + radius * Math.cos(a), y, s * (L.axisZ(1, y) + radius * Math.sin(a))]
   }
+  /** Angle from the middle of a cylinder to its neighbour in the other row, and to both places where their jackets meet */
+  const next = (Math.atan2(2 * L.axisZ(1, low), L.spacing) * 180) / Math.PI
+  const wing = (Math.acos(Math.hypot(L.spacing, 2 * L.axisZ(1, low)) / 2 / radius) * 180) / Math.PI
   const arc = (c: number, from: number, to: number, y0: number, y1: number): P3[] => {
     const n = Math.max(2, Math.ceil(Math.abs(to - from) / 12))
     return Array.from({ length: n + 1 }, (_, i) => ring(c, from + ((to - from) * i) / n, y0 + (y1 - y0) * Math.min(1, (1.3 * i) / n)))
   }
   /** The bores and the middle head bolts part the jacket in two. Each way passes one cylinder on its outer side and the next one on its inner side. */
-  const outer = (c: number, to = -384) => arc(c, -156, to, low, low)
-  const inner = (c: number) => arc(c, -112, -68, low, low)
+  const outer = (c: number, to = wing - next - 360) => arc(c, next - 180 - wing, to, low, low)
+  const inner = (c: number) => arc(c, next - 180 + wing, -next - wing, low, low)
   const rise = (c: number): P3[] => {
     const way = c === 6 ? arc(6, -156, -312, low, L.deck - 22) : arc(c, -156, -228, low, L.deck - 22)
-    const [x, z] = waterHolesOf(L).find(([a, b]) => b * L.rowOf(c) > 0 && Math.abs(a - L.cylinderX(c) - (c === 6 ? 33.5 : -33.5)) < 1)!
+    const [x, z] = waterHolesOf(L).find(([a, b]) => b * L.rowOf(c) > 0 && (a - L.cylinderX(c)) * (c === 6 ? 1 : -1) > 0)!
     return [...way, ...[-15, 3, 20].map((h): P3 => [x, L.deck + h, z])]
   }
   return [
-    { flow: 'coolant', path: [...duct, ring(1, -117, 172), ring(1, -100, low + 2), ring(1, -68, low), ...outer(2), ...inner(3), ...outer(4), ...inner(5), ...outer(6, -312)], through: /^coolant-pump-impeller$/ },
+    { flow: 'coolant', path: [...duct, ring(1, -117, 172), ring(1, -100, low + 2), ring(1, -next - wing, low), ...outer(2), ...inner(3), ...outer(4), ...inner(5), ...outer(6, -312)], through: /^coolant-pump-impeller$/ },
     { flow: 'coolant', path: [...branch, ring(1, -168, 172), ...outer(1).slice(3), ...inner(2), ...outer(3), ...inner(4), ...outer(5), ...inner(6)], through: /^coolant-pump-impeller$/ },
     ...L.cylinders.map((c): Run => ({ flow: 'coolant', path: rise(c), through: /^head-gasket$/ })),
   ]

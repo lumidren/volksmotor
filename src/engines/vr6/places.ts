@@ -52,7 +52,7 @@ export function vrChains(L: Vr, pump: { at: Point; teeth: number } | null) {
       { centre: [-L.camZ, L.camY], radius: radius.cam }, { centre: [L.camZ, L.camY], radius: radius.cam }, ...(pump ? [{ centre: pump.at, radius: radius.pump, back: true }] : []),
       { centre: shaft, radius: radius.small }, rail([-132 + t, 284], [1, 0.12], 100),
     ]
-    const { t, path } = fit(build, 4, 45, count * pitch)
+    const { t, path } = fit(build, 4, 60, count * pitch)
     return { pitch, count, path, tension: rail([-132 + t, 284], [1, 0.12], 100) }
   })()
   return { pitch, shaft, teeth, radius, primary, cams, pump, ratio: teeth.crank / teeth.big }

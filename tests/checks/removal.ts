@@ -7,13 +7,27 @@ import { loadModel } from '../model'
 /** Pairs that slide or press on each other on the way out: what moves, what it touches, and why. */
 export type Sliding = readonly (readonly [RegExp, RegExp, string])[]
 
+/** Without triangles that have no area. They are invisible, but count as touching everything on their line. */
+function solidPart(g: BufferGeometry): BufferGeometry {
+  const index = g.getIndex()!
+  const at = g.getAttribute('position')
+  const [a, b, c] = [new Vector3(), new Vector3(), new Vector3()]
+  const kept: number[] = []
+  for (let i = 0; i < index.count; i += 3) {
+    const t = [index.getX(i), index.getX(i + 1), index.getX(i + 2)] as const
+    a.fromBufferAttribute(at, t[0])
+    if (b.fromBufferAttribute(at, t[1]).sub(a).cross(c.fromBufferAttribute(at, t[2]).sub(a)).length() > 1e-6) kept.push(...t)
+  }
+  return g.clone().setIndex(kept)
+}
+
 /** Pushes every part along its way off and returns what is in the way. */
 export function blocked(engine: string, removal: readonly Step[], sliding: Sliding): string[] {
   const model = loadModel(engine)
   const trees = new Map<BufferGeometry, MeshBVH>()
   const treeOf = (g: BufferGeometry) => {
     let t = trees.get(g)
-    if (!t) trees.set(g, (t = new MeshBVH(g)))
+    if (!t) trees.set(g, (t = new MeshBVH(solidPart(g))))
     return t
   }
   const solids = model.parts.flatMap((p) => meshesOf(p).flatMap((mesh) =>

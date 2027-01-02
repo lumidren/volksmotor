@@ -12,7 +12,7 @@ const upFront = [0, 0.6, 0.8] as const
 const probeOut = (n: string) => (Number(n) % 2 ? ([-0.22, 0.44, -0.87] as const) : ([-0.17, 0.09, -0.98] as const))
 
 /** How a VR6 comes apart for viewing. This is not a repair procedure. Steps are in order, first part off first. `own` holds the parts that only one of the two engines has. */
-export function vrRemoval(L: Vr, own: { first: Row[]; fuel: Row[]; chains: Row[]; pump: Row[]; headNeeds: string[]; blockNeeds: string[] }) {
+export function vrRemoval(L: Vr, own: { shaft: string; manifold?: Row[1]; boltNeeds?: string[]; first: Row[]; fuel: Row[]; chains: Row[]; pump: Row[]; headNeeds: string[]; blockNeeds: string[] }) {
   const sideOf = (n: string): Side => L.rowOf(Number(n[0])) as Side
   const sloped = (angle: number, sign = 1) => [0, sign * Math.cos(angle), sign * Math.sin(angle)] as const
   const bore = (n: string) => sloped(sideOf(n) * L.half)
@@ -42,7 +42,7 @@ export function vrRemoval(L: Vr, own: { first: Row[]; fuel: Row[]; chains: Row[]
     ['sensor-g42', pulley, 'intake-manifold'],
     ...own.first,
     ['intake-manifold-screws', front, 'intake-manifold'],
-    ['intake-manifold', upFront, head, ['intake-manifold-screws', 'throttle-body']],
+    ['intake-manifold', own.manifold ?? upFront, head, ['intake-manifold-screws', 'throttle-body']],
     ['intake-manifold-gasket', front, head, ['intake-manifold']],
     ...own.fuel,
     // Top
@@ -136,7 +136,7 @@ export function vrRemoval(L: Vr, own: { first: Row[]; fuel: Row[]; chains: Row[]
     ['control-housing', gearbox, head, ['control-housing-screws', 'cam-chain', 'cam-chain-top-rail', 'inlet-adjuster-housing', 'exhaust-adjuster-housing', 'inlet-control-valve', 'exhaust-control-valve']],
     // Lower chain
     ['intermediate-shaft-bolt', gearbox, 'intermediate-sprockets', [...covers]],
-    ['intermediate-sprockets', gearbox, 'intermediate-shaft', ['intermediate-shaft-bolt', 'cam-chain', 'primary-chain']],
+    ['intermediate-sprockets', gearbox, own.shaft, ['intermediate-shaft-bolt', 'cam-chain', 'primary-chain']],
     ['primary-chain-tensioner-screws', gearbox, 'primary-chain-tensioner', [...covers]],
     ['primary-chain-tensioner-piston', gearbox, 'primary-chain-tensioner', ['primary-chain-tensioner']],
     ['primary-chain-tensioner-spring', gearbox, 'primary-chain-tensioner', ['primary-chain-tensioner-piston', 'primary-chain-tensioner']],
@@ -161,7 +161,7 @@ export function vrRemoval(L: Vr, own: { first: Row[]; fuel: Row[]; chains: Row[]
     ['inlet-camshaft', up, head, [caps[0]!, 'inlet-adjuster-rotor', 'inlet-adjuster-housing', 'control-housing']],
     ['exhaust-camshaft', up, head, [caps[1]!, 'exhaust-adjuster-rotor', 'exhaust-adjuster-housing', 'control-housing']],
     ...valves,
-    ['head-bolts', up, head, ['inlet-camshaft', 'exhaust-camshaft']],
+    ['head-bolts', up, head, ['inlet-camshaft', 'exhaust-camshaft', ...(own.boltNeeds ?? [])]],
     [head, up, block, ['head-bolts', 'cam-chain', 'cam-chain-rail', 'cam-chain-guide-rail', 'chain-cover-top', 'coolant-hoses', 'exhaust-manifold-1', 'exhaust-manifold-2', ...own.headNeeds]],
     ['head-gasket', up, block, [head]],
     // Pistons and crankshaft
